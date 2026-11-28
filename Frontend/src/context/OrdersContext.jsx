@@ -16,22 +16,34 @@ export function OrdersProvider({ children }) {
   })));
   const nextOrderId = useRef(Math.max(0, ...initialOrders.map((o) => o.id)) + 1);
   const nextItemId = useRef(Math.max(0, ...initialOrders.flatMap((o) => o.items.map((i) => i.id))) + 1);
+  const loadSeq = useRef(0);
 
   const [loading, setLoading] = useState(isApi);
   const [error, setError] = useState(null);
 
   async function loadOrders() {
     if (!isApi) return;
+    // Каждый запрос получает номер; применяем ответ, только если он последний,
+    // чтобы запоздалый ответ старого пользователя или запроса не перезаписал данные.
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
-    try { setOrders(await getOrders()); }
-    catch (failure) { setError(failure.message); }
-    finally { setLoading(false); }
+    try {
+      const data = await getOrders();
+      if (seq !== loadSeq.current) return;
+      setOrders(data);
+    } catch (failure) {
+      if (seq !== loadSeq.current) return;
+      setError(failure.message);
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
+    }
   }
 
   // Очищает заказы/планы и ошибки. Используется при выходе, смене аккаунта
   // и 401 — чтобы не показывать данные предыдущего пользователя.
   function reset() {
+    loadSeq.current++; // аннулируем выполняющийся запрос
     setOrders([]);
     setError(null);
     setLoading(false);
