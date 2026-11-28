@@ -1,0 +1,40 @@
+{
+  "planId": 104,
+  "orderId": 18,
+  "plannedStartAt": "2026-11-30T06:00:00Z",
+  "plannedFinishAt": "2026-11-30T12:00:00+00:00",
+  "dueDate": "2026-12-01",
+  "onTime": true,
+  "status": "PROPOSED",
+  "items": [
+    {
+      "orderItemId": 51,
+      "productId": 7,
+      "quantity": 8,
+      "operations": [
+        {
+          "scheduledOperationId": 801,
+          "operationId": 10,
+          "sequenceNumber": 1,
+          "operationType": "TURNING",
+          "workCenterId": 1,
+          "workCenterCode": "TURN-001",
+          "workCenterTitle": "Токарный станок",
+          "startAt": "2026-11-30T06:00:00+00:00",
+          "finishAt": "2026-11-30T10:00:00+00:00"
+        },
+        {
+          "scheduledOperationId": 802,
+          "operationId": 11,
+          "sequenceNumber": 2,
+          "operationType": "GRINDING",
+          "workCenterId": 2,
+          "workCenterCode": "GRND-001",
+          "workCenterTitle": "Шлифовальный станок",
+          "startAt": "2026-11-30T14:00:00+05:00",
+          "finishAt": "2026-11-30T17:00:00+05:00"
+        }
+      ]
+    }
+  ]
+}
