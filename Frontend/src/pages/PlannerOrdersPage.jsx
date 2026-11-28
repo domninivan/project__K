@@ -86,7 +86,7 @@ export default function PlannerOrdersPage() {
                   <td>{formatAgreedDate(order.agreedDate)}</td>
                   <td>{getOrderStatus(order)}</td>
                   <td>
-                    {order.status === "NEW" && !order.plan ? (
+                    {!isApi && order.status === "NEW" && !order.plan ? (
                       <button type="button" disabled={pendingId !== null} onClick={() => calculate(order.id)}>
                         {pendingId === order.id ? "Расчёт…" : errors[order.id] ? "Повторить расчёт" : "Рассчитать"}
                       </button>
