@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useOrders } from "../context/OrdersContext";
+import { getOrderById } from "../api/ordersApi";
+import { isApi } from "../config/dataMode";
 import { getOrderStatus, formatAgreedDate } from "../utils/orderDisplay";
 import { getPlanningActions } from "../mocks/orderPlanning";
 
@@ -37,28 +40,87 @@ function DateProposal({ order, onRespond }) {
 
 function OrderDetailsPage() {
   const { orderId } = useParams();
-  const { orders, loading, error, changePlanning } = useOrders();
-  const order = orders.find((item) => String(item.id) === orderId);
+  const { orders, changePlanning } = useOrders();
+
+  // В api-режиме карточка загружается напрямую по orderId, независимо от списка.
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(isApi);
+  const [error, setError] = useState(null);
+  const [notFound, setNotFound] = useState(false);
+  const seq = useRef(0);
+
+  async function loadOrder() {
+    if (!isApi) return;
+    const request = ++seq.current;
+    setLoading(true);
+    setError(null);
+    setNotFound(false);
+    setOrder(null);
+    try {
+      const data = await getOrderById(orderId);
+      if (request !== seq.current) return;
+      setOrder(data);
+    } catch (failure) {
+      if (request !== seq.current) return;
+      if (failure.status === 404) {
+        setNotFound(true);
+      } else {
+        setError(failure.message);
+      }
+    } finally {
+      if (request === seq.current) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isApi) loadOrder();
+  }, [orderId]);
+
+  // Обновление карточки при возвращении на вкладку.
+  useEffect(() => {
+    if (!isApi) return;
+    function onVisible() {
+      if (document.visibilityState === "visible") loadOrder();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [orderId]);
+
+  // В mock-режиме заказ берём из общего списка, как раньше.
+  const current = isApi ? order : orders.find((item) => String(item.id) === orderId);
+  const isLoading = isApi && loading;
+  const hasError = isApi && error != null && !loading;
+  const isNotFound = isApi ? (notFound && !loading) : !current;
 
   return (
     <div className="order-page">
       <Link to="/orders" className="back-link">← Назад к заказам</Link>
-      {loading ? <p>Загрузка заказа…</p> : error ? <p className="error" role="alert">{error}</p> : !order ? (
-        <h2>Заказ не найден</h2>
-      ) : (
+
+      {isLoading && <p>Загрузка заказа…</p>}
+
+      {hasError && (
+        <div role="alert">
+          <p className="error">Не удалось загрузить заказ: {error}</p>
+          <button type="button" className="outline-btn" onClick={loadOrder}>Повторить</button>
+        </div>
+      )}
+
+      {isNotFound && !isLoading && !hasError && <h2>Заказ не найден</h2>}
+
+      {current && (
         <>
-          <div className="page-header"><h2>Заказ № {order.id}</h2></div>
+          <div className="page-header"><h2>Заказ № {current.id}</h2></div>
           <div className="card order-details">
             <dl className="order-properties">
               <div>
                 <dt>Статус</dt>
-                <dd><span className={`badge status-${order.status.toLowerCase()}`}>
-                  {getOrderStatus(order)}
+                <dd><span className={`badge status-${current.status.toLowerCase()}`}>
+                  {getOrderStatus(current)}
                 </span></dd>
               </div>
               <div>
                 <dt>Согласованная дата</dt>
-                <dd>{formatAgreedDate(order.agreedDate)}</dd>
+                <dd>{formatAgreedDate(current.agreedDate)}</dd>
               </div>
             </dl>
             <h3>Состав заказа</h3>
@@ -66,17 +128,17 @@ function OrderDetailsPage() {
               <table>
                 <thead><tr><th>Изделие</th><th>Количество</th></tr></thead>
                 <tbody>
-                  {order.items.map((item) => (
+                  {current.items.map((item) => (
                     <tr key={item.id}><td>{item.productTitle}</td><td>{item.quantity} шт.</td></tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <h3>Комментарий</h3>
-            <p className="order-comment">{order.comment || "Не указан"}</p>
+            <p className="order-comment">{current.comment || "Не указан"}</p>
           </div>
-          <DateProposal key={order.proposal?.version} order={order}
-            onRespond={(data) => changePlanning(order.id, "respond", data)} />
+          <DateProposal key={current.proposal?.version} order={current}
+            onRespond={(data) => changePlanning(current.id, "respond", data)} />
         </>
       )}
     </div>
