@@ -4,11 +4,42 @@
 // формату: разобранные данные (или null) при успехе, либо ошибка с полями
 // message и status.
 //
-// Клиент не показывает alert, не меняет состояние React и не выполняет
-// переходы между страницами. Повторные POST-запросы не выполняются.
+// Клиент не показывает alert и не выполняет переходы между страницами.
+// Повторные POST-запросы не выполняются.
+//
+// Если в sessionStorage есть токен доступа, он добавляется к запросу как
+// Authorization: Bearer … (кроме POST /api/auth/login — вход выполняется без
+// старого токена). При ответе 401 защищённого запроса клиент вызывает
+// зарегистрированный обработчик (сброс сессии), но продолжает выбрасывать
+// ошибку со status, чтобы вызывающий код мог её показать. Ответ 403 не трогает
+// сессию и пробрасывается как обычная ошибка.
 
 const CONNECTION_ERROR_MESSAGE =
   "Не удалось связаться с сервером. Проверьте, запущен ли Java backend.";
+
+const TOKEN_STORAGE_KEY = "auth.accessToken";
+
+let onUnauthorized = null;
+
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler;
+}
+
+export function getToken() {
+  return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setToken(token) {
+  if (token) {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
+
+export function clearToken() {
+  sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+}
 
 function hasContentType(headers) {
   return Object.keys(headers || {}).some(
@@ -40,6 +71,15 @@ async function buildHttpError(response) {
 export async function requestJson(path, options = {}) {
   const headers = { ...(options.headers || {}) };
 
+  // Вход выполняется без старого токена: на POST /api/auth/login заголовок
+  // Authorization не добавляем.
+  if (path !== "/api/auth/login") {
+    const token = getToken();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
   // При отправке тела считаем данные JSON и добавляем заголовок,
   // если он не задан явно.
   if (options.body != null && !hasContentType(headers)) {
@@ -53,6 +93,13 @@ export async function requestJson(path, options = {}) {
     const error = new Error(CONNECTION_ERROR_MESSAGE);
     error.status = null;
     throw error;
+  }
+
+  // 401 защищённого запроса — токен больше не действует: сообщаем обработчику
+  // о сбросе сессии. 403 остаётся обычной ошибкой: это «нет доступа»,
+  // а не «сессия истекла».
+  if (response.status === 401 && path !== "/api/auth/login") {
+    onUnauthorized?.();
   }
 
   if (!response.ok) {
