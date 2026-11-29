@@ -1,20 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useOrders } from "../context/OrdersContext";
+import { isApi } from "../config/dataMode";
 import { formatAgreedDate, getOrderStatus } from "../utils/orderDisplay";
 
 export default function PlannerOrdersPage() {
-  const { orders, calculatePlan } = useOrders();
+  const { orders, loading, error, loadOrders, calculatePlan } = useOrders();
   const navigate = useNavigate();
   const [filter, setFilter] = useState("all");
   const [pendingId, setPendingId] = useState(null);
   const [errors, setErrors] = useState({});
+
   const filteredOrders = orders.filter((order) => {
     if (filter === "unplanned") return order.status === "NEW" && !order.plan;
     if (filter === "decision") return order.status === "NEW" &&
       ["ACCEPTED", "REJECTED"].includes(order.proposal?.status);
     return true;
   });
+
+  // Обновление списка при возвращении на вкладку.
+  useEffect(() => {
+    if (!isApi) return;
+    function onVisible() {
+      if (document.visibilityState === "visible") loadOrders();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [loadOrders]);
 
   async function calculate(id) {
     setPendingId(id);
@@ -33,13 +45,34 @@ export default function PlannerOrdersPage() {
     <>
       <div className="page-header">
         <h2>Заказы планировщика</h2>
-        <label>Фильтр заказов <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-          <option value="all">Все</option>
-          <option value="unplanned">Без плана</option>
-          <option value="decision">Требуют решения</option>
-        </select></label>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <label>Фильтр заказов <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">Все</option>
+            <option value="unplanned">Без плана</option>
+            <option value="decision">Требуют решения</option>
+          </select></label>
+          {isApi && (
+            <button type="button" className="outline-btn" disabled={loading} onClick={loadOrders}>
+              Обновить
+            </button>
+          )}
+        </div>
       </div>
-      {filteredOrders.length === 0 ? <p>Нет заказов по выбранному фильтру.</p> : (
+
+      {isApi && loading && <p>Загрузка заказов…</p>}
+
+      {isApi && error && !loading && (
+        <div role="alert">
+          <p className="error">Не удалось загрузить заказы: {error}</p>
+          <button type="button" className="outline-btn" onClick={loadOrders}>
+            Повторить
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && filteredOrders.length === 0 ? (
+        <p>Нет заказов по выбранному фильтру.</p>
+      ) : !loading && !error ? (
         <div className="card table-wrap">
           <table>
             <thead><tr><th>Номер</th><th>Клиент</th><th>Состав</th><th>Согласованный срок</th>
@@ -47,11 +80,13 @@ export default function PlannerOrdersPage() {
             <tbody>
               {filteredOrders.map((order) => (
                 <tr key={order.id}>
-                  <td>{order.id}</td><td>{order.customerName || "Тестовый клиент"}</td>
+                  <td>{order.id}</td>
+                  <td>{order.clientName || "Клиент не назначен"}</td>
                   <td>{order.items.map((item) => <div key={item.id}>{item.productTitle} — {item.quantity} шт.</div>)}</td>
-                  <td>{formatAgreedDate(order.agreedDate)}</td><td>{getOrderStatus(order)}</td>
+                  <td>{formatAgreedDate(order.agreedDate)}</td>
+                  <td>{getOrderStatus(order)}</td>
                   <td>
-                    {order.status === "NEW" && !order.plan ? (
+                    {!isApi && order.status === "NEW" && !order.plan ? (
                       <button type="button" disabled={pendingId !== null} onClick={() => calculate(order.id)}>
                         {pendingId === order.id ? "Расчёт…" : errors[order.id] ? "Повторить расчёт" : "Рассчитать"}
                       </button>
@@ -63,7 +98,7 @@ export default function PlannerOrdersPage() {
             </tbody>
           </table>
         </div>
-      )}
+      ) : null}
     </>
   );
 }

@@ -5,6 +5,11 @@ export async function getOrders() {
   return requestJson("/api/orders");
 }
 
+// Возвращает один заказ по id. Если заказ не найден, сервер отвечает 404.
+export async function getOrderById(id) {
+  return requestJson(`/api/orders/${id}`);
+}
+
 // Создаёт заказ. payload уже имеет вид:
 // { dueDate, comment, items: [{ productId, quantity }] }.
 export async function createOrder(payload) {

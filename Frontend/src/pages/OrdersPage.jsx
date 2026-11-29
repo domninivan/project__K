@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { getOrderStatus, formatAgreedDate } from "../utils/orderDisplay";
 import { useOrders } from "../context/OrdersContext";
@@ -26,6 +26,16 @@ function OrdersPage() {
 
   const createdOrderId = location.state?.createdOrderId;
 
+  // Обновление списка при возвращении на вкладку.
+  useEffect(() => {
+    if (!isApi) return;
+    function onVisible() {
+      if (document.visibilityState === "visible") loadOrders();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [loadOrders]);
+
   async function handleCancel(order) {
     if (!window.confirm(`Отменить заказ № ${order.id}?`)) return;
 
@@ -38,7 +48,11 @@ function OrdersPage() {
         prev.map((item) => (item.id === order.id ? updated : item))
       );
     } catch (err) {
-      setCancelError(err.message);
+      if (err.status === 409) {
+        setCancelError("Отмена запрещена сервером: заказ уже участвует в планировании.");
+      } else {
+        setCancelError(`Не удалось отменить заказ: ${err.message}`);
+      }
     } finally {
       setCancellingId(null);
     }
@@ -51,9 +65,16 @@ function OrdersPage() {
           <h2>Мои заказы</h2>
           <p>Всего заказов: {orders.length}</p>
         </div>
-        <Link to="/orders/new" className="button-link">
-          + Создать заказ
-        </Link>
+        <div style={{ display: "flex", gap: "10px" }}>
+          {isApi && (
+            <button type="button" className="outline-btn" disabled={loading} onClick={loadOrders}>
+              Обновить
+            </button>
+          )}
+          <Link to="/orders/new" className="button-link">
+            + Создать заказ
+          </Link>
+        </div>
       </div>
 
       {createdOrderId && <p role="status">Заказ № {createdOrderId} создан</p>}
@@ -71,7 +92,7 @@ function OrdersPage() {
 
       {cancelError && (
         <p className="error" role="alert">
-          Не удалось отменить заказ: {cancelError}
+          {cancelError}
         </p>
       )}
 
