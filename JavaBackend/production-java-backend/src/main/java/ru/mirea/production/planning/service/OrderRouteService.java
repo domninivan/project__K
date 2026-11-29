@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.mirea.production.order.dao.OrderRouteDAO;
 import ru.mirea.production.order.entity.*;
 import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.order.entity.enums.CancellationState;
 import ru.mirea.production.order.exception.OrderNotFoundException;
 import ru.mirea.production.product.service.ProductService;
 import ru.mirea.production.planning.dto.request.*;
@@ -41,7 +42,8 @@ public class OrderRouteService {
         CurrentActor.require(Role.PLANNER);
         ProductionOrder order = routes.lockOrder(orderId);
         if (order == null) throw new OrderNotFoundException("Заказ не найден");
-        if (order.getStatus() == StatusEnum.CANCELLED || order.getStatus() == StatusEnum.COMPLETED
+        if (order.getCancellationState() != CancellationState.NONE
+                || order.getStatus() == StatusEnum.CANCELLED || order.getStatus() == StatusEnum.COMPLETED
                 || order.getStatus() == StatusEnum.IN_PRODUCTION) {
             throw conflict("Расчёт недоступен в текущем состоянии заказа");
         }

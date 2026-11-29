@@ -10,6 +10,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface PlanningService {
+    ProductionOrder cancelOrder(int orderId);
+
     ProductionOrder respondToDate(int orderId, DateResponseRequest request);
 
     ProductionOrder proposeDate(int orderId,

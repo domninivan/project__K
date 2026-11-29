@@ -14,6 +14,7 @@ import ru.mirea.production.security.CurrentActor;
 import ru.mirea.production.user.entity.Role;
 import ru.mirea.production.order.dto.DateProposalRequest;
 import ru.mirea.production.order.entity.enums.DateProposalStatus;
+import ru.mirea.production.order.entity.enums.CancellationState;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 import java.time.*;
 import java.util.Objects;
@@ -27,6 +28,37 @@ public class OrderPlanLinkService {
     }
 
     public record AcceptanceContext(int orderId, int planId, LocalDate agreedDate) {}
+
+    @Transactional
+    public void completeCancellation(int orderId, PlanStatusResponse plan, OffsetDateTime finish) {
+        var actor = CurrentActor.require(Role.CLIENT, Role.PLANNER);
+        var order = locked(orderId);
+        if (actor.getRole() == Role.CLIENT && !Objects.equals(order.getClientId(), actor.getId())) {
+            throw new OrderNotFoundException("Заказ не найден");
+        }
+        if (order.getStatus() == StatusEnum.CANCELLED) return;
+        if (order.getCancellationState() != CancellationState.PENDING
+                || (order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING
+                    && order.getStatus() != StatusEnum.PLAN_PROPOSED && order.getStatus() != StatusEnum.PLANNED)
+                || order.getCalculationState() == CalculationState.CALCULATING
+                || order.getCalculationState() == CalculationState.UNKNOWN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Отмена заказа не запрошена");
+        }
+        if (plan == null) {
+            if (order.getPlanId() != null || order.getCalculationState() != CalculationState.NOT_CALCULATED) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Не подтверждено отсутствие активного плана Go");
+            }
+        } else {
+            if (!Integer.valueOf(orderId).equals(plan.orderId()) || plan.planId() == null || plan.planId() <= 0
+                    || (order.getPlanId() != null && !order.getPlanId().equals(plan.planId()))
+                    || (plan.status() != PlanStatus.CANCELLED && plan.status() != PlanStatus.REJECTED)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Go не подтвердил освобождение текущего плана");
+            }
+            order.linkPlan(plan.planId(), plan.status(), finish);
+        }
+        order.setStatus(StatusEnum.CANCELLED);
+        order.setCancellationState(CancellationState.COMPLETED);
+    }
 
     @Transactional
     public void prepareClientRejection(int orderId, int planId) {
@@ -50,7 +82,8 @@ public class OrderPlanLinkService {
     private void requireClientRejection(ProductionOrder order, int planId) {
         var actor = CurrentActor.require(Role.CLIENT);
         if (!Objects.equals(order.getClientId(), actor.getId())) throw new OrderNotFoundException("Заказ не найден");
-        if (!Integer.valueOf(planId).equals(order.getPlanId())
+        if (order.getCancellationState() != CancellationState.NONE
+                || !Integer.valueOf(planId).equals(order.getPlanId())
                 || !Integer.valueOf(planId).equals(order.getProposalPlanId())
                 || order.getProposalStatus() != DateProposalStatus.REJECTED
                 || (order.getPlanStatus() != PlanStatus.PROPOSED && order.getPlanStatus() != PlanStatus.REJECTED)
@@ -95,7 +128,7 @@ public class OrderPlanLinkService {
     }
 
     private void requireAcceptedProposal(ProductionOrder order, int planId) {
-        if (order.getCalculationState() != CalculationState.LINKED
+        if (order.getCancellationState() != CancellationState.NONE || order.getCalculationState() != CalculationState.LINKED
                 || !Integer.valueOf(planId).equals(order.getPlanId())
                 || !Integer.valueOf(planId).equals(order.getProposalPlanId())
                 || order.getProposalStatus() != DateProposalStatus.ACCEPTED
@@ -116,7 +149,8 @@ public class OrderPlanLinkService {
         if (order.getClientId() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "У заказа не назначен клиент");
         }
-        if ((order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING)
+        if (order.getCancellationState() != CancellationState.NONE
+                || (order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING)
                 || order.getCalculationState() != CalculationState.LINKED
                 || order.getPlanStatus() != PlanStatus.PROPOSED
                 || !Objects.equals(order.getPlanId(), request.planId()) || order.getPlannedFinishAt() == null) {
@@ -142,6 +176,9 @@ public class OrderPlanLinkService {
     public boolean begin(int orderId) {
         CurrentActor.require(Role.PLANNER);
         var state = locked(orderId);
+        if (state.getCancellationState() != CancellationState.NONE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Заказ отменяется или уже отменён");
+        }
         if (state.getCalculationState() == CalculationState.UNKNOWN) return false;
         if (state.getCalculationState() != CalculationState.NOT_CALCULATED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -178,6 +215,8 @@ public class OrderPlanLinkService {
             throw new IllegalStateException("Go returned an invalid plan identity");
         }
         var state = locked(orderId);
+        // A delayed GET must not overwrite the result of cancellation.
+        if (state.getCancellationState() != CancellationState.NONE || state.getStatus() == StatusEnum.CANCELLED) return;
         if (state.getPlanStatus() == PlanStatus.REJECTED
                 && state.getProposalStatus() == DateProposalStatus.REJECTED
                 && Objects.equals(state.getPlanId(), state.getProposalPlanId())) {
@@ -203,6 +242,7 @@ public class OrderPlanLinkService {
         }
         var state = orders.lockOrder(response.orderId());
         if (state == null) return;
+        if (state.getCancellationState() != CancellationState.NONE || state.getStatus() == StatusEnum.CANCELLED) return;
         if (response.planId().equals(state.getPlanId())) {
             if (state.getPlanStatus() == PlanStatus.REJECTED && state.getProposalStatus() == DateProposalStatus.REJECTED
                     && state.getCalculationState() != CalculationState.LINKED) return;

@@ -13,6 +13,6 @@ public interface ProductionOrderService {
     ProductionOrder createOrder(ProductionOrderRequestDTO orderDTO);
     ProductionOrder getOrderById(int id);
     List<ProductionOrder> getAllOrders();
-    ProductionOrder cancelOrder(int id);
+    ProductionOrder prepareCancellation(int id);
     ProductionOrder respondToDate(int id, DateResponseRequest request);
 }

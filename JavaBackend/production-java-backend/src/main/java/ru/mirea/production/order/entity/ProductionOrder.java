@@ -4,6 +4,7 @@ import ru.mirea.production.order.entity.enums.PriorityEnum;
 import ru.mirea.production.order.entity.enums.StatusEnum;
 import ru.mirea.production.order.entity.enums.CalculationState;
 import ru.mirea.production.order.entity.enums.DateProposalStatus;
+import ru.mirea.production.order.entity.enums.CancellationState;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 
 import java.time.LocalDate;
@@ -43,6 +44,13 @@ public class ProductionOrder {
     @Enumerated(EnumType.STRING)
     @Column(name = "calculation_state", nullable = false)
     private CalculationState calculationState = CalculationState.NOT_CALCULATED;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancellation_state", nullable = false)
+    private CancellationState cancellationState = CancellationState.NONE;
+
+    public CancellationState getCancellationState() { return cancellationState; }
+    public void setCancellationState(CancellationState state) { cancellationState = state; }
 
     @Column(name = "go_plan_id")
     private Integer planId;

@@ -10,6 +10,7 @@ import ru.mirea.production.order.entity.ProductionOrderItem;
 import java.util.List;
 import ru.mirea.production.order.entity.enums.CalculationState;
 import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.order.entity.enums.CancellationState;
 import ru.mirea.production.security.CurrentActor;
 import ru.mirea.production.user.entity.Role;
 
@@ -21,6 +22,7 @@ public interface ProductionOrderMapper {
     default boolean canCalculate(ProductionOrder order) {
         var role = CurrentActor.require(Role.CLIENT, Role.PLANNER).getRole();
         return role == Role.PLANNER && order.getCalculationState() == CalculationState.NOT_CALCULATED
+                && order.getCancellationState() == CancellationState.NONE
                 && (order.getStatus() == StatusEnum.NEW || order.getStatus() == StatusEnum.READY_FOR_PLANNING);
     }
 

@@ -10,6 +10,7 @@ import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.entity.enums.StatusEnum;
 import ru.mirea.production.order.entity.enums.CalculationState;
 import ru.mirea.production.order.entity.enums.DateProposalStatus;
+import ru.mirea.production.order.entity.enums.CancellationState;
 import ru.mirea.production.order.dto.DateResponseRequest;
 import ru.mirea.production.order.dao.OrderRouteDAO;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
@@ -43,6 +44,9 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
         var order = orderRoutes.lockOrderWithProducts(id);
         if (order == null || !Objects.equals(order.getClientId(), actor.getId())) {
             throw new OrderNotFoundException("Заказ не найден");
+        }
+        if (order.getCancellationState() != CancellationState.NONE || order.getStatus() == StatusEnum.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Заказ отменяется или уже отменён");
         }
         if (!Objects.equals(order.getPlanId(), request.planId())
                 || !Objects.equals(order.getProposalPlanId(), request.planId())
@@ -111,10 +115,10 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
 
     @Override
     @Transactional
-    public ProductionOrder cancelOrder(int id) {
-        var actor = CurrentActor.require(Role.CLIENT);
+    public ProductionOrder prepareCancellation(int id) {
+        var actor = CurrentActor.require(Role.CLIENT, Role.PLANNER);
         ProductionOrder productionOrder = orderRoutes.lockOrderWithProducts(id);
-        if (productionOrder == null || !Objects.equals(productionOrder.getClientId(), actor.getId())) {
+        if (productionOrder == null || (actor.getRole() == Role.CLIENT && !Objects.equals(productionOrder.getClientId(), actor.getId()))) {
             throw new OrderNotFoundException("Заказ не найден");
         }
 
@@ -122,14 +126,16 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
             return productionOrder;
         }
 
-        if (productionOrder.getStatus() != StatusEnum.NEW
-                || productionOrder.getProposalStatus() == DateProposalStatus.ACCEPTED) {
+        if ((productionOrder.getStatus() != StatusEnum.NEW && productionOrder.getStatus() != StatusEnum.READY_FOR_PLANNING
+                && productionOrder.getStatus() != StatusEnum.PLAN_PROPOSED && productionOrder.getStatus() != StatusEnum.PLANNED)
+                || productionOrder.getCalculationState() == CalculationState.CALCULATING
+                || productionOrder.getCalculationState() == CalculationState.UNKNOWN) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Отмена после согласования срока или начала производства требует отдельного процесса");
+                    "Отмена недоступна после начала производства или до выяснения результата расчёта");
         }
 
-        productionOrder.setStatus(StatusEnum.CANCELLED);
-        return productionOrderDAO.saveOrder(productionOrder);
+        productionOrder.setCancellationState(CancellationState.PENDING);
+        return productionOrder;
     }
 
 }

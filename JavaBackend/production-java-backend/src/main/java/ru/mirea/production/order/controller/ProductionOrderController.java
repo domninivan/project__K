@@ -46,7 +46,7 @@ public class ProductionOrderController {
 
     @DeleteMapping("/{id}")
     public ProductionOrderResponseDTO cancelOrderById(@PathVariable("id") int id){
-        ProductionOrder order = productionOrderService.cancelOrder(id);
+        ProductionOrder order = planningService.cancelOrder(id);
         return productionOrderMapper.toResponse(order);
     }
 
