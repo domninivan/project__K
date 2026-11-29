@@ -4,6 +4,7 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
   const [selectedId, setSelectedId] = useState("");
   const [items, setItems] = useState([]);
   const [comment, setComment] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [errors, setErrors] = useState({});
 
   function addItem() {
@@ -22,6 +23,15 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
 
   function validate() {
     const result = {};
+    if (!dueDate) {
+      result.dueDate = "Укажите желаемую дату";
+    } else {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (new Date(dueDate + "T00:00:00") < today) {
+        result.dueDate = "Желаемая дата не может быть в прошлом";
+      }
+    }
     if (items.length === 0) result.items = "Добавьте хотя бы одно изделие";
     for (const item of items) {
       if (!products.some((p) => p.id === item.productId)) {
@@ -42,7 +52,7 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    onSubmit({ comment, items: items.map((item) => ({
+    onSubmit({ dueDate, comment, items: items.map((item) => ({
       productId: products.find((p) => p.id === item.productId).id,
       quantity: Number(item.quantity),
     })) });
@@ -86,6 +96,11 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
         </div>
         {errors.items && <p className="error" role="alert">{errors.items}</p>}
         <div className="form-fields">
+          <label>Желаемая дата
+            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
+              aria-invalid={Boolean(errors.dueDate)} aria-describedby={errors.dueDate ? "dueDate-error" : undefined} />
+            {errors.dueDate && <span id="dueDate-error" className="error" role="alert">{errors.dueDate}</span>}
+          </label>
           <label className="comment-field">Комментарий
             <textarea rows="2" value={comment} onChange={(e) => setComment(e.target.value)} aria-invalid={Boolean(errors.comment)} aria-describedby={errors.comment ? "comment-error" : undefined} />
             <span className="field-hint">{comment.length} / 200</span>
