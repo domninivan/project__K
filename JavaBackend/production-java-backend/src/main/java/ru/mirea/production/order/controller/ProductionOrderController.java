@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import ru.mirea.production.order.dto.ProductionOrderRequestDTO;
 import ru.mirea.production.order.dto.ProductionOrderResponseDTO;
+import ru.mirea.production.order.dto.DateResponseRequest;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.mapper.ProductionOrderMapper;
 import ru.mirea.production.order.service.ProductionOrderService;
@@ -43,6 +44,12 @@ public class ProductionOrderController {
     public ProductionOrderResponseDTO cancelOrderById(@PathVariable("id") int id){
         ProductionOrder order = productionOrderService.cancelOrder(id);
         return productionOrderMapper.toResponse(order);
+    }
+
+    @PostMapping("/{id}/date-response")
+    public ProductionOrderResponseDTO respondToDate(@PathVariable("id") int id,
+            @Valid @RequestBody DateResponseRequest request) {
+        return productionOrderMapper.toResponse(productionOrderService.respondToDate(id, request));
     }
 
     @GetMapping("/hello")

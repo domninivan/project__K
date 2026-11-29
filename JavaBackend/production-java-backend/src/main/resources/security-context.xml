@@ -58,6 +58,7 @@
         <intercept-url pattern="/api/users" method="POST" access="permitAll"/>
         <intercept-url pattern="/api/products/**" method="GET" access="hasAnyRole('CLIENT','PLANNER','SHOP_MANAGER','WORKER')"/>
         <intercept-url pattern="/api/orders" method="POST" access="hasRole('CLIENT')"/>
+        <intercept-url pattern="/api/orders/*/date-response" method="POST" access="hasRole('CLIENT')"/>
         <intercept-url pattern="/api/orders/**" method="GET" access="hasAnyRole('CLIENT','PLANNER')"/>
         <intercept-url pattern="/api/orders/*" method="DELETE" access="hasRole('CLIENT')"/>
         <intercept-url pattern="/api/planner/**" access="hasRole('PLANNER')"/>

@@ -8,6 +8,12 @@ import ru.mirea.production.order.dto.ProductionOrderRequestDTO;
 import ru.mirea.production.order.entity.ProductionOrderItem;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.order.entity.enums.DateProposalStatus;
+import ru.mirea.production.order.dto.DateResponseRequest;
+import ru.mirea.production.order.dao.OrderRouteDAO;
+import ru.mirea.production.planning.dto.enums.PlanStatus;
+import java.time.*;
 import ru.mirea.production.order.exception.OrderNotFoundException;
 import ru.mirea.production.product.entity.Product;
 import ru.mirea.production.product.service.ProductService;
@@ -26,6 +32,38 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
 
     @Autowired
     private ProductService productService;
+
+    @Autowired
+    private OrderRouteDAO orderRoutes;
+
+    @Override
+    @Transactional
+    public ProductionOrder respondToDate(int id, DateResponseRequest request) {
+        var actor = CurrentActor.require(Role.CLIENT);
+        var order = orderRoutes.lockOrderWithProducts(id);
+        if (order == null || !Objects.equals(order.getClientId(), actor.getId())) {
+            throw new OrderNotFoundException("Заказ не найден");
+        }
+        if (!Objects.equals(order.getPlanId(), request.planId())
+                || !Objects.equals(order.getProposalPlanId(), request.planId())
+                || order.getProposalStatus() == DateProposalStatus.NONE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Предложение отсутствует или относится к другому плану");
+        }
+        String comment = request.comment() == null ? "" : request.comment().trim();
+        if (order.getProposalStatus() != DateProposalStatus.PENDING) {
+            boolean wasAccepted = order.getProposalStatus() == DateProposalStatus.ACCEPTED;
+            if (wasAccepted == request.accepted() && Objects.equals(comment, order.getClientResponse())) return order;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ответ уже сохранён и не может быть изменён");
+        }
+        if ((order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING)
+                || order.getCalculationState() != CalculationState.LINKED
+                || order.getPlanStatus() != PlanStatus.PROPOSED
+                || order.getProposedDate().isBefore(LocalDate.now(ZoneId.of("Europe/Moscow")))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Предложение больше недоступно для ответа");
+        }
+        order.respondToDate(request.accepted(), comment, OffsetDateTime.now(ZoneOffset.UTC));
+        return order;
+    }
 
     @Override
     @Transactional

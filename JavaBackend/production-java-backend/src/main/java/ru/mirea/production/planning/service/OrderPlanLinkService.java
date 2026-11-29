@@ -12,6 +12,11 @@ import ru.mirea.production.order.entity.enums.CalculationState;
 import ru.mirea.production.order.entity.enums.StatusEnum;
 import ru.mirea.production.security.CurrentActor;
 import ru.mirea.production.user.entity.Role;
+import ru.mirea.production.order.dto.DateProposalRequest;
+import ru.mirea.production.order.entity.enums.DateProposalStatus;
+import ru.mirea.production.planning.dto.enums.PlanStatus;
+import java.time.*;
+import java.util.Objects;
 
 @Service
 public class OrderPlanLinkService {
@@ -21,7 +26,36 @@ public class OrderPlanLinkService {
         this.orders = orders;
     }
 
-    // Returns false for an uncertain earlier attempt: callers may only reconcile it, never POST again.
+    @Transactional
+    public ProductionOrder proposeDate(int orderId, DateProposalRequest request) {
+        CurrentActor.require(Role.PLANNER);
+        var order = orders.lockOrderWithProducts(orderId);
+        if (order == null) throw new OrderNotFoundException("Заказ не найден");
+        if (order.getClientId() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "У заказа не назначен клиент");
+        }
+        if ((order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING)
+                || order.getCalculationState() != CalculationState.LINKED
+                || order.getPlanStatus() != PlanStatus.PROPOSED
+                || !Objects.equals(order.getPlanId(), request.planId()) || order.getPlannedFinishAt() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Предложить срок можно только для текущего рассчитанного черновика");
+        }
+        String comment = request.comment() == null ? "" : request.comment().trim();
+        if (Objects.equals(order.getProposalPlanId(), request.planId())) {
+            if (Objects.equals(comment, order.getProposalComment())) return order;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Предложение этого плана уже сохранено и не может быть изменено");
+        }
+        if (order.getProposalStatus() == DateProposalStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Предыдущее предложение ещё ожидает ответа");
+        }
+        LocalDate date = order.getPlannedFinishAt().atZoneSameInstant(ZoneId.of("Europe/Moscow")).toLocalDate();
+        if (date.isBefore(LocalDate.now(ZoneId.of("Europe/Moscow")))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Прогноз плана уже в прошлом; предложение срока недоступно");
+        }
+        order.proposeDate(request.planId(), date, comment, OffsetDateTime.now(ZoneOffset.UTC));
+        return order;
+    }
+
     @Transactional
     public boolean begin(int orderId) {
         CurrentActor.require(Role.PLANNER);
@@ -74,7 +108,7 @@ public class OrderPlanLinkService {
             throw new IllegalStateException("Go returned an invalid plan status");
         }
         var state = orders.lockOrder(response.orderId());
-        if (state == null) return; // legacy plan will be linked when its full representation is read
+        if (state == null) return;
         if (response.planId().equals(state.getPlanId())) {
             state.linkPlan(response.planId(), response.status(), state.getPlannedFinishAt());
         }

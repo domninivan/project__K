@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.time.OffsetDateTime;
 import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.order.entity.enums.DateProposalStatus;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 
 public record ProductionOrderResponseDTO(
@@ -21,5 +22,13 @@ public record ProductionOrderResponseDTO(
         Integer planId,
         PlanStatus planStatus,
         OffsetDateTime plannedFinishAt,
-        boolean canCalculate
+        boolean canCalculate,
+        Integer proposalPlanId,
+        LocalDate proposedDate,
+        DateProposalStatus proposalStatus,
+        String proposalComment,
+        String clientResponse,
+        OffsetDateTime proposedAt,
+        OffsetDateTime respondedAt,
+        LocalDate agreedDate
 ) {}
