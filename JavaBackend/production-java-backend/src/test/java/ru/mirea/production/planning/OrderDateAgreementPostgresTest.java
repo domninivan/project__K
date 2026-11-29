@@ -2,6 +2,11 @@ package ru.mirea.production.planning;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.lang.reflect.Proxy;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import javax.sql.DataSource;
 import com.fasterxml.jackson.databind.*;
 import org.junit.jupiter.api.*;
@@ -15,10 +20,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import ru.mirea.production.order.dto.DateResponseRequest;
 import ru.mirea.production.order.service.ProductionOrderService;
 import ru.mirea.production.security.*;
 import ru.mirea.production.user.entity.Role;
+import ru.mirea.production.planning.client.GoPlanningClient;
+import ru.mirea.production.planning.dto.enums.PlanStatus;
+import ru.mirea.production.planning.dto.response.ProductionPlanResponse;
+import ru.mirea.production.planning.dto.response.PlanStatusResponse;
+import ru.mirea.production.planning.service.PlanningServiceImpl;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -33,6 +46,7 @@ class OrderDateAgreementPostgresTest {
     @Autowired DataSource dataSource;
     @Autowired TokenService tokens;
     @Autowired ProductionOrderService orders;
+    @Autowired PlanningServiceImpl planning;
     JdbcTemplate jdbc;
     Account client, other, planner;
     int order, plan;
@@ -81,15 +95,42 @@ class OrderDateAgreementPostgresTest {
                 .andExpect(jsonPath("$.proposalStatus").value("ACCEPTED"));
     }
 
-    @Test void rejectionDoesNotApproveCancelOrRecalculateGoPlan() throws Exception {
-        propose(planner.token(), plan, "").andExpect(status().isOk());
-        var rejected = read(respond(client.token(), plan, false, "Нужен другой срок").andExpect(status().isOk())
-                .andExpect(jsonPath("$.proposalStatus").value("REJECTED"))
-                .andExpect(jsonPath("$.calculationState").value("LINKED"))
-                .andExpect(jsonPath("$.planStatus").value("PROPOSED")));
-        assertTrue(rejected.get("agreedDate").isNull());
-        respond(client.token(), plan, false, "Нужен другой срок").andExpect(status().isOk());
-        respond(client.token(), plan, true, "").andExpect(status().isConflict());
+    @Test void rejectionReleasesGoPlanAndAllowsPlannerToRecalculate() throws Exception {
+        Object original = ReflectionTestUtils.getField(planning, "goPlanningClient");
+        var remote = new AtomicReference<>(PlanStatus.PROPOSED);
+        var unavailable = new AtomicBoolean(true);
+        var fake = (GoPlanningClient) Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[]{GoPlanningClient.class},
+                (proxy, method, args) -> {
+                    assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+                    if (unavailable.get()) throw new ResourceAccessException("Go unavailable");
+                    if (method.getName().equals("getOrderPlan")) return new ProductionPlanResponse(
+                            plan, order, null, OffsetDateTime.parse("2099-01-01T22:30:00Z"),
+                            LocalDate.of(2099, 1, 10), true, remote.get(), List.of());
+                    if (method.getName().equals("rejectPlan")) {
+                        remote.set(PlanStatus.REJECTED);
+                        return new PlanStatusResponse(plan, order, remote.get(), null);
+                    }
+                    throw new AssertionError("Unexpected Go method: " + method);
+                });
+        ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
+        try {
+            propose(planner.token(), plan, "").andExpect(status().isOk());
+            respond(client.token(), plan, false, "Нужен другой срок").andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.status").value(503));
+            assertEquals("REJECTED", jdbc.queryForObject("SELECT proposal_status FROM production_order WHERE id=?", String.class, order));
+            assertEquals("LINKED", jdbc.queryForObject("SELECT calculation_state FROM production_order WHERE id=?", String.class, order));
+            unavailable.set(false);
+            var rejected = read(respond(client.token(), plan, false, "Нужен другой срок").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.proposalStatus").value("REJECTED"))
+                    .andExpect(jsonPath("$.calculationState").value("NOT_CALCULATED"))
+                    .andExpect(jsonPath("$.planStatus").value("REJECTED")));
+            assertTrue(rejected.get("agreedDate").isNull());
+            respond(client.token(), plan, false, "Нужен другой срок").andExpect(status().isOk());
+            respond(client.token(), plan, true, "").andExpect(status().isConflict());
+            mvc.perform(get("/api/orders/" + order).header("Authorization", planner.token()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.canCalculate").value(true));
+        } finally { ReflectionTestUtils.setField(planning, "goPlanningClient", original); }
     }
 
     @Test void roleAndOwnerChecksProtectBothCommands() throws Exception {

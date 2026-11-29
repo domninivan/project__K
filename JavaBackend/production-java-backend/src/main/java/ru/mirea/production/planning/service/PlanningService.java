@@ -3,12 +3,15 @@ package ru.mirea.production.planning.service;
 import ru.mirea.production.planning.dto.response.*;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.dto.DateProposalRequest;
+import ru.mirea.production.order.dto.DateResponseRequest;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface PlanningService {
+    ProductionOrder respondToDate(int orderId, DateResponseRequest request);
+
     ProductionOrder proposeDate(int orderId,
             DateProposalRequest request);
 

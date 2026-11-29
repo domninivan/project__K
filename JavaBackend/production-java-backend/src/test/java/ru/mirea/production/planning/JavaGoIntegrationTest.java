@@ -108,8 +108,23 @@ class JavaGoIntegrationTest {
         int second = order(client, products.get(0).get("id").asInt(), date.plusDays(30));
         int draft = read(mvc.perform(post("/api/planner/orders/" + second).header("Authorization", planner))
                 .andExpect(status().isOk())).get("planId").asInt();
-        mvc.perform(post("/api/planner/plans/" + draft + "/reject").header("Authorization", planner))
+        mvc.perform(post("/api/planner/orders/" + second + "/date-proposal").header("Authorization", planner)
+                        .contentType("application/json").content(json.writeValueAsString(Map.of("planId", draft))))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/orders/" + second + "/date-response").header("Authorization", client)
+                        .contentType("application/json").content(json.writeValueAsString(Map.of("planId", draft, "accepted", false))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planStatus").value("REJECTED"))
+                .andExpect(jsonPath("$.calculationState").value("NOT_CALCULATED"));
+        mvc.perform(get("/api/planner/orders/" + second).header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
+        int replacement = read(mvc.perform(post("/api/planner/orders/" + second).header("Authorization", planner))
+                .andExpect(status().isOk())).get("planId").asInt();
+        assertNotEquals(draft, replacement);
+        mvc.perform(post("/api/planner/plans/" + replacement + "/accept").header("Authorization", planner))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/planner/orders/" + second + "/date-proposal").header("Authorization", planner)
+                        .contentType("application/json").content(json.writeValueAsString(Map.of("planId", replacement))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.proposalStatus").value("PENDING"));
         mvc.perform(get("/api/planner/orders/2147480000").header("Authorization", planner))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/planner/work-centers/" + center + "/availability").header("Authorization", planner)

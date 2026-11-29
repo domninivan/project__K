@@ -29,6 +29,46 @@ public class OrderPlanLinkService {
     public record AcceptanceContext(int orderId, int planId, LocalDate agreedDate) {}
 
     @Transactional
+    public void prepareClientRejection(int orderId, int planId) {
+        requireClientRejection(locked(orderId), planId);
+    }
+
+    @Transactional
+    public void completeClientRejection(int orderId, int planId, PlanStatusResponse response) {
+        var order = locked(orderId);
+        requireClientRejection(order, planId);
+        if (response == null || !Integer.valueOf(orderId).equals(response.orderId())
+                || !Integer.valueOf(planId).equals(response.planId()) || response.status() != PlanStatus.REJECTED) {
+            throw new IllegalStateException("Go did not confirm rejection of the expected plan");
+        }
+        // A repeated response must not reset an already claimed recalculation.
+        if (order.getPlanStatus() == PlanStatus.REJECTED && order.getCalculationState() != CalculationState.LINKED) return;
+        order.linkPlan(planId, PlanStatus.REJECTED, order.getPlannedFinishAt());
+        order.setCalculationState(CalculationState.NOT_CALCULATED);
+    }
+
+    private void requireClientRejection(ProductionOrder order, int planId) {
+        var actor = CurrentActor.require(Role.CLIENT);
+        if (!Objects.equals(order.getClientId(), actor.getId())) throw new OrderNotFoundException("Заказ не найден");
+        if (!Integer.valueOf(planId).equals(order.getPlanId())
+                || !Integer.valueOf(planId).equals(order.getProposalPlanId())
+                || order.getProposalStatus() != DateProposalStatus.REJECTED
+                || (order.getPlanStatus() != PlanStatus.PROPOSED && order.getPlanStatus() != PlanStatus.REJECTED)
+                || (order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Отказ не относится к текущему доступному черновику");
+        }
+    }
+
+    @Transactional
+    public Integer rejectedPlanId(int orderId) {
+        CurrentActor.require(Role.PLANNER);
+        var order = locked(orderId);
+        return order.getPlanStatus() == PlanStatus.REJECTED
+                && order.getProposalStatus() == DateProposalStatus.REJECTED
+                && Objects.equals(order.getPlanId(), order.getProposalPlanId()) ? order.getPlanId() : null;
+    }
+
+    @Transactional
     public AcceptanceContext prepareAcceptance(int planId) {
         CurrentActor.require(Role.PLANNER);
         Integer orderId = orders.findOrderIdByPlanId(planId);
@@ -138,6 +178,18 @@ public class OrderPlanLinkService {
             throw new IllegalStateException("Go returned an invalid plan identity");
         }
         var state = locked(orderId);
+        if (state.getPlanStatus() == PlanStatus.REJECTED
+                && state.getProposalStatus() == DateProposalStatus.REJECTED
+                && Objects.equals(state.getPlanId(), state.getProposalPlanId())) {
+            // The last rejected plan remains visible until a new result is confirmed.
+            if (Objects.equals(state.getPlanId(), plan.planId())) return;
+            if ((state.getCalculationState() != CalculationState.CALCULATING
+                    && state.getCalculationState() != CalculationState.UNKNOWN) || plan.planId() <= state.getPlanId()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Новый расчёт не запущен или Go вернул устаревший план");
+            }
+            state.linkPlan(plan.planId(), plan.status(), plan.plannedFinishAt());
+            return;
+        }
         if (state.getPlanId() != null && !state.getPlanId().equals(plan.planId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Go вернул другой план для уже связанного заказа");
         }
@@ -152,6 +204,8 @@ public class OrderPlanLinkService {
         var state = orders.lockOrder(response.orderId());
         if (state == null) return;
         if (response.planId().equals(state.getPlanId())) {
+            if (state.getPlanStatus() == PlanStatus.REJECTED && state.getProposalStatus() == DateProposalStatus.REJECTED
+                    && state.getCalculationState() != CalculationState.LINKED) return;
             state.linkPlan(response.planId(), response.status(), state.getPlannedFinishAt());
         }
     }

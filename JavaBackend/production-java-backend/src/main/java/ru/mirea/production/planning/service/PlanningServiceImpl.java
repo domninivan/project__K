@@ -12,6 +12,9 @@ import ru.mirea.production.planning.client.GoPlanningClient;
 import ru.mirea.production.planning.dto.response.*;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.dto.DateProposalRequest;
+import ru.mirea.production.order.dto.DateResponseRequest;
+import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.order.service.ProductionOrderService;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 import ru.mirea.production.planning.service.OrderPlanLinkService.AcceptanceContext;
 import ru.mirea.production.planning.exception.*;
@@ -33,6 +36,60 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Autowired
     private OrderPlanLinkService links;
+
+    @Autowired
+    private ProductionOrderService orders;
+
+    @Override
+    public ProductionOrder respondToDate(int orderId, DateResponseRequest request) {
+        var order = orders.respondToDate(orderId, request);
+        if (!request.accepted() && !(order.getPlanStatus() == PlanStatus.REJECTED
+                && order.getCalculationState() != CalculationState.LINKED)) {
+            executeGoRequest(() -> rejectClientPlan(orderId, request.planId()));
+            order = orders.getOrderById(orderId);
+        }
+        return order;
+    }
+
+    private PlanStatusResponse rejectClientPlan(int orderId, int planId) {
+        links.prepareClientRejection(orderId, planId);
+        var remote = goPlanningClient.getOrderPlan(orderId);
+        validateRejectionPlan(orderId, planId, remote);
+        if (remote.status() == PlanStatus.REJECTED) {
+            var result = observedStatus(remote);
+            links.completeClientRejection(orderId, planId, result);
+            return result;
+        }
+        if (remote.status() != PlanStatus.PROPOSED) throw new GoConflictException("План Go недоступен для отклонения");
+        PlanStatusResponse response;
+        try {
+            response = goPlanningClient.rejectPlan(planId);
+            if (response == null || !Integer.valueOf(planId).equals(response.planId())
+                    || !Integer.valueOf(orderId).equals(response.orderId()) || response.status() != PlanStatus.REJECTED) {
+                throw new GoServiceException("Go не подтвердил отклонение указанного плана");
+            }
+        } catch (RuntimeException original) {
+            try {
+                var recovered = goPlanningClient.getOrderPlan(orderId);
+                validateRejectionPlan(orderId, planId, recovered);
+                if (recovered.status() == PlanStatus.REJECTED) {
+                    var result = observedStatus(recovered);
+                    links.completeClientRejection(orderId, planId, result);
+                    return result;
+                }
+            } catch (RuntimeException recoveryFailure) { original.addSuppressed(recoveryFailure); }
+            throw original;
+        }
+        links.completeClientRejection(orderId, planId, response);
+        return response;
+    }
+
+    private void validateRejectionPlan(int orderId, int planId, ProductionPlanResponse plan) {
+        if (plan == null || !Integer.valueOf(orderId).equals(plan.orderId())
+                || !Integer.valueOf(planId).equals(plan.planId()) || plan.status() == null) {
+            throw new GoConflictException("Go вернул другой план; отклонение не выполнено");
+        }
+    }
 
     @Override
     public ProductionOrder proposeDate(int orderId,
@@ -82,15 +139,17 @@ public class PlanningServiceImpl implements PlanningService {
 
     private ProductionPlanResponse calculatePlan(int orderId) {
         var request = routes.preparePlan(orderId);
-        if (!links.begin(orderId)) {
-            try { return readAndLinkPlan(orderId); }
+        boolean send = links.begin(orderId);
+        Integer previousPlanId = links.rejectedPlanId(orderId);
+        if (!send) {
+            try { return readNewPlan(orderId, previousPlanId); }
             catch (HttpClientErrorException.NotFound missing) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Результат предыдущего расчёта пока неизвестен. Новый расчёт не отправлен; проверьте план позже");
             }
         }
 
-        try { return readAndLinkPlan(orderId); }
+        try { return readNewPlan(orderId, previousPlanId); }
         catch (HttpClientErrorException.NotFound missing) {}
         catch (RuntimeException failure) {
             links.notSentOrRejected(orderId);
@@ -105,16 +164,19 @@ public class PlanningServiceImpl implements PlanningService {
                 links.notSentOrRejected(orderId);
                 throw rejected;
             }
-            return recoverPlan(orderId, rejected);
+            return recoverPlan(orderId, previousPlanId, rejected);
         }
         catch (RuntimeException uncertain) {
-            return recoverPlan(orderId, uncertain);
+            return recoverPlan(orderId, previousPlanId, uncertain);
         }
         try {
+            if (previousPlanId != null && previousPlanId.equals(plan.planId())) {
+                throw new IllegalStateException("Go returned the previous plan as a new calculation");
+            }
             links.link(orderId, plan);
             return plan;
         } catch (RuntimeException uncertain) {
-            return recoverPlan(orderId, uncertain);
+            return recoverPlan(orderId, previousPlanId, uncertain);
         }
     }
 
@@ -124,9 +186,21 @@ public class PlanningServiceImpl implements PlanningService {
         return plan;
     }
 
-    private ProductionPlanResponse recoverPlan(int orderId, RuntimeException original) {
+    private ProductionPlanResponse readNewPlan(int orderId, Integer previousPlanId) {
+        var plan = goPlanningClient.getOrderPlan(orderId);
+        if (previousPlanId != null && previousPlanId.equals(plan.planId())) {
+            if (plan.status() != PlanStatus.REJECTED) {
+                throw new GoConflictException("Предыдущий план Go не отклонён; повторный расчёт заблокирован");
+            }
+            throw HttpClientErrorException.create(HttpStatus.NOT_FOUND, "New calculation is not visible yet", null, null, null);
+        }
+        links.link(orderId, plan);
+        return plan;
+    }
+
+    private ProductionPlanResponse recoverPlan(int orderId, Integer previousPlanId, RuntimeException original) {
         links.uncertain(orderId);
-        try { return readAndLinkPlan(orderId); }
+        try { return readNewPlan(orderId, previousPlanId); }
         catch (RuntimeException recoveryFailure) {
             original.addSuppressed(recoveryFailure);
             throw original;
