@@ -1,0 +1,28 @@
+{
+  "orderId": 22,
+  "plannedStartAt": "2026-11-30T09:00:00+03:00",
+  "plannedFinishAt": "2026-11-30T17:00:00+03:00",
+  "dueDate": "2026-12-01",
+  "onTime": true,
+  "status": "PROPOSED",
+  "items": [
+    {
+      "orderItemId": 73,
+      "productId": 9,
+      "quantity": 5,
+      "operations": [
+        {
+          "scheduledOperationId": 921,
+          "operationId": 12,
+          "sequenceNumber": 1,
+          "operationType": "TURNING",
+          "workCenterId": 1,
+          "workCenterCode": "TURN-001",
+          "workCenterTitle": "Токарный станок",
+          "startAt": "2026-11-30T09:00:00+03:00",
+          "finishAt": "2026-11-30T17:00:00+03:00"
+        }
+      ]
+    }
+  ]
+}

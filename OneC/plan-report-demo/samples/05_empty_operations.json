@@ -1,0 +1,17 @@
+{
+  "planId": 105,
+  "orderId": 19,
+  "plannedStartAt": "2026-11-30T09:00:00+03:00",
+  "plannedFinishAt": "2026-11-30T09:00:00+03:00",
+  "dueDate": "2026-12-01",
+  "onTime": true,
+  "status": "PROPOSED",
+  "items": [
+    {
+      "orderItemId": 61,
+      "productId": 8,
+      "quantity": 3,
+      "operations": []
+    }
+  ]
+}
