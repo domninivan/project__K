@@ -15,6 +15,33 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class MigrationTest {
     @Test
+    void v8PreservesV7RowsAndOnlyAllowsConfirmedRejectedBaseline() throws Exception {
+        inSchema((connection, schema) -> {
+            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("7").load().migrate();
+            try (var statement = connection.createStatement()) {
+                String before;
+                try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
+                    assertTrue(rows.next()); before = rows.getString(1);
+                }
+                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
+                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
+                    assertTrue(rows.next()); assertEquals(before, rows.getString(1));
+                }
+                for (String status : new String[]{"'PROPOSED'", "'ACCEPTED'", "NULL", "'REJECTED'"}) {
+                    assertThrows(SQLException.class, () -> statement.executeUpdate(
+                            "UPDATE production_order SET go_plan_id=id,go_plan_status=" + status));
+                }
+                statement.executeUpdate("UPDATE production_order SET go_plan_id=id,go_plan_status='REJECTED', "
+                        + "proposal_plan_id=id,proposal_status='REJECTED',proposed_date='2099-01-01',proposed_at=now(),responded_at=now()");
+                statement.executeUpdate("UPDATE production_order SET calculation_state='CALCULATING'");
+                statement.executeUpdate("UPDATE production_order SET calculation_state='UNKNOWN'");
+            }
+        });
+    }
+
+    @Test
     void v7AddsAgreementWithoutChangingV6Orders() throws Exception {
         inSchema((connection, schema) -> {
             Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
@@ -24,7 +51,7 @@ class MigrationTest {
                 try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
                     assertTrue(rows.next()); before = rows.getString(1);
                 }
-                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
+                assertEquals(2, flyway(schema, false).migrate().migrationsExecuted);
                 assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
                 try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) - ARRAY['proposal_plan_id', 'proposed_date', "
                         + "'proposal_status', 'proposal_comment', 'client_response', 'proposed_at', 'responded_at', 'agreed_date'] "
@@ -80,7 +107,7 @@ class MigrationTest {
     void emptyDatabaseMigratesAndEnforcesRoles() throws Exception {
         inSchema((connection, schema) -> {
             Flyway flyway = flyway(schema, false);
-            assertEquals(7, flyway.migrate().migrationsExecuted);
+            assertEquals(8, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             try (var statement = connection.createStatement()) {
                 try (var result = statement.executeQuery("SELECT count(*) FROM product")) {
@@ -124,7 +151,7 @@ class MigrationTest {
             }
             assertThrows(org.flywaydb.core.api.FlywayException.class,
                     () -> flyway(schema, false).migrate());
-            assertEquals(6, flyway(schema, true).migrate().migrationsExecuted);
+            assertEquals(7, flyway(schema, true).migrate().migrationsExecuted);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT comment, client_id FROM production_order WHERE comment = 'preserve-me'")) {
                 assertTrue(result.next());
@@ -152,7 +179,7 @@ class MigrationTest {
                 statement.execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                 statement.executeUpdate("UPDATE product SET description = 'keep-existing-description'");
             }
-            assertEquals(4, flyway(schema, false).migrate().migrationsExecuted);
+            assertEquals(5, flyway(schema, false).migrate().migrationsExecuted);
             assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
             String[] tables = {"product", "product_operation", "product_material_requirement",
                     "production_order", "production_order_item"};

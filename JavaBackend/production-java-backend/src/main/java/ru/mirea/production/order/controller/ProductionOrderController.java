@@ -9,6 +9,7 @@ import ru.mirea.production.order.dto.DateResponseRequest;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.mapper.ProductionOrderMapper;
 import ru.mirea.production.order.service.ProductionOrderService;
+import ru.mirea.production.planning.service.PlanningService;
 
 import java.util.List;
 
@@ -21,6 +22,9 @@ public class ProductionOrderController {
 
     @Autowired
     private ProductionOrderMapper productionOrderMapper;
+
+    @Autowired
+    private PlanningService planningService;
 
     @PostMapping
     public ProductionOrderResponseDTO createOrder(@Valid @RequestBody ProductionOrderRequestDTO orderDTO){
@@ -49,7 +53,7 @@ public class ProductionOrderController {
     @PostMapping("/{id}/date-response")
     public ProductionOrderResponseDTO respondToDate(@PathVariable("id") int id,
             @Valid @RequestBody DateResponseRequest request) {
-        return productionOrderMapper.toResponse(productionOrderService.respondToDate(id, request));
+        return productionOrderMapper.toResponse(planningService.respondToDate(id, request));
     }
 
     @GetMapping("/hello")
