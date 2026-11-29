@@ -12,6 +12,7 @@ import ru.mirea.production.order.dao.OrderRouteDAO;
 import ru.mirea.production.order.dto.ProductionOrderRequestDTO;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.order.entity.enums.CancellationState;
 import ru.mirea.production.order.exception.OrderNotFoundException;
 import ru.mirea.production.order.service.ProductionOrderServiceImpl;
 import ru.mirea.production.user.entity.Role;
@@ -41,17 +42,17 @@ class OrderAccessTest {
         assertSame(dao.orders.get(1), service.getOrderById(1));
         assertThrows(OrderNotFoundException.class, () -> service.getOrderById(2));
         assertThrows(OrderNotFoundException.class, () -> service.getOrderById(3));
-        assertThrows(OrderNotFoundException.class, () -> service.cancelOrder(2));
+        assertThrows(OrderNotFoundException.class, () -> service.prepareCancellation(2));
         assertEquals(StatusEnum.NEW, dao.orders.get(2).getStatus());
         assertEquals(0, dao.saves);
     }
 
     @Test
-    void plannerCanReadAllIncludingUnassignedButCannotCreateOrCancel() {
+    void plannerCanReadAndRequestCancellationButCannotCreate() {
         as(8L, Role.PLANNER);
         assertEquals(3, service.getAllOrders().size());
         assertSame(dao.orders.get(3), service.getOrderById(3));
-        assertThrows(AccessDeniedException.class, () -> service.cancelOrder(1));
+        assertEquals(CancellationState.PENDING, service.prepareCancellation(1).getCancellationState());
         assertThrows(AccessDeniedException.class, () -> service.createOrder(request()));
     }
 
@@ -60,18 +61,17 @@ class OrderAccessTest {
         as(42L, Role.CLIENT);
         assertEquals(42L, service.createOrder(request()).getClientId());
         as(1L, Role.CLIENT);
-        assertEquals(StatusEnum.CANCELLED, service.cancelOrder(1).getStatus());
+        assertEquals(CancellationState.PENDING, service.prepareCancellation(1).getCancellationState());
+        assertEquals(StatusEnum.NEW, dao.orders.get(1).getStatus());
     }
 
     @Test
-    void acceptedDateBlocksOrdinaryCancellationBeforeGoApproval() {
+    void acceptedDateCanRequestCancellationBeforeGoApproval() {
         as(1L, Role.CLIENT);
         var order = dao.orders.get(1);
         order.proposeDate(101, LocalDate.now().plusDays(1), "", java.time.OffsetDateTime.now());
         order.respondToDate(true, "", java.time.OffsetDateTime.now());
-        var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class,
-                () -> service.cancelOrder(1));
-        assertEquals(org.springframework.http.HttpStatus.CONFLICT, failure.getStatusCode());
+        assertEquals(CancellationState.PENDING, service.prepareCancellation(1).getCancellationState());
         assertEquals(StatusEnum.NEW, order.getStatus());
         assertEquals(0, dao.saves);
     }

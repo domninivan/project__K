@@ -14,6 +14,9 @@ import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.dto.DateProposalRequest;
 import ru.mirea.production.order.dto.DateResponseRequest;
 import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.security.CurrentActor;
+import ru.mirea.production.user.entity.Role;
 import ru.mirea.production.order.service.ProductionOrderService;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 import ru.mirea.production.planning.service.OrderPlanLinkService.AcceptanceContext;
@@ -39,6 +42,62 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Autowired
     private ProductionOrderService orders;
+
+    @Override
+    public ProductionOrder cancelOrder(int orderId) {
+        var order = orders.prepareCancellation(orderId);
+        if (order.getStatus() == StatusEnum.CANCELLED) return order;
+        executeGoRequest(() -> {
+            cancelGoPlan(order);
+            return null;
+        });
+        return orders.getOrderById(orderId);
+    }
+
+    private void cancelGoPlan(ProductionOrder order) {
+        ProductionPlanResponse remote;
+        try { remote = goPlanningClient.getOrderPlan(order.getId()); }
+        catch (HttpClientErrorException.NotFound missing) {
+            if (order.getPlanId() != null) throw new GoConflictException("Связанный план Go не найден; отмена не подтверждена");
+            links.completeCancellation(order.getId(), null, null);
+            return;
+        }
+        validateCancellationPlan(order, remote);
+        if (inactive(remote.status())) {
+            links.completeCancellation(order.getId(), observedStatus(remote), remote.plannedFinishAt());
+            return;
+        }
+        PlanStatusResponse response;
+        try {
+            response = goPlanningClient.cancelOrderPlan(order.getId());
+            if (response == null || !remote.planId().equals(response.planId())
+                    || !order.getId().equals(response.orderId()) || response.status() != PlanStatus.CANCELLED) {
+                throw new GoServiceException("Go не подтвердил отмену текущего плана");
+            }
+        } catch (RuntimeException original) {
+            try {
+                var recovered = goPlanningClient.getOrderPlan(order.getId());
+                validateCancellationPlan(order, recovered);
+                if (inactive(recovered.status())) {
+                    links.completeCancellation(order.getId(), observedStatus(recovered), recovered.plannedFinishAt());
+                    return;
+                }
+            } catch (RuntimeException recoveryFailure) { original.addSuppressed(recoveryFailure); }
+            throw original;
+        }
+        links.completeCancellation(order.getId(), response, remote.plannedFinishAt());
+    }
+
+    private boolean inactive(PlanStatus status) {
+        return status == PlanStatus.CANCELLED || status == PlanStatus.REJECTED;
+    }
+
+    private void validateCancellationPlan(ProductionOrder order, ProductionPlanResponse plan) {
+        if (plan == null || !order.getId().equals(plan.orderId()) || plan.planId() == null || plan.planId() <= 0
+                || plan.status() == null || (order.getPlanId() != null && !order.getPlanId().equals(plan.planId()))) {
+            throw new GoConflictException("Go вернул другой план; отмена не подтверждена");
+        }
+    }
 
     @Override
     public ProductionOrder respondToDate(int orderId, DateResponseRequest request) {
@@ -348,10 +407,11 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Override
     public PlanStatusResponse cancelOrderPlan(int orderId) {
-        var response = executeGoRequest(
-                () -> goPlanningClient.cancelOrderPlan(orderId)
-        );
-        links.observeStatus(response);
-        return response;
+        CurrentActor.require(Role.PLANNER);
+        var order = orders.getOrderById(orderId);
+        if (order.getPlanId() == null) throw new GoResourceNotFoundException("У заказа нет связанного плана Go");
+        var cancelled = cancelOrder(orderId);
+        // This endpoint returns plan status; the order result is available through GET /api/orders/{id}.
+        return new PlanStatusResponse(cancelled.getPlanId(), orderId, cancelled.getPlanStatus(), null);
     }
 }

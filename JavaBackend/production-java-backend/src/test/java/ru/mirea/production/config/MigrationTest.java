@@ -15,6 +15,29 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class MigrationTest {
     @Test
+    void v9PreservesV8OrdersAndEnforcesCancellationState() throws Exception {
+        inSchema((connection, schema) -> {
+            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("8").load().migrate();
+            try (var statement = connection.createStatement()) {
+                String before;
+                try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
+                    assertTrue(rows.next()); before = rows.getString(1);
+                }
+                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
+                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po)-'cancellation_state' ORDER BY id)::text FROM production_order po")) {
+                    assertTrue(rows.next()); assertEquals(before, rows.getString(1));
+                }
+                assertThrows(SQLException.class, () -> statement.executeUpdate("UPDATE production_order SET cancellation_state='INVALID'"));
+                assertThrows(SQLException.class, () -> statement.executeUpdate("UPDATE production_order SET cancellation_state='COMPLETED'"));
+                statement.executeUpdate("UPDATE production_order SET cancellation_state='PENDING'");
+                statement.executeUpdate("UPDATE production_order SET status='CANCELLED', cancellation_state='COMPLETED'");
+            }
+        });
+    }
+
+    @Test
     void v8PreservesV7RowsAndOnlyAllowsConfirmedRejectedBaseline() throws Exception {
         inSchema((connection, schema) -> {
             Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
@@ -24,8 +47,10 @@ class MigrationTest {
                 try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
                     assertTrue(rows.next()); before = rows.getString(1);
                 }
-                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
-                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                Flyway throughV8 = Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                        .locations("classpath:db/migration").target("8").load();
+                assertEquals(1, throughV8.migrate().migrationsExecuted);
+                assertEquals(0, throughV8.migrate().migrationsExecuted);
                 try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
                     assertTrue(rows.next()); assertEquals(before, rows.getString(1));
                 }
@@ -51,8 +76,10 @@ class MigrationTest {
                 try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
                     assertTrue(rows.next()); before = rows.getString(1);
                 }
-                assertEquals(2, flyway(schema, false).migrate().migrationsExecuted);
-                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                Flyway throughV7 = Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                        .locations("classpath:db/migration").target("7").load();
+                assertEquals(1, throughV7.migrate().migrationsExecuted);
+                assertEquals(0, throughV7.migrate().migrationsExecuted);
                 try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) - ARRAY['proposal_plan_id', 'proposed_date', "
                         + "'proposal_status', 'proposal_comment', 'client_response', 'proposed_at', 'responded_at', 'agreed_date'] "
                         + "ORDER BY id)::text FROM production_order po")) {
@@ -107,7 +134,7 @@ class MigrationTest {
     void emptyDatabaseMigratesAndEnforcesRoles() throws Exception {
         inSchema((connection, schema) -> {
             Flyway flyway = flyway(schema, false);
-            assertEquals(8, flyway.migrate().migrationsExecuted);
+            assertEquals(9, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             try (var statement = connection.createStatement()) {
                 try (var result = statement.executeQuery("SELECT count(*) FROM product")) {
@@ -151,7 +178,7 @@ class MigrationTest {
             }
             assertThrows(org.flywaydb.core.api.FlywayException.class,
                     () -> flyway(schema, false).migrate());
-            assertEquals(7, flyway(schema, true).migrate().migrationsExecuted);
+            assertEquals(8, flyway(schema, true).migrate().migrationsExecuted);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT comment, client_id FROM production_order WHERE comment = 'preserve-me'")) {
                 assertTrue(result.next());
@@ -179,7 +206,7 @@ class MigrationTest {
                 statement.execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                 statement.executeUpdate("UPDATE product SET description = 'keep-existing-description'");
             }
-            assertEquals(5, flyway(schema, false).migrate().migrationsExecuted);
+            assertEquals(6, flyway(schema, false).migrate().migrationsExecuted);
             assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
             String[] tables = {"product", "product_operation", "product_material_requirement",
                     "production_order", "production_order_item"};
