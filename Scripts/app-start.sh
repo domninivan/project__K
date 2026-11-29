@@ -141,6 +141,10 @@ echo "[OK] Окружение проверено."
 JAVA_BASELINE="$(bash "$ROOT_DIR/Scripts/java-baseline-check.sh")" \
     || fail "Не пройдена проверка Java-БД перед запуском."
 
+# Apply pending Go migrations on updates too, not only on Dev Container creation.
+bash "$ROOT_DIR/Scripts/migrate-go-helper.sh" up \
+    || fail "Не удалось применить миграции Go. Проверь установку migrate и подключение к БД."
+
 echo
 echo "========================================"
 echo "Запуск сервисов"
