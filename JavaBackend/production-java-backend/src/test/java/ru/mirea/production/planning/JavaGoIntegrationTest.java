@@ -76,6 +76,16 @@ class JavaGoIntegrationTest {
                         .param("from", date + "T00:00:00+03:00")
                         .param("to", date.plusDays(30) + "T00:00:00+03:00"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.workCenters[0].operations[0]").exists());
+        String proposedDate = OffsetDateTime.parse(plan.get("plannedFinishAt").asText())
+                .atZoneSameInstant(ZoneId.of("Europe/Moscow")).toLocalDate().toString();
+        mvc.perform(post("/api/planner/orders/" + order + "/date-proposal").header("Authorization", planner)
+                        .contentType("application/json").content(json.writeValueAsString(Map.of("planId", planId, "comment", "Real plan proposal"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.proposedDate").value(proposedDate))
+                .andExpect(jsonPath("$.proposalStatus").value("PENDING"));
+        mvc.perform(post("/api/orders/" + order + "/date-response").header("Authorization", client)
+                        .contentType("application/json").content(json.writeValueAsString(Map.of("planId", planId, "accepted", true))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.agreedDate").value(proposedDate))
+                .andExpect(jsonPath("$.proposalStatus").value("ACCEPTED"));
         mvc.perform(post("/api/planner/plans/" + planId + "/accept").header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
         mvc.perform(post("/api/planner/plans/" + planId + "/reject").header("Authorization", planner))

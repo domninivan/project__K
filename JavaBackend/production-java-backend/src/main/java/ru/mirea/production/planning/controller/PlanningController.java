@@ -9,6 +9,10 @@ import ru.mirea.production.planning.service.PlanningService;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import jakarta.validation.Valid;
+import ru.mirea.production.order.dto.DateProposalRequest;
+import ru.mirea.production.order.dto.ProductionOrderResponseDTO;
+import ru.mirea.production.order.mapper.ProductionOrderMapper;
 
 @RestController
 @RequestMapping("/api/planner")
@@ -16,6 +20,15 @@ public class PlanningController {
 
     @Autowired
     private PlanningService planningService;
+
+    @Autowired
+    private ProductionOrderMapper orderMapper;
+
+    @PostMapping("/orders/{orderId}/date-proposal")
+    public ProductionOrderResponseDTO proposeDate(@PathVariable int orderId,
+            @Valid @RequestBody DateProposalRequest request) {
+        return orderMapper.toResponse(planningService.proposeDate(orderId, request));
+    }
 
     @PostMapping("/orders/{orderId}")
     public ProductionPlanResponse planOrder(

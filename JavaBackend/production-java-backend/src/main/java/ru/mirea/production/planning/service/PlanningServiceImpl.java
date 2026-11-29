@@ -10,6 +10,8 @@ import org.springframework.web.client.ResourceAccessException;
 
 import ru.mirea.production.planning.client.GoPlanningClient;
 import ru.mirea.production.planning.dto.response.*;
+import ru.mirea.production.order.entity.ProductionOrder;
+import ru.mirea.production.order.dto.DateProposalRequest;
 import ru.mirea.production.planning.exception.*;
 
 import java.time.LocalDate;
@@ -29,6 +31,12 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Autowired
     private OrderPlanLinkService links;
+
+    @Override
+    public ProductionOrder proposeDate(int orderId,
+            DateProposalRequest request) {
+        return links.proposeDate(orderId, request);
+    }
 
     private <T> T executeGoRequest(Supplier<T> request) {
         try {
@@ -69,7 +77,7 @@ public class PlanningServiceImpl implements PlanningService {
         return executeGoRequest(() -> calculatePlan(orderId));
     }
 
-    // HTTP calls stay outside the short transactions in the route/link services.
+
     private ProductionPlanResponse calculatePlan(int orderId) {
         var request = routes.preparePlan(orderId);
         if (!links.begin(orderId)) {
@@ -81,7 +89,7 @@ public class PlanningServiceImpl implements PlanningService {
         }
 
         try { return readAndLinkPlan(orderId); }
-        catch (HttpClientErrorException.NotFound missing) { /* no previous plan; the first POST is safe */ }
+        catch (HttpClientErrorException.NotFound missing) {}
         catch (RuntimeException failure) {
             links.notSentOrRejected(orderId);
             throw failure;
@@ -92,10 +100,10 @@ public class PlanningServiceImpl implements PlanningService {
         catch (HttpClientErrorException rejected) {
             int status = rejected.getStatusCode().value();
             if (status == 400 || status == 409) {
-                links.notSentOrRejected(orderId); // definite rejection by the current Go API
+                links.notSentOrRejected(orderId);
                 throw rejected;
             }
-            return recoverPlan(orderId, rejected); // e.g. a proxy's 408 does not prove no commit
+            return recoverPlan(orderId, rejected);
         }
         catch (RuntimeException uncertain) {
             return recoverPlan(orderId, uncertain);

@@ -3,6 +3,7 @@ import jakarta.persistence.*;
 import ru.mirea.production.order.entity.enums.PriorityEnum;
 import ru.mirea.production.order.entity.enums.StatusEnum;
 import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.order.entity.enums.DateProposalStatus;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 
 import java.time.LocalDate;
@@ -52,6 +53,50 @@ public class ProductionOrder {
 
     @Column(name = "planned_finish_at")
     private OffsetDateTime plannedFinishAt;
+
+    @Column(name = "proposal_plan_id")
+    private Integer proposalPlanId;
+    @Column(name = "proposed_date")
+    private LocalDate proposedDate;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proposal_status", nullable = false)
+    private DateProposalStatus proposalStatus = DateProposalStatus.NONE;
+    @Column(name = "proposal_comment", length = 500)
+    private String proposalComment;
+    @Column(name = "client_response", length = 500)
+    private String clientResponse;
+    @Column(name = "proposed_at")
+    private OffsetDateTime proposedAt;
+    @Column(name = "responded_at")
+    private OffsetDateTime respondedAt;
+    @Column(name = "agreed_date")
+    private LocalDate agreedDate;
+
+    public Integer getProposalPlanId() { return proposalPlanId; }
+    public LocalDate getProposedDate() { return proposedDate; }
+    public DateProposalStatus getProposalStatus() { return proposalStatus; }
+    public String getProposalComment() { return proposalComment; }
+    public String getClientResponse() { return clientResponse; }
+    public OffsetDateTime getProposedAt() { return proposedAt; }
+    public OffsetDateTime getRespondedAt() { return respondedAt; }
+    public LocalDate getAgreedDate() { return agreedDate; }
+
+    public void proposeDate(Integer planId, LocalDate date, String comment, OffsetDateTime at) {
+        proposalPlanId = planId;
+        proposedDate = date;
+        proposalComment = comment;
+        proposalStatus = DateProposalStatus.PENDING;
+        proposedAt = at.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        clientResponse = null;
+        respondedAt = null;
+    }
+
+    public void respondToDate(boolean accepted, String comment, OffsetDateTime at) {
+        proposalStatus = accepted ? DateProposalStatus.ACCEPTED : DateProposalStatus.REJECTED;
+        clientResponse = comment;
+        respondedAt = at.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        if (accepted) agreedDate = proposedDate;
+    }
 
     public CalculationState getCalculationState() { return calculationState; }
     public void setCalculationState(CalculationState value) { calculationState = value; }
