@@ -8,10 +8,21 @@ import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.entity.ProductionOrderItem;
 
 import java.util.List;
+import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.security.CurrentActor;
+import ru.mirea.production.user.entity.Role;
 
 @Mapper(componentModel = "spring")
 public interface ProductionOrderMapper {
+    @Mapping(target = "canCalculate", expression = "java(canCalculate(order))")
     ProductionOrderResponseDTO toResponse(ProductionOrder order);
+
+    default boolean canCalculate(ProductionOrder order) {
+        var role = CurrentActor.require(Role.CLIENT, Role.PLANNER).getRole();
+        return role == Role.PLANNER && order.getCalculationState() == CalculationState.NOT_CALCULATED
+                && (order.getStatus() == StatusEnum.NEW || order.getStatus() == StatusEnum.READY_FOR_PLANNING);
+    }
 
 
     @Mapping(source = "product.title", target = "productTitle")

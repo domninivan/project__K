@@ -2,14 +2,18 @@ package ru.mirea.production.order.entity;
 import jakarta.persistence.*;
 import ru.mirea.production.order.entity.enums.PriorityEnum;
 import ru.mirea.production.order.entity.enums.StatusEnum;
+import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.planning.dto.enums.PlanStatus;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "production_order")
 public class ProductionOrder {
     @Id
@@ -34,6 +38,32 @@ public class ProductionOrder {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private StatusEnum status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "calculation_state", nullable = false)
+    private CalculationState calculationState = CalculationState.NOT_CALCULATED;
+
+    @Column(name = "go_plan_id")
+    private Integer planId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "go_plan_status")
+    private PlanStatus planStatus;
+
+    @Column(name = "planned_finish_at")
+    private OffsetDateTime plannedFinishAt;
+
+    public CalculationState getCalculationState() { return calculationState; }
+    public void setCalculationState(CalculationState value) { calculationState = value; }
+    public Integer getPlanId() { return planId; }
+    public PlanStatus getPlanStatus() { return planStatus; }
+    public OffsetDateTime getPlannedFinishAt() { return plannedFinishAt; }
+    public void linkPlan(Integer id, PlanStatus state, OffsetDateTime finish) {
+        planId = id;
+        planStatus = state;
+        plannedFinishAt = finish;
+        calculationState = CalculationState.LINKED;
+    }
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

@@ -43,9 +43,9 @@ class AuthPostgresTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("DB_URL", () -> System.getenv("JAVA_MIGRATION_TEST_URL"));
-        registry.add("DB_USERNAME", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_USER", "postgres"));
-        registry.add("DB_PASSWORD", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_PASSWORD", ""));
+        registry.add("db.url", () -> System.getenv("JAVA_MIGRATION_TEST_URL"));
+        registry.add("db.username", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_USER", "postgres"));
+        registry.add("db.password", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_PASSWORD", ""));
         registry.add("JWT_SECRET_BASE64", () -> java.util.Base64.getEncoder().encodeToString(new byte[32]));
     }
 

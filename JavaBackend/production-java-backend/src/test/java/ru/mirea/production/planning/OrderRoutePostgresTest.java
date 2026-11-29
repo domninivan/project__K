@@ -33,13 +33,14 @@ class OrderRoutePostgresTest {
     @Autowired DataSource dataSource;
     @Autowired OrderRouteService routes;
     @Autowired PlanningServiceImpl planning;
+    @Autowired GoPlanCalculationService calculations;
     JdbcTemplate jdbc;
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) {
-        r.add("DB_URL", () -> System.getenv("JAVA_MIGRATION_TEST_URL"));
-        r.add("DB_USERNAME", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_USER", "postgres"));
-        r.add("DB_PASSWORD", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_PASSWORD", ""));
+        r.add("db.url", () -> System.getenv("JAVA_MIGRATION_TEST_URL"));
+        r.add("db.username", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_USER", "postgres"));
+        r.add("db.password", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_PASSWORD", ""));
         r.add("JWT_SECRET_BASE64", () -> java.util.Base64.getEncoder().encodeToString(new byte[32]));
     }
     @BeforeEach void setup() { jdbc = new JdbcTemplate(dataSource); asPlanner(); }
@@ -48,16 +49,20 @@ class OrderRoutePostgresTest {
     @Test
     void snapshotSurvivesCatalogueChangesAndGoFailureWithoutNetworkTransaction() {
         Fixture fixture = fixture();
-        Object original = ReflectionTestUtils.getField(planning, "goPlanningClient");
+        Object original = ReflectionTestUtils.getField(calculations, "go");
         AtomicReference<PlanningRequest> sent = new AtomicReference<>();
         GoPlanningClient fake = (GoPlanningClient) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{GoPlanningClient.class}, (proxy, method, args) -> {
                     assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+                    if (method.getName().equals("getOrderPlan")) {
+                        throw org.springframework.web.client.HttpClientErrorException.create(
+                                org.springframework.http.HttpStatus.NOT_FOUND, "Missing", null, null, null);
+                    }
                     sent.set((PlanningRequest) args[0]);
                     assertEquals(2, count(fixture.order())); // visible after snapshot transaction committed
                     throw new ResourceAccessException("Simulated upstream failure");
                 });
-        ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
+        ReflectionTestUtils.setField(calculations, "go", fake);
         try {
             assertThrows(GoServiceUnavailableException.class, () -> planning.planOrder(fixture.order()));
             var first = sent.get();
@@ -70,13 +75,13 @@ class OrderRoutePostgresTest {
                             + "WHERE i.order_id = ? AND o.source_operation_id = ?",
                     String.class, fixture.order(), fixture.operation()));
             jdbc.update("UPDATE product_operation SET time_per_unit_seconds = 700 WHERE id = ?", fixture.operation());
-            assertThrows(GoServiceUnavailableException.class, () -> planning.planOrder(fixture.order()));
-            assertEquals(first.items(), sent.get().items());
+            assertThrows(ResponseStatusException.class, () -> planning.planOrder(fixture.order()));
+            assertEquals(first.items(), routes.preparePlan(fixture.order()).items());
             assertEquals(2, count(fixture.order()));
             jdbc.update("DELETE FROM product_operation WHERE product_id = ?", fixture.product());
             assertEquals(first.items(), routes.preparePlan(fixture.order()).items());
         } finally {
-            ReflectionTestUtils.setField(planning, "goPlanningClient", original);
+            ReflectionTestUtils.setField(calculations, "go", original);
         }
     }
 

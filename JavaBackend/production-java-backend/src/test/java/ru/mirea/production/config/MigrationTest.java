@@ -15,10 +15,42 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class MigrationTest {
     @Test
+    void v6AddsPlanningFieldsWithoutChangingExistingOrders() throws Exception {
+        inSchema((connection, schema) -> {
+            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("5").load().migrate();
+            try (var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO production_order(due_date, comment) VALUES ('2099-01-01', 'preserve-v5-order')");
+                String before;
+                try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) ORDER BY id)::text FROM production_order po")) {
+                    assertTrue(rows.next()); before = rows.getString(1);
+                }
+                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
+                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                try (var rows = statement.executeQuery("SELECT jsonb_agg(to_jsonb(po) - ARRAY['calculation_state', "
+                        + "'go_plan_id', 'go_plan_status', 'planned_finish_at'] ORDER BY id)::text FROM production_order po")) {
+                    assertTrue(rows.next()); assertEquals(before, rows.getString(1));
+                }
+                try (var rows = statement.executeQuery("SELECT count(*) FROM production_order WHERE calculation_state <> "
+                        + "'NOT_CALCULATED' OR go_plan_id IS NOT NULL OR go_plan_status IS NOT NULL OR planned_finish_at IS NOT NULL")) {
+                    assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+                }
+                try (var rows = statement.executeQuery("SELECT count(*) FROM information_schema.tables "
+                        + "WHERE table_schema='" + schema + "' AND table_name='order_planning_state'")) {
+                    assertTrue(rows.next()); assertEquals(0, rows.getInt(1));
+                }
+                SQLException invalid = assertThrows(SQLException.class, () -> statement.executeUpdate(
+                        "UPDATE production_order SET calculation_state='LINKED' WHERE comment='preserve-v5-order'"));
+                assertEquals("23514", invalid.getSQLState());
+            }
+        });
+    }
+
+    @Test
     void emptyDatabaseMigratesAndEnforcesRoles() throws Exception {
         inSchema((connection, schema) -> {
             Flyway flyway = flyway(schema, false);
-            assertEquals(5, flyway.migrate().migrationsExecuted);
+            assertEquals(6, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             try (var statement = connection.createStatement()) {
                 try (var result = statement.executeQuery("SELECT count(*) FROM product")) {
@@ -62,7 +94,7 @@ class MigrationTest {
             }
             assertThrows(org.flywaydb.core.api.FlywayException.class,
                     () -> flyway(schema, false).migrate());
-            assertEquals(4, flyway(schema, true).migrate().migrationsExecuted);
+            assertEquals(5, flyway(schema, true).migrate().migrationsExecuted);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT comment, client_id FROM production_order WHERE comment = 'preserve-me'")) {
                 assertTrue(result.next());
@@ -90,7 +122,7 @@ class MigrationTest {
                 statement.execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                 statement.executeUpdate("UPDATE product SET description = 'keep-existing-description'");
             }
-            assertEquals(2, flyway(schema, false).migrate().migrationsExecuted);
+            assertEquals(3, flyway(schema, false).migrate().migrationsExecuted);
             assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
             String[] tables = {"product", "product_operation", "product_material_requirement",
                     "production_order", "production_order_item"};
