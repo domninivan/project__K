@@ -57,6 +57,8 @@ class JavaGoIntegrationTest {
                 .andExpect(jsonPath("$.dueDate").value(date.plusDays(30).toString()))
                 .andExpect(jsonPath("$.items[0].operations[0].operationId").isNumber()));
         int planId = plan.get("planId").asInt();
+        mvc.perform(post("/api/planner/plans/" + planId + "/accept").header("Authorization", planner))
+                .andExpect(status().isConflict());
         mvc.perform(get("/api/orders/" + order).header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(planId))
                 .andExpect(jsonPath("$.calculationState").value("LINKED"))
@@ -88,6 +90,14 @@ class JavaGoIntegrationTest {
                 .andExpect(jsonPath("$.proposalStatus").value("ACCEPTED"));
         mvc.perform(post("/api/planner/plans/" + planId + "/accept").header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
+        mvc.perform(post("/api/planner/plans/" + planId + "/accept").header("Authorization", planner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
+        mvc.perform(post("/api/planner/plans/" + planId + "/accept").header("Authorization", client))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/orders/" + order).header("Authorization", client))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PLANNED"))
+                .andExpect(jsonPath("$.planStatus").value("ACCEPTED"))
+                .andExpect(jsonPath("$.agreedDate").value(proposedDate));
         mvc.perform(post("/api/planner/plans/" + planId + "/reject").header("Authorization", planner))
                 .andExpect(status().isConflict());
         mvc.perform(post("/api/planner/orders/" + order + "/cancel-plan").header("Authorization", planner))

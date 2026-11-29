@@ -12,6 +12,8 @@ import ru.mirea.production.planning.client.GoPlanningClient;
 import ru.mirea.production.planning.dto.response.*;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.dto.DateProposalRequest;
+import ru.mirea.production.planning.dto.enums.PlanStatus;
+import ru.mirea.production.planning.service.OrderPlanLinkService.AcceptanceContext;
 import ru.mirea.production.planning.exception.*;
 
 import java.time.LocalDate;
@@ -201,11 +203,64 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Override
     public PlanStatusResponse acceptPlan(int planId) {
-        var response = executeGoRequest(
-                () -> goPlanningClient.acceptPlan(planId)
-        );
-        links.observeStatus(response);
+        return executeGoRequest(() -> approvePlan(planId));
+    }
+
+    private PlanStatusResponse approvePlan(int planId) {
+        var context = links.prepareAcceptance(planId);
+        var remote = goPlanningClient.getOrderPlan(context.orderId());
+        validateApprovalPlan(context, remote);
+        if (remote.status() == PlanStatus.ACCEPTED) {
+            return finishRecoveredApproval(context, remote);
+        }
+        if (remote.status() != PlanStatus.PROPOSED) {
+            links.observeStatus(observedStatus(remote));
+            throw new GoConflictException("План Go больше не доступен для утверждения");
+        }
+
+        PlanStatusResponse response;
+        try {
+            response = goPlanningClient.acceptPlan(planId);
+            if (response == null || !Integer.valueOf(planId).equals(response.planId())
+                    || !Integer.valueOf(context.orderId()).equals(response.orderId()) || response.status() != PlanStatus.ACCEPTED) {
+                throw new GoServiceException("Go не подтвердил утверждение указанного плана");
+            }
+        } catch (RuntimeException original) {
+            try {
+                var recovered = goPlanningClient.getOrderPlan(context.orderId());
+                validateApprovalPlan(context, recovered);
+                if (recovered.status() == PlanStatus.ACCEPTED) return finishRecoveredApproval(context, recovered);
+                if (recovered.status() != PlanStatus.PROPOSED) links.observeStatus(observedStatus(recovered));
+            } catch (RuntimeException recoveryFailure) {
+                original.addSuppressed(recoveryFailure);
+            }
+            throw original;
+        }
+        // If this transaction fails, a repeated command will read ACCEPTED from Go and finish locally.
+        links.completeAcceptance(context, response);
         return response;
+    }
+
+    private void validateApprovalPlan(AcceptanceContext context, ProductionPlanResponse plan) {
+        if (plan == null || !Integer.valueOf(context.planId()).equals(plan.planId())
+                || !Integer.valueOf(context.orderId()).equals(plan.orderId()) || plan.status() == null) {
+            throw new GoConflictException("Go вернул другой план; утверждение не выполнено");
+        }
+        if (plan.plannedFinishAt() == null || !context.agreedDate().equals(
+                plan.plannedFinishAt().atZoneSameInstant(java.time.ZoneId.of("Europe/Moscow")).toLocalDate())) {
+            throw new GoConflictException("Прогноз Go не совпадает с датой, принятой клиентом");
+        }
+    }
+
+    private PlanStatusResponse finishRecoveredApproval(AcceptanceContext context, ProductionPlanResponse plan) {
+        var response = observedStatus(plan);
+        links.completeAcceptance(context, response);
+        return response;
+    }
+
+    private PlanStatusResponse observedStatus(ProductionPlanResponse plan) {
+        // The full GET response has no updatedAt; do not invent a Go transition timestamp.
+        return new PlanStatusResponse(plan.planId(), plan.orderId(), plan.status(), null);
     }
 
     @Override

@@ -112,16 +112,20 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
     @Override
     @Transactional
     public ProductionOrder cancelOrder(int id) {
-        CurrentActor.require(Role.CLIENT);
-        ProductionOrder productionOrder = getOrderById(id);
+        var actor = CurrentActor.require(Role.CLIENT);
+        ProductionOrder productionOrder = orderRoutes.lockOrderWithProducts(id);
+        if (productionOrder == null || !Objects.equals(productionOrder.getClientId(), actor.getId())) {
+            throw new OrderNotFoundException("Заказ не найден");
+        }
 
         if (productionOrder.getStatus() == StatusEnum.CANCELLED) {
             return productionOrder;
         }
 
-        if (productionOrder.getStatus() != StatusEnum.NEW) {
+        if (productionOrder.getStatus() != StatusEnum.NEW
+                || productionOrder.getProposalStatus() == DateProposalStatus.ACCEPTED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Отмена после начала планирования требует отдельного согласованного процесса");
+                    "Отмена после согласования срока или начала производства требует отдельного процесса");
         }
 
         productionOrder.setStatus(StatusEnum.CANCELLED);

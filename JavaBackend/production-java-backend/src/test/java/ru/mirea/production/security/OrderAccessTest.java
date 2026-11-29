@@ -8,6 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 import ru.mirea.production.order.dao.ProductionOrderDAO;
+import ru.mirea.production.order.dao.OrderRouteDAO;
 import ru.mirea.production.order.dto.ProductionOrderRequestDTO;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.entity.enums.StatusEnum;
@@ -22,7 +23,12 @@ class OrderAccessTest {
     private final ProductionOrderServiceImpl service = new ProductionOrderServiceImpl();
 
     @BeforeEach
-    void setup() { ReflectionTestUtils.setField(service, "productionOrderDAO", dao); }
+    void setup() {
+        ReflectionTestUtils.setField(service, "productionOrderDAO", dao);
+        ReflectionTestUtils.setField(service, "orderRoutes", new OrderRouteDAO(null) {
+            @Override public ProductionOrder lockOrderWithProducts(int id) { return dao.orders.get(id); }
+        });
+    }
     @AfterEach
     void cleanup() { SecurityContextHolder.clearContext(); }
 
@@ -55,6 +61,19 @@ class OrderAccessTest {
         assertEquals(42L, service.createOrder(request()).getClientId());
         as(1L, Role.CLIENT);
         assertEquals(StatusEnum.CANCELLED, service.cancelOrder(1).getStatus());
+    }
+
+    @Test
+    void acceptedDateBlocksOrdinaryCancellationBeforeGoApproval() {
+        as(1L, Role.CLIENT);
+        var order = dao.orders.get(1);
+        order.proposeDate(101, LocalDate.now().plusDays(1), "", java.time.OffsetDateTime.now());
+        order.respondToDate(true, "", java.time.OffsetDateTime.now());
+        var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.cancelOrder(1));
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, failure.getStatusCode());
+        assertEquals(StatusEnum.NEW, order.getStatus());
+        assertEquals(0, dao.saves);
     }
 
     @Test

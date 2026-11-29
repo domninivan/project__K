@@ -26,6 +26,48 @@ public class OrderPlanLinkService {
         this.orders = orders;
     }
 
+    public record AcceptanceContext(int orderId, int planId, LocalDate agreedDate) {}
+
+    @Transactional
+    public AcceptanceContext prepareAcceptance(int planId) {
+        CurrentActor.require(Role.PLANNER);
+        Integer orderId = orders.findOrderIdByPlanId(planId);
+        if (orderId == null) throw new OrderNotFoundException("Заказ для указанного плана не найден");
+        var order = locked(orderId);
+        requireAcceptedProposal(order, planId);
+        return new AcceptanceContext(orderId, planId, order.getAgreedDate());
+    }
+
+    @Transactional
+    public void completeAcceptance(AcceptanceContext context, PlanStatusResponse response) {
+        CurrentActor.require(Role.PLANNER);
+        if (response == null || !Integer.valueOf(context.orderId()).equals(response.orderId())
+                || !Integer.valueOf(context.planId()).equals(response.planId()) || response.status() != PlanStatus.ACCEPTED) {
+            throw new IllegalStateException("Go did not confirm acceptance of the expected plan");
+        }
+        var order = locked(context.orderId());
+        requireAcceptedProposal(order, context.planId());
+        if (!Objects.equals(order.getAgreedDate(), context.agreedDate())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Согласованный срок изменился во время утверждения");
+        }
+        order.linkPlan(context.planId(), PlanStatus.ACCEPTED, order.getPlannedFinishAt());
+        order.setStatus(StatusEnum.PLANNED);
+    }
+
+    private void requireAcceptedProposal(ProductionOrder order, int planId) {
+        if (order.getCalculationState() != CalculationState.LINKED
+                || !Integer.valueOf(planId).equals(order.getPlanId())
+                || !Integer.valueOf(planId).equals(order.getProposalPlanId())
+                || order.getProposalStatus() != DateProposalStatus.ACCEPTED
+                || order.getAgreedDate() == null || !order.getAgreedDate().equals(order.getProposedDate())
+                || (order.getPlanStatus() != PlanStatus.PROPOSED && order.getPlanStatus() != PlanStatus.ACCEPTED)
+                || (order.getStatus() != StatusEnum.NEW && order.getStatus() != StatusEnum.READY_FOR_PLANNING
+                    && order.getStatus() != StatusEnum.PLAN_PROPOSED && order.getStatus() != StatusEnum.PLANNED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Утверждение доступно только для текущего плана с принятым клиентом сроком");
+        }
+    }
+
     @Transactional
     public ProductionOrder proposeDate(int orderId, DateProposalRequest request) {
         CurrentActor.require(Role.PLANNER);
