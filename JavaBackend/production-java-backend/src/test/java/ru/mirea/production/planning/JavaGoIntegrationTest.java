@@ -25,9 +25,9 @@ class JavaGoIntegrationTest {
     @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
         String testDatabase = Objects.requireNonNull(System.getenv("JAVA_MIGRATION_TEST_URL"),
                 "Set JAVA_MIGRATION_TEST_URL to an isolated Java test database");
-        r.add("DB_URL", () -> testDatabase);
-        r.add("DB_USERNAME", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_USER", "postgres"));
-        r.add("DB_PASSWORD", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_PASSWORD", ""));
+        r.add("db.url", () -> testDatabase);
+        r.add("db.username", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_USER", "postgres"));
+        r.add("db.password", () -> System.getenv().getOrDefault("JAVA_MIGRATION_TEST_PASSWORD", ""));
         r.add("go.base-url", () -> System.getenv("JAVA_GO_TEST_URL"));
         r.add("JWT_SECRET_BASE64", () -> Base64.getEncoder().encodeToString(new byte[32]));
     }
@@ -45,11 +45,30 @@ class JavaGoIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.intervals[0].startAt").exists());
         var products = read(mvc.perform(get("/api/products").header("Authorization", client)).andExpect(status().isOk()));
         int order = order(client, products.get(0).get("id").asInt(), date.plusDays(30));
+        mvc.perform(get("/api/orders/" + order).header("Authorization", planner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.calculationState").value("NOT_CALCULATED"))
+                .andExpect(jsonPath("$.canCalculate").value(true));
+        mvc.perform(get("/api/orders/" + order).header("Authorization", client))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.canCalculate").value(false));
+        mvc.perform(get("/api/orders/" + order + "/planning-state").header("Authorization", planner))
+                .andExpect(status().isNotFound());
         var plan = read(mvc.perform(post("/api/planner/orders/" + order).header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PROPOSED"))
                 .andExpect(jsonPath("$.dueDate").value(date.plusDays(30).toString()))
                 .andExpect(jsonPath("$.items[0].operations[0].operationId").isNumber()));
         int planId = plan.get("planId").asInt();
+        mvc.perform(get("/api/orders/" + order).header("Authorization", planner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(planId))
+                .andExpect(jsonPath("$.calculationState").value("LINKED"))
+                .andExpect(jsonPath("$.canCalculate").value(false));
+        mvc.perform(post("/api/planner/orders/" + order).header("Authorization", planner))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/orders/" + order).header("Authorization", client))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(planId));
+        mvc.perform(get("/api/orders/" + order).header("Authorization", user("CLIENT")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/orders/" + order))
+                .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/planner/orders/" + order).header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(planId));
         // Explicit +03:00 catches incorrect '+' encoding in query parameters.
@@ -63,6 +82,9 @@ class JavaGoIntegrationTest {
                 .andExpect(status().isConflict());
         mvc.perform(post("/api/planner/orders/" + order + "/cancel-plan").header("Authorization", planner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(get("/api/orders/" + order).header("Authorization", planner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planStatus").value("CANCELLED"))
+                .andExpect(jsonPath("$.canCalculate").value(false));
         int second = order(client, products.get(0).get("id").asInt(), date.plusDays(30));
         int draft = read(mvc.perform(post("/api/planner/orders/" + second).header("Authorization", planner))
                 .andExpect(status().isOk())).get("planId").asInt();

@@ -5,6 +5,9 @@ import ru.mirea.production.order.entity.enums.StatusEnum;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.time.OffsetDateTime;
+import ru.mirea.production.order.entity.enums.CalculationState;
+import ru.mirea.production.planning.dto.enums.PlanStatus;
 
 public record ProductionOrderResponseDTO(
         Integer id,
@@ -13,5 +16,10 @@ public record ProductionOrderResponseDTO(
         StatusEnum status,
         LocalDateTime createdAt,
         String comment,
-        List<ProductionOrderItemResponseDTO> items
+        List<ProductionOrderItemResponseDTO> items,
+        CalculationState calculationState,
+        Integer planId,
+        PlanStatus planStatus,
+        OffsetDateTime plannedFinishAt,
+        boolean canCalculate
 ) {}
