@@ -24,6 +24,11 @@ public class OrderRouteDAO {
                         + "order by o.orderItem.id, o.sequenceNumber", OrderItemOperation.class)
                 .setParameter("id", orderId).getResultList();
     }
+    public Integer findOrderIdByPlanId(int planId) {
+        return sessions.getCurrentSession().createQuery(
+                "select po.id from ProductionOrder po where po.planId = :planId", Integer.class)
+                .setParameter("planId", planId).uniqueResult();
+    }
     public ProductionOrder lockOrderWithProducts(int orderId) {
         var order = lockOrder(orderId);
         if (order != null) order.getItems().forEach(item -> org.hibernate.Hibernate.initialize(item.getProduct()));
