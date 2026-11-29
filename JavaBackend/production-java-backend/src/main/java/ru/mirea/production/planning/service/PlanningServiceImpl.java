@@ -2,6 +2,8 @@ package ru.mirea.production.planning.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -23,7 +25,7 @@ public class PlanningServiceImpl implements PlanningService {
     private GoPlanningClient goPlanningClient;
 
     @Autowired
-    private GoPlanCalculationService calculations;
+    private OrderRouteService routes;
 
     @Autowired
     private OrderPlanLinkService links;
@@ -64,13 +66,67 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Override
     public ProductionPlanResponse planOrder(int orderId) {
-        return executeGoRequest(() -> calculations.calculate(orderId));
+        return executeGoRequest(() -> calculatePlan(orderId));
+    }
+
+    // HTTP calls stay outside the short transactions in the route/link services.
+    private ProductionPlanResponse calculatePlan(int orderId) {
+        var request = routes.preparePlan(orderId);
+        if (!links.begin(orderId)) {
+            try { return readAndLinkPlan(orderId); }
+            catch (HttpClientErrorException.NotFound missing) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Результат предыдущего расчёта пока неизвестен. Новый расчёт не отправлен; проверьте план позже");
+            }
+        }
+
+        try { return readAndLinkPlan(orderId); }
+        catch (HttpClientErrorException.NotFound missing) { /* no previous plan; the first POST is safe */ }
+        catch (RuntimeException failure) {
+            links.notSentOrRejected(orderId);
+            throw failure;
+        }
+
+        ProductionPlanResponse plan;
+        try { plan = goPlanningClient.createPlan(request); }
+        catch (HttpClientErrorException rejected) {
+            int status = rejected.getStatusCode().value();
+            if (status == 400 || status == 409) {
+                links.notSentOrRejected(orderId); // definite rejection by the current Go API
+                throw rejected;
+            }
+            return recoverPlan(orderId, rejected); // e.g. a proxy's 408 does not prove no commit
+        }
+        catch (RuntimeException uncertain) {
+            return recoverPlan(orderId, uncertain);
+        }
+        try {
+            links.link(orderId, plan);
+            return plan;
+        } catch (RuntimeException uncertain) {
+            return recoverPlan(orderId, uncertain);
+        }
+    }
+
+    private ProductionPlanResponse readAndLinkPlan(int orderId) {
+        var plan = goPlanningClient.getOrderPlan(orderId);
+        links.link(orderId, plan);
+        return plan;
+    }
+
+    private ProductionPlanResponse recoverPlan(int orderId, RuntimeException original) {
+        links.uncertain(orderId);
+        try { return readAndLinkPlan(orderId); }
+        catch (RuntimeException recoveryFailure) {
+            original.addSuppressed(recoveryFailure);
+            throw original;
+        }
     }
 
     @Override
     public ProductionPlanResponse getOrderPlan(int orderId) {
         try {
-            return calculations.adopt(orderId);
+            return readAndLinkPlan(orderId);
 
         } catch (HttpClientErrorException.NotFound ex) {
             throw new ProductionPlanNotFoundException(orderId);

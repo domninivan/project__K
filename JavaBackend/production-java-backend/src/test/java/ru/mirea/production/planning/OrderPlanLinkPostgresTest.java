@@ -25,6 +25,7 @@ import ru.mirea.production.planning.client.GoPlanningClient;
 import ru.mirea.production.planning.dto.enums.PlanStatus;
 import ru.mirea.production.planning.dto.response.ProductionPlanResponse;
 import ru.mirea.production.planning.service.*;
+import ru.mirea.production.planning.exception.*;
 import ru.mirea.production.security.AppPrincipal;
 import ru.mirea.production.user.entity.Role;
 
@@ -34,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class OrderPlanLinkPostgresTest {
     @Autowired DataSource dataSource;
-    @Autowired GoPlanCalculationService calculations;
+    @Autowired PlanningServiceImpl planning;
     @Autowired OrderPlanLinkService links;
     @Autowired OrderRouteService routes;
     @Autowired SessionFactory sessions;
@@ -52,21 +53,21 @@ class OrderPlanLinkPostgresTest {
     }
     @BeforeEach void setup() {
         jdbc = new JdbcTemplate(dataSource);
-        original = ReflectionTestUtils.getField(calculations, "go");
+        original = ReflectionTestUtils.getField(planning, "goPlanningClient");
         posts = new AtomicInteger(); remote = new AtomicReference<>(); asPlanner();
     }
     @AfterEach void cleanup() {
-        ReflectionTestUtils.setField(calculations, "go", original);
+        ReflectionTestUtils.setField(planning, "goPlanningClient", original);
         SecurityContextHolder.clearContext();
     }
 
     @Test void storesLinkAndBlocksSecondPost() {
         int order = order();
         fake(() -> { remote.set(plan(order)); return remote.get(); });
-        var result = calculations.calculate(order);
+        var result = planning.planOrder(order);
         assertEquals(result.planId(), jdbc.queryForObject(
                 "SELECT go_plan_id FROM production_order WHERE id=?", Integer.class, order));
-        assertThrows(ResponseStatusException.class, () -> calculations.calculate(order));
+        assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
         assertEquals(1, posts.get());
         assertEquals("LINKED", jdbc.queryForObject(
                 "SELECT calculation_state FROM production_order WHERE id=?", String.class, order));
@@ -75,7 +76,7 @@ class OrderPlanLinkPostgresTest {
     @Test void adoptsPreexistingGoPlanWithoutPost() {
         int order = order(); remote.set(plan(order));
         fake(() -> { fail("Existing Go plan must not be recreated"); return null; });
-        assertEquals(remote.get(), calculations.calculate(order));
+        assertEquals(remote.get(), planning.planOrder(order));
         assertEquals(0, posts.get());
     }
 
@@ -84,7 +85,7 @@ class OrderPlanLinkPostgresTest {
         routes.preparePlan(order);
         jdbc.update("UPDATE production_order SET status='PLANNED' WHERE id=?", order);
         fake(() -> { fail("A planned order must never trigger a new POST"); return null; });
-        var failure = assertThrows(ResponseStatusException.class, () -> calculations.calculate(order));
+        var failure = assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
         assertEquals(HttpStatus.CONFLICT, failure.getStatusCode());
         assertEquals(0, posts.get());
         assertEquals("NOT_CALCULATED", jdbc.queryForObject(
@@ -94,7 +95,7 @@ class OrderPlanLinkPostgresTest {
     @Test void recoversCommittedPlanAfterLostResponse() {
         int order = order();
         fake(() -> { remote.set(plan(order)); throw new ResourceAccessException("Lost response"); });
-        var recovered = calculations.calculate(order);
+        var recovered = planning.planOrder(order);
         assertEquals(remote.get(), recovered);
         assertEquals(1, posts.get());
     }
@@ -102,36 +103,36 @@ class OrderPlanLinkPostgresTest {
     @Test void unknown404NeverAuthorizesAnotherPostAndLaterGetReconciles() {
         int order = order();
         fake(() -> { throw new ResourceAccessException("Still running remotely"); });
-        assertThrows(ResourceAccessException.class, () -> calculations.calculate(order));
+        assertThrows(GoServiceUnavailableException.class, () -> planning.planOrder(order));
         assertEquals("UNKNOWN", jdbc.queryForObject(
                 "SELECT calculation_state FROM production_order WHERE id=?", String.class, order));
-        assertThrows(ResponseStatusException.class, () -> calculations.calculate(order));
+        assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
         assertEquals(1, posts.get());
         remote.set(plan(order));
-        assertEquals(remote.get(), calculations.calculate(order));
+        assertEquals(remote.get(), planning.planOrder(order));
         assertEquals(1, posts.get());
     }
 
     @Test void definiteRejectionAllowsRetry() {
         int order = order();
         fake(() -> { throw HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Rejected", null, null, null); });
-        assertThrows(HttpClientErrorException.class, () -> calculations.calculate(order));
+        assertThrows(GoBadRequestException.class, () -> planning.planOrder(order));
         assertEquals("NOT_CALCULATED", jdbc.queryForObject(
                 "SELECT calculation_state FROM production_order WHERE id=?", String.class, order));
         fake(() -> { remote.set(plan(order)); return remote.get(); });
-        assertNotNull(calculations.calculate(order).planId());
+        assertNotNull(planning.planOrder(order).planId());
         assertEquals(2, posts.get());
     }
 
     @Test void proxyTimeoutAndInvalidIdentityStayBlocked() {
         int timedOut = order();
         fake(() -> { throw HttpClientErrorException.create(HttpStatus.REQUEST_TIMEOUT, "Proxy timeout", null, null, null); });
-        assertThrows(HttpClientErrorException.class, () -> calculations.calculate(timedOut));
+        assertThrows(GoServiceException.class, () -> planning.planOrder(timedOut));
         assertEquals("UNKNOWN", jdbc.queryForObject(
                 "SELECT calculation_state FROM production_order WHERE id=?", String.class, timedOut));
         int invalid = order();
         fake(() -> plan(invalid + 99999));
-        assertThrows(IllegalStateException.class, () -> calculations.calculate(invalid));
+        assertThrows(IllegalStateException.class, () -> planning.planOrder(invalid));
         assertEquals("UNKNOWN", jdbc.queryForObject(
                 "SELECT calculation_state FROM production_order WHERE id=?", String.class, invalid));
         assertNull(jdbc.queryForObject("SELECT go_plan_id FROM production_order WHERE id=?", Integer.class, invalid));
@@ -148,12 +149,12 @@ class OrderPlanLinkPostgresTest {
         try (var executor = Executors.newSingleThreadExecutor()) {
             var first = executor.submit(() -> {
                 asPlanner();
-                try { return calculations.calculate(order); }
+                try { return planning.planOrder(order); }
                 finally { SecurityContextHolder.clearContext(); }
             });
             try {
                 assertTrue(entered.await(10, TimeUnit.SECONDS));
-                assertThrows(ResponseStatusException.class, () -> calculations.calculate(order));
+                assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
                 assertEquals(1, posts.get());
             } finally { release.countDown(); }
             assertNotNull(first.get(10, TimeUnit.SECONDS));
@@ -163,9 +164,9 @@ class OrderPlanLinkPostgresTest {
     @Test void restartedCalculatingAttemptCanOnlyBeRecoveredByReadingGo() {
         int order = order(); assertTrue(links.begin(order));
         fake(() -> { fail("Never repeat an interrupted POST automatically"); return null; });
-        assertThrows(ResponseStatusException.class, () -> calculations.calculate(order));
+        assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
         remote.set(plan(order));
-        assertNotNull(calculations.adopt(order));
+        assertNotNull(planning.getOrderPlan(order));
         assertEquals(0, posts.get());
     }
 
@@ -200,7 +201,7 @@ class OrderPlanLinkPostgresTest {
                     }
                     posts.incrementAndGet(); return create.call();
                 });
-        ReflectionTestUtils.setField(calculations, "go", fake);
+        ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
     }
     private ProductionPlanResponse plan(int order) {
         return new ProductionPlanResponse(1000000 + order, order, null,

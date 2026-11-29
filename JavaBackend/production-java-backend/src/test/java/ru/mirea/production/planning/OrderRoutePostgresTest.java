@@ -33,7 +33,6 @@ class OrderRoutePostgresTest {
     @Autowired DataSource dataSource;
     @Autowired OrderRouteService routes;
     @Autowired PlanningServiceImpl planning;
-    @Autowired GoPlanCalculationService calculations;
     JdbcTemplate jdbc;
 
     @DynamicPropertySource
@@ -49,7 +48,7 @@ class OrderRoutePostgresTest {
     @Test
     void snapshotSurvivesCatalogueChangesAndGoFailureWithoutNetworkTransaction() {
         Fixture fixture = fixture();
-        Object original = ReflectionTestUtils.getField(calculations, "go");
+        Object original = ReflectionTestUtils.getField(planning, "goPlanningClient");
         AtomicReference<PlanningRequest> sent = new AtomicReference<>();
         GoPlanningClient fake = (GoPlanningClient) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{GoPlanningClient.class}, (proxy, method, args) -> {
@@ -62,7 +61,7 @@ class OrderRoutePostgresTest {
                     assertEquals(2, count(fixture.order())); // visible after snapshot transaction committed
                     throw new ResourceAccessException("Simulated upstream failure");
                 });
-        ReflectionTestUtils.setField(calculations, "go", fake);
+        ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
         try {
             assertThrows(GoServiceUnavailableException.class, () -> planning.planOrder(fixture.order()));
             var first = sent.get();
@@ -81,7 +80,7 @@ class OrderRoutePostgresTest {
             jdbc.update("DELETE FROM product_operation WHERE product_id = ?", fixture.product());
             assertEquals(first.items(), routes.preparePlan(fixture.order()).items());
         } finally {
-            ReflectionTestUtils.setField(calculations, "go", original);
+            ReflectionTestUtils.setField(planning, "goPlanningClient", original);
         }
     }
 
