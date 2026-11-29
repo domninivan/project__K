@@ -73,6 +73,21 @@ class OrderPlanLinkPostgresTest {
                 "SELECT calculation_state FROM production_order WHERE id=?", String.class, order));
     }
 
+    @Test void planAlreadyLinkedToAnotherOrderReturnsConflictWithoutChangingEitherOrder() {
+        int existingOrder = order();
+        int requestedOrder = order();
+        var existing = plan(existingOrder);
+        links.link(existingOrder, existing);
+        remote.set(new ProductionPlanResponse(existing.planId(), requestedOrder, null,
+                existing.plannedFinishAt(), existing.dueDate(), existing.onTime(), existing.status(), List.of()));
+        fake(() -> { fail("Reading must not create a plan"); return null; });
+        var error = assertThrows(ResponseStatusException.class, () -> planning.getOrderPlan(requestedOrder));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals(existing.planId(), jdbc.queryForObject("SELECT go_plan_id FROM production_order WHERE id=?", Integer.class, existingOrder));
+        assertNull(jdbc.queryForObject("SELECT go_plan_id FROM production_order WHERE id=?", Integer.class, requestedOrder));
+        assertEquals(0, posts.get());
+    }
+
     @Test void adoptsPreexistingGoPlanWithoutPost() {
         int order = order(); remote.set(plan(order));
         fake(() -> { fail("Existing Go plan must not be recreated"); return null; });

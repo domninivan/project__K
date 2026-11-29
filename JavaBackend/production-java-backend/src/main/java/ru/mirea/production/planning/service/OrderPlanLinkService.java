@@ -217,6 +217,11 @@ public class OrderPlanLinkService {
         var state = locked(orderId);
         // A delayed GET must not overwrite the result of cancellation.
         if (state.getCancellationState() != CancellationState.NONE || state.getStatus() == StatusEnum.CANCELLED) return;
+        Integer linkedOrderId = orders.findOrderIdByPlanId(plan.planId());
+        if (linkedOrderId != null && linkedOrderId != orderId) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "План уже связан с другим заказом. Требуется сверка сохранённых связей с Go");
+        }
         if (state.getPlanStatus() == PlanStatus.REJECTED
                 && state.getProposalStatus() == DateProposalStatus.REJECTED
                 && Objects.equals(state.getPlanId(), state.getProposalPlanId())) {
