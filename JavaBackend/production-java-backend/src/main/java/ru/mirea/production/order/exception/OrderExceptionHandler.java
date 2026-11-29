@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -15,6 +16,12 @@ import ru.mirea.production.planning.controller.PlanningController;
 
 @RestControllerAdvice(assignableTypes = {ProductionOrderController.class, PlanningController.class})
 public class OrderExceptionHandler {
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<?> integrityConflict(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "status", 409, "message", "Данные заказа конфликтуют с сохранёнными данными. Требуется сверка связей"));
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<?> conflict(ResponseStatusException ex) {
