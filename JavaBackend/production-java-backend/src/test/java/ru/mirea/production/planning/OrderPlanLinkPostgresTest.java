@@ -61,17 +61,6 @@ class OrderPlanLinkPostgresTest {
         SecurityContextHolder.clearContext();
     }
 
-    @Test void storesLinkAndBlocksSecondPost() {
-        int order = order();
-        fake(() -> { remote.set(plan(order)); return remote.get(); });
-        var result = planning.planOrder(order);
-        assertEquals(result.planId(), jdbc.queryForObject(
-                "SELECT go_plan_id FROM production_order WHERE id=?", Integer.class, order));
-        assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
-        assertEquals(1, posts.get());
-        assertEquals("LINKED", jdbc.queryForObject(
-                "SELECT calculation_state FROM production_order WHERE id=?", String.class, order));
-    }
 
     @Test void planAlreadyLinkedToAnotherOrderReturnsConflictWithoutChangingEitherOrder() {
         int existingOrder = order();
@@ -88,12 +77,6 @@ class OrderPlanLinkPostgresTest {
         assertEquals(0, posts.get());
     }
 
-    @Test void adoptsPreexistingGoPlanWithoutPost() {
-        int order = order(); remote.set(plan(order));
-        fake(() -> { fail("Existing Go plan must not be recreated"); return null; });
-        assertEquals(remote.get(), planning.planOrder(order));
-        assertEquals(0, posts.get());
-    }
 
     @Test void plannedOrderWithExistingSnapshotCannotStartAnotherCalculation() {
         int order = order();

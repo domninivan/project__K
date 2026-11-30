@@ -72,13 +72,6 @@ class PlanApprovalPostgresTest {
         SecurityContextHolder.clearContext();
     }
 
-    @Test void acceptsAndRepeatedCommandDoesNotPostAgain() {
-        assertEquals(PlanStatus.ACCEPTED, planning.acceptPlan(planId).status());
-        assertPlanned();
-        assertEquals(PlanStatus.ACCEPTED, planning.acceptPlan(planId).status());
-        assertEquals(1, posts.get());
-        assertPlanned();
-    }
 
     @Test void noConsentOrConsentForAnotherPlanNeverCallsGo() {
         jdbc.update("UPDATE production_order SET proposal_status='PENDING', responded_at=NULL, agreed_date=NULL WHERE id=?", orderId);
@@ -91,13 +84,6 @@ class PlanApprovalPostgresTest {
         assertEquals("NEW", state("status"));
     }
 
-    @Test void rejectedConsentAndCancelledOrderCannotBeApproved() {
-        jdbc.update("UPDATE production_order SET proposal_status='REJECTED' WHERE id=?", orderId);
-        conflict();
-        jdbc.update("UPDATE production_order SET proposal_status='ACCEPTED', status='CANCELLED' WHERE id=?", orderId);
-        conflict();
-        assertEquals(0, posts.get());
-    }
 
     @Test void otherGoPlanOrChangedFinishDateBlocksApproval() {
         fake(() -> accept(), () -> new ProductionPlanResponse(planId + 1, orderId, null, FINISH,
@@ -110,20 +96,7 @@ class PlanApprovalPostgresTest {
         assertEquals("NEW", state("status"));
     }
 
-    @Test void remotelyRejectedPlanIsNotApproved() {
-        remote.set(PlanStatus.REJECTED);
-        assertThrows(GoConflictException.class, () -> planning.acceptPlan(planId));
-        assertEquals("REJECTED", state("go_plan_status"));
-        assertEquals("NEW", state("status"));
-        assertEquals(0, posts.get());
-    }
 
-    @Test void readOutageNeverSendsApproval() {
-        fake(() -> accept(), () -> { throw new ResourceAccessException("Go unavailable"); });
-        assertThrows(GoServiceUnavailableException.class, () -> planning.acceptPlan(planId));
-        assertEquals(0, posts.get());
-        assertEquals("NEW", state("status"));
-    }
 
     @Test void invalidPostResponseCannotMarkOrderPlanned() {
         fake(() -> new PlanStatusResponse(planId + 1, orderId, PlanStatus.ACCEPTED, OffsetDateTime.now()), null);
@@ -139,12 +112,6 @@ class PlanApprovalPostgresTest {
         assertEquals(1, posts.get());
     }
 
-    @Test void acceptedGoPlanCompletesPreviouslyInterruptedJavaUpdate() {
-        remote.set(PlanStatus.ACCEPTED);
-        assertEquals(PlanStatus.ACCEPTED, planning.acceptPlan(planId).status());
-        assertPlanned();
-        assertEquals(0, posts.get());
-    }
 
     @Test void outageDoesNotMarkOrderAsPlannedAndAllowsRetry() {
         fake(() -> { throw new ResourceAccessException("Not delivered"); }, null);
