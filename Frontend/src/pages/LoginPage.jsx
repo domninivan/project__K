@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { loginDestination } from "../config/roleRoutes";
 
 export default function LoginPage() {
-  const { login, status } = useAuth();
+  const { login, status, role } = useAuth();
   const location = useLocation();
 
   const [username, setUsername] = useState("");
@@ -12,9 +13,8 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitting = useRef(false);
 
-  // После входа возвращаемся на страницу, с которой нас отправили, либо на "/":
-  // там App перенаправит на стартовую страницу роли.
-  const destination = location.state?.from ?? "/";
+  // Сохранённая страница могла принадлежать другой роли (например, до смены аккаунта).
+  const destination = loginDestination(role, location.state?.from);
 
   // Уже вошли — форму входа показывать не нужно.
   if (status === "authenticated") {
@@ -45,7 +45,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="order-page">
+    <div className="order-page login-page">
       <div className="page-header"><h2>Вход</h2></div>
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <fieldset disabled={isSubmitting}>

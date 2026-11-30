@@ -1,12 +1,31 @@
 import { buildTimeline, formatPlanDateTime, formatPlanTime } from "../../utils/planTimeline";
 
+const colors = ["#4338ca", "#047857", "#b45309", "#0369a1", "#be185d", "#7e22ce", "#b91c1c", "#0f766e"];
+const productKey = (operation) => String(operation.productId ?? operation.productTitle ?? "Изделие");
+
 export default function PlanGantt({ plan }) {
   const days = buildTimeline(plan?.operations);
   if (!days.length) return <p>Нет интервалов для диаграммы.</p>;
+  const products = new Map();
+  for (const day of days) {
+    for (const parts of day.machines.values()) {
+      for (const { operation } of parts) {
+        products.set(productKey(operation), operation.productTitle || "Изделие");
+      }
+    }
+  }
+  const palette = new Map([...products.keys()].sort().map((key, index) => [key, colors[index % colors.length]]));
 
   return (
     <section className="plan-gantt">
       <h3>График операций (МСК)</h3>
+      <ul className="gantt-legend" aria-label="Цвета изделий">
+        {[...products].map(([key, title]) => (
+          <li key={key} style={{ "--gantt-color": palette.get(key) }}>
+            <span className="gantt-swatch" aria-hidden="true" />{title}
+          </li>
+        ))}
+      </ul>
       {days.map((day) => {
         const position = (time) => (time - day.start) / (day.end - day.start) * 100;
         return (
@@ -38,7 +57,7 @@ export default function PlanGantt({ plan }) {
                           <span key={key} className="gantt-bar" role="img" tabIndex={0}
                             title={details} aria-label={details}
                             data-scheduled-operation-id={operation.scheduledOperationId}
-                            style={{ left: `${position(start)}%`, width: `${position(end) - position(start)}%` }}>
+                            style={{ "--gantt-color": palette.get(productKey(operation)), left: `${position(start)}%`, width: `${position(end) - position(start)}%` }}>
                             <span className="gantt-bar-label" aria-hidden="true">{operation.productTitle} · {operation.name}</span>
                           </span>
                         );

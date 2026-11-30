@@ -13,6 +13,8 @@ import ru.mirea.production.planning.dto.enums.PlanStatus;
 
 public record ProductionOrderResponseDTO(
         Integer id,
+        Long clientId,
+        String clientName,
         LocalDate dueDate,
         PriorityEnum priority,
         StatusEnum status,

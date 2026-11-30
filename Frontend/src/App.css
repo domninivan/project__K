@@ -63,9 +63,7 @@ h2 {
 }
 
 .content {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px;
+  padding: 24px clamp(16px, 2.5vw, 48px);
 }
 
 .page-header {
@@ -82,9 +80,26 @@ h2 {
 }
 
 .order-page {
-  max-width: 720px;
-  margin: 0 auto;
+  min-width: 0;
+  width: 100%;
 }
+
+.login-page {
+  max-width: 440px;
+  margin: clamp(24px, 7vh, 80px) auto;
+}
+
+.login-page .form-card { padding: 28px; }
+.login-page .form-fields {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.login-page input { box-sizing: border-box; width: 100%; }
+.login-page .form-buttons { border: 0; padding: 0; margin-top: 24px; }
+.login-page .form-buttons button { width: 100%; }
 
 .order-page .page-header {
   margin-bottom: 16px;
@@ -190,6 +205,44 @@ button:hover,
 .delete-btn:hover {
   background: none;
   text-decoration: underline;
+}
+
+.order-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.order-actions-cell {
+  width: 1%;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.order-actions-cell .button-link,
+.order-actions-cell button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.danger-btn {
+  color: #b91c1c;
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.danger-btn:hover { background-color: #fee2e2; }
+.danger-btn:disabled { background-color: #fef2f2; }
+.button-link:focus-visible, .danger-btn:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
 }
 
 .badge {
@@ -493,9 +546,28 @@ input:disabled, select:disabled, textarea:disabled { background-color: #f1f2f6; 
   position: absolute;
   top: 2px;
   bottom: 2px;
-  background: var(--main);
+  background: var(--gantt-color, var(--main));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%);
   border-radius: 4px;
   color: white;
+}
+
+.gantt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 0;
+  margin: 12px 0 20px;
+  list-style: none;
+  font-size: 14px;
+}
+.gantt-legend li { display: flex; align-items: center; gap: 8px; }
+.gantt-swatch {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--gantt-color);
 }
 
 .gantt-bar:focus-visible {

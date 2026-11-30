@@ -69,7 +69,8 @@ class AuthPostgresTest {
         var created = mvc.perform(post("/api/orders").header("Authorization", firstToken)
                         .contentType("application/json").content("{\"dueDate\":\"2099-01-01\",\"comment\":\"Test\","
                                 + "\"clientId\":999999,\"items\":[{\"productId\":" + product + ",\"quantity\":2}]}"))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(status().isOk()).andExpect(jsonPath("$.clientId").value(firstClientId))
+                .andExpect(jsonPath("$.clientName").value("Test Client")).andReturn();
         int order = json.readTree(created.getResponse().getContentAsString()).get("id").asInt();
         assertEquals(firstClientId, jdbc.queryForObject(
                 "SELECT client_id FROM production_order WHERE id = ?", Long.class, order));
@@ -86,6 +87,18 @@ class AuthPostgresTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(order));
         mvc.perform(get("/api/orders/" + order)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/orders/" + order).header("Authorization", plannerToken)).andExpect(status().isOk());
+        jdbc.update("UPDATE app_user SET full_name=? WHERE id=?", "Updated client name", firstClientId);
+        mvc.perform(get("/api/orders/" + order).header("Authorization", plannerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.clientId").value(firstClientId))
+                .andExpect(jsonPath("$.clientName").value("Updated client name"))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        mvc.perform(get("/api/orders").header("Authorization", plannerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == " + order + ")].clientName")
+                        .value(org.hamcrest.Matchers.contains("Updated client name")));
+        jdbc.update("UPDATE production_order SET client_id=NULL WHERE id=?", order);
+        mvc.perform(get("/api/orders/" + order).header("Authorization", plannerToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.clientName").isEmpty());
+        mvc.perform(get("/api/orders/" + order).header("Authorization", firstToken)).andExpect(status().isNotFound());
         mvc.perform(post("/api/orders").header("Authorization", plannerToken).contentType("application/json").content("{}"))
                 .andExpect(status().isForbidden());
         jdbc.update("UPDATE app_user SET active = false WHERE username = ?", first);

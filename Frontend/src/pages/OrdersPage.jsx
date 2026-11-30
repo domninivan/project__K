@@ -111,7 +111,7 @@ function OrdersPage() {
                 <th>Согласованная дата</th>
                 <th>Статус</th>
                 <th>Приоритет</th>
-                <th></th>
+                <th>Действия</th>
               </tr>
             </thead>
             <tbody>
@@ -141,20 +141,22 @@ function OrdersPage() {
                       {priorityNames[order.priority]}
                     </span>
                   </td>
-                  <td>
-                    <Link to={`/orders/${order.id}`}>Открыть</Link>{" "}
-                    <button
-                      type="button"
-                      className="delete-btn"
-                      disabled={
-                        isMock ||
-                        order.status === "CANCELLED" ||
-                        cancellingId === order.id
-                      }
-                      onClick={() => handleCancel(order)}
-                    >
-                      {cancellingId === order.id ? "Отмена…" : "Отменить"}
-                    </button>
+                  <td className="order-actions-cell">
+                    <div className="order-actions">
+                      <Link className="button-link outline-btn" to={`/orders/${order.id}`}>Открыть</Link>
+                      <button
+                        type="button"
+                        className="danger-btn"
+                        disabled={
+                          isMock ||
+                          order.status === "CANCELLED" ||
+                          cancellingId === order.id
+                        }
+                        onClick={() => handleCancel(order)}
+                      >
+                        {cancellingId === order.id ? "Отмена…" : "Отменить"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

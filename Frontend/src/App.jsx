@@ -18,11 +18,7 @@ import "./App.css";
 import { OrdersProvider } from "./context/OrdersContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { isMock } from "./config/dataMode";
-
-const rolePaths = {
-  client: "/orders",
-  planner: "/planner/orders",
-};
+import { rolePaths } from "./config/roleRoutes";
 
 const roleMenus = {
   client: "Мои заказы",
@@ -83,7 +79,7 @@ function Header() {
 }
 
 // Защищает маршрут по роли. В api-режиме до конца проверки сессии показывается
-// загрузка, без входа — редирект на /login, при чужой роли — «нет доступа».
+// загрузка, без входа — редирект на /login, при чужой роли — на её стартовую страницу.
 // В mock-режиме проверка ролей не выполняется (серверных проверок нет).
 function RequireRole({ roles, children }) {
   const { status, role } = useAuth();
@@ -100,6 +96,7 @@ function RequireRole({ roles, children }) {
   }
 
   if (!roles.includes(role)) {
+    if (rolePaths[role]) return <Navigate to={rolePaths[role]} replace />;
     // TODO: поведение для ролей вне CLIENT/PLANNER согласовать отдельно.
     return <p className="error">Нет доступа.</p>;
   }

@@ -27,6 +27,13 @@ public class ProductionOrder {
     @Column(name = "client_id")
     private Long clientId;
 
+    // Read from the owner in the same SQL query; never stored as a copy in the order.
+    @org.hibernate.annotations.Formula("(select client.full_name from app_user client where client.id = client_id)")
+    private String clientName;
+
+    public String getClientName() { return clientName; }
+    public void setClientName(String clientName) { this.clientName = clientName; }
+
     public Long getClientId() { return clientId; }
     public void setClientId(Long clientId) { this.clientId = clientId; }
 
