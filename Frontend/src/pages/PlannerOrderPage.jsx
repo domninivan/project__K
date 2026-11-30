@@ -6,8 +6,10 @@ import { getPlanningActions } from "../mocks/orderPlanning";
 import { formatAgreedDate, getOrderStatus } from "../utils/orderDisplay";
 import { flattenPlan, formatForecastDate } from "../utils/planDisplay";
 import { getOrderById } from "../api/ordersApi";
-import { calculatePlan as apiCalculatePlan, getOrderPlan } from "../api/planningApi";
+import { acceptPlan, calculatePlan as apiCalculatePlan, getOrderPlan, proposeOrderDate } from "../api/planningApi";
 import PlanGantt from "../components/orders/PlanGantt";
+import ServerDateProposal from "../components/orders/ServerDateProposal";
+import { agreementError, plannerCommands } from "../utils/dateAgreement";
 
 const planStatusNames = {
   PROPOSED: "Черновик",
@@ -141,10 +143,10 @@ function ApiPlannerOrderPage({ orderId }) {
   const [orderError, setOrderError] = useState(null);
   const [planError, setPlanError] = useState(null);
   const [notFound, setNotFound] = useState(false);
-  const [calculating, setCalculating] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
   const [actionError, setActionError] = useState(null);
   const seq = useRef(0);
-  const calculatingRef = useRef(false);
+  const actionRef = useRef(false);
 
   async function load() {
     const request = ++seq.current;
@@ -153,10 +155,9 @@ function ApiPlannerOrderPage({ orderId }) {
     setPlanError(null);
     setNotFound(false);
     try {
-      const [orderResult, planResult] = await Promise.allSettled([
-        getOrderById(orderId),
-        getOrderPlan(orderId),
-      ]);
+      // Чтение плана может восстановить его связь с заказом в Java.
+      const [planResult] = await Promise.allSettled([getOrderPlan(orderId)]);
+      const [orderResult] = await Promise.allSettled([getOrderById(orderId)]);
       if (request !== seq.current) return;
       if (orderResult.status === "fulfilled") {
         setOrder(orderResult.value);
@@ -183,25 +184,27 @@ function ApiPlannerOrderPage({ orderId }) {
 
   useEffect(() => {
     function onVisible() {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible" && !actionRef.current) load();
     }
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [orderId]);
 
-  async function calculate() {
-    if (calculatingRef.current) return;
-    calculatingRef.current = true;
-    setCalculating(true);
+  const commands = plannerCommands(order, plan);
+  async function runAction(action, send) {
+    if (actionRef.current || loading || orderError || planError || !commands[action]) return;
+    actionRef.current = true;
+    setPendingAction(action);
     setActionError(null);
     try {
-      await apiCalculatePlan(orderId);
+      await send();
       await load();
     } catch (failure) {
-      setActionError(failure.message);
+      setActionError(agreementError(failure));
+      if (failure.status !== 401) await load();
     } finally {
-      calculatingRef.current = false;
-      setCalculating(false);
+      actionRef.current = false;
+      setPendingAction(null);
     }
   }
 
@@ -222,12 +225,15 @@ function ApiPlannerOrderPage({ orderId }) {
         </div>
       )}
 
-      {!loading && !notFound && !orderError && order && (
+      {!notFound && order && (
         <>
           <div className="page-header"><h2>Заказ № {order.id}</h2></div>
+          <button type="button" className="outline-btn" disabled={loading || pendingAction !== null} onClick={load}>
+            Обновить карточку
+          </button>
 
           <section className="card order-details">
-            <p>Клиент: {order.clientName || "Клиент не назначен"}</p>
+            <p>Клиент: {order.clientName || "Имя клиента недоступно"}</p>
             <p>Статус: {getOrderStatus(order)}</p>
             <p>Желаемая дата: {formatDueDate(order.dueDate)}</p>
             <p>Согласованная дата: {formatAgreedDate(order.agreedDate)}</p>
@@ -254,7 +260,7 @@ function ApiPlannerOrderPage({ orderId }) {
             {display && (
               <>
                 <p>
-                  {planStatusNames[plan.status] ?? plan.status} · Прогноз завершения: {formatForecastDate(plan.plannedFinishAt)}
+                  План № {plan.planId} · {planStatusNames[plan.status] ?? plan.status} · Прогноз завершения: {formatForecastDate(plan.plannedFinishAt)}
                   {plan.onTime === true && " · в срок"}
                   {plan.onTime === false && " · с опозданием"}
                 </p>
@@ -278,11 +284,38 @@ function ApiPlannerOrderPage({ orderId }) {
               </>
             )}
 
-            <button type="button" disabled={calculating} onClick={calculate}>
-              {calculating ? "Расчёт…" : plan ? "Пересчитать план" : "Рассчитать план"}
-            </button>
-            {actionError && <p className="error" role="alert">{actionError}</p>}
+            {commands.calculate && (
+              <button type="button" disabled={loading || !!orderError || !!planError || pendingAction !== null}
+                onClick={() => runAction("calculate", () => apiCalculatePlan(orderId))}>
+                {pendingAction === "calculate" ? "Расчёт…" : order.planId ? "Пересчитать план" : "Рассчитать план"}
+              </button>
+            )}
+            {["CALCULATING", "UNKNOWN"].includes(order.calculationState) && (
+              <p>Расчёт ещё не подтверждён. Обновите карточку, чтобы проверить состояние.</p>
+            )}
           </section>
+          <ServerDateProposal order={order} />
+          {commands.propose && (
+            <form className="card order-details planning-panel planning-form" key={plan.planId} onSubmit={(event) => {
+              event.preventDefault();
+              const comment = new FormData(event.currentTarget).get("comment").trim();
+              runAction("propose", () => proposeOrderDate(orderId, plan.planId, comment));
+            }}>
+              <p>Предлагаемая дата: {formatForecastDate(plan.plannedFinishAt)}</p>
+              <label>Комментарий к предложению (необязательно)<textarea name="comment" rows="2" maxLength={500}
+                disabled={pendingAction !== null} /></label>
+              <button type="submit" disabled={loading || !!orderError || !!planError || pendingAction !== null}>
+                {pendingAction === "propose" ? "Отправляем предложение…" : "Предложить срок клиенту"}
+              </button>
+            </form>
+          )}
+          {commands.accept && (
+            <button className="planning-panel" type="button" disabled={loading || !!orderError || !!planError || pendingAction !== null}
+              onClick={() => runAction("accept", () => acceptPlan(plan.planId))}>
+              {pendingAction === "accept" ? "Утверждаем…" : "Утвердить план"}
+            </button>
+          )}
+          {actionError && <p className="error" role="alert">{actionError}</p>}
         </>
       )}
     </div>
@@ -292,7 +325,7 @@ function ApiPlannerOrderPage({ orderId }) {
 export default function PlannerOrderPage() {
   const { orderId } = useParams();
   if (isApi) {
-    return <ApiPlannerOrderPage orderId={orderId} />;
+    return <ApiPlannerOrderPage key={orderId} orderId={orderId} />;
   }
   return <MockPlannerOrderPage orderId={orderId} />;
 }

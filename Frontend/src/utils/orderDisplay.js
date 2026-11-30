@@ -9,10 +9,11 @@ const statusNames = {
 };
 
 export function getOrderStatus(order) {
-  if (order.status === "NEW") {
-    if (order.proposal?.status === "PENDING") return "Ожидает согласования даты";
-    if (order.proposal?.status === "ACCEPTED") return "Дата согласована, план не утверждён";
-    if (order.proposal?.status === "REJECTED") return "Дата отклонена";
+  if (["NEW", "READY_FOR_PLANNING"].includes(order.status)) {
+    const proposalStatus = order.proposalStatus ?? order.proposal?.status;
+    if (proposalStatus === "PENDING") return "Ожидает согласования даты";
+    if (proposalStatus === "ACCEPTED") return "Дата согласована, план не утверждён";
+    if (proposalStatus === "REJECTED") return "Дата отклонена";
   }
   return statusNames[order.status] ?? "Неизвестное состояние";
 }
