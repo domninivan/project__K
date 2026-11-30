@@ -16,6 +16,43 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class MigrationTest {
     @Test
+    void v11PreservesExistingDataAndSeedsValidUncalculatedOrders() throws Exception {
+        inSchema((connection, schema) -> {
+            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("10").load().migrate();
+            try (var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO app_user(full_name,username,password_hash,role) VALUES ('Existing Ivan','ivan','keep-password','CLIENT')");
+                String before;
+                try (var r = statement.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) {
+                    assertTrue(r.next()); before = r.getString(1);
+                }
+                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
+                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                try (var r = statement.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o WHERE comment NOT LIKE 'Демо:%'")) {
+                    assertTrue(r.next()); assertEquals(before, r.getString(1));
+                }
+                try (var r = statement.executeQuery("SELECT password_hash FROM app_user WHERE username='ivan'")) {
+                    assertTrue(r.next()); assertEquals("keep-password", r.getString(1));
+                }
+                try (var r = statement.executeQuery("SELECT count(*) FROM production_order o JOIN app_user u ON u.id=o.client_id "
+                        + "WHERE o.comment LIKE 'Демо:%' AND u.role='CLIENT' AND o.due_date>CURRENT_DATE AND o.priority='MEDIUM' "
+                        + "AND o.status='NEW' AND o.calculation_state='NOT_CALCULATED' AND o.go_plan_id IS NULL "
+                        + "AND (SELECT count(*) FROM production_order_item i WHERE i.order_id=o.id)=3")) {
+                    assertTrue(r.next()); assertEquals(18, r.getInt(1));
+                }
+                try (var r = statement.executeQuery("SELECT password_hash FROM app_user WHERE username IN ('anna','mikhail','elena','sergey','olga','andrey')")) {
+                    int count = 0;
+                    while (r.next()) { assertTrue(new BCryptPasswordEncoder().matches("12345678", r.getString(1))); count++; }
+                    assertEquals(6, count);
+                }
+                try (var r = statement.executeQuery("SELECT count(*) FROM product p WHERE p.title NOT IN ('Вал приводной','Втулка','Шестерня','Кронштейн') AND (SELECT count(*) FROM product_operation op WHERE op.product_id=p.id)=4")) {
+                    assertTrue(r.next()); assertEquals(12, r.getInt(1));
+                }
+            }
+        });
+    }
+
+    @Test
     void v10PreservesAccountsAndActualOrdersAndRecreatesMissingDemoOrders() throws Exception {
         inSchema((connection, schema) -> {
             Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
@@ -31,8 +68,10 @@ class MigrationTest {
                 try (var rows = statement.executeQuery("SELECT to_jsonb(o)::text FROM production_order o")) {
                     assertTrue(rows.next()); before = rows.getString(1);
                 }
-                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
-                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
+                Flyway throughV10 = Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
+                        .locations("classpath:db/migration").target("10").load();
+                assertEquals(1, throughV10.migrate().migrationsExecuted);
+                assertEquals(0, throughV10.migrate().migrationsExecuted);
                 try (var rows = statement.executeQuery("SELECT to_jsonb(o)::text FROM production_order o WHERE comment='DEMO_ORDER_001'")) {
                     assertTrue(rows.next()); assertEquals(before, rows.getString(1));
                 }
@@ -57,23 +96,23 @@ class MigrationTest {
     void emptyDatabaseMigratesAndEnforcesRoles() throws Exception {
         inSchema((connection, schema) -> {
             Flyway flyway = flyway(schema, false);
-            assertEquals(10, flyway.migrate().migrationsExecuted);
+            assertEquals(11, flyway.migrate().migrationsExecuted);
             assertEquals(0, flyway.migrate().migrationsExecuted);
             try (var statement = connection.createStatement()) {
                 try (var result = statement.executeQuery("SELECT count(*) FROM product")) {
                     assertTrue(result.next());
-                    assertEquals(4, result.getInt(1));
+                    assertEquals(16, result.getInt(1));
                 }
                 try (var result = statement.executeQuery("SELECT count(*) FROM production_order")) {
                     assertTrue(result.next());
-                    assertEquals(2, result.getInt(1));
+                    assertEquals(20, result.getInt(1));
                 }
                 try (var result = statement.executeQuery("SELECT count(*) FROM production_order o JOIN app_user u ON u.id=o.client_id "
                         + "WHERE u.username='demo_client' AND o.due_date=CURRENT_DATE+30 AND o.priority='MEDIUM' "
                         + "AND o.calculation_state='NOT_CALCULATED' AND o.go_plan_id IS NULL")) {
                     assertTrue(result.next()); assertEquals(2, result.getInt(1));
                 }
-                try (var result = statement.executeQuery("SELECT username,password_hash,role FROM app_user ORDER BY username")) {
+                try (var result = statement.executeQuery("SELECT username,password_hash,role FROM app_user WHERE username IN ('demo_client','demo_planner') ORDER BY username")) {
                     var encoder = new BCryptPasswordEncoder();
                     assertTrue(result.next()); assertEquals("demo_client", result.getString(1));
                     assertTrue(encoder.matches("DemoClient123!", result.getString(2))); assertEquals("CLIENT", result.getString(3));
@@ -87,7 +126,7 @@ class MigrationTest {
                 }
                 try (var result = statement.executeQuery("SELECT count(*) FROM app_user WHERE active")) {
                     assertTrue(result.next());
-                    assertEquals(7, result.getInt(1));
+                    assertEquals(14, result.getInt(1));
                 }
                 SQLException invalidRole = assertThrows(SQLException.class, () -> statement.executeUpdate(
                         "INSERT INTO app_user(full_name, username, password_hash, role) "
@@ -114,7 +153,7 @@ class MigrationTest {
             }
             assertThrows(org.flywaydb.core.api.FlywayException.class,
                     () -> flyway(schema, false).migrate());
-            assertEquals(9, flyway(schema, true).migrate().migrationsExecuted);
+            assertEquals(10, flyway(schema, true).migrate().migrationsExecuted);
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT comment, client_id FROM production_order WHERE comment = 'preserve-me'")) {
                 assertTrue(result.next());
@@ -142,11 +181,11 @@ class MigrationTest {
                 statement.execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                 statement.executeUpdate("UPDATE product SET description = 'keep-existing-description'");
             }
-            assertEquals(7, flyway(schema, false).migrate().migrationsExecuted);
+            assertEquals(8, flyway(schema, false).migrate().migrationsExecuted);
             assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
             String[] tables = {"product", "product_operation", "product_material_requirement",
                     "production_order", "production_order_item"};
-            int[] counts = {4, 16, 8, 2, 4};
+            int[] counts = {16, 64, 20, 20, 58};
             try (var statement = connection.createStatement()) {
                 for (int i = 0; i < tables.length; i++) {
                     try (var result = statement.executeQuery("SELECT count(*) FROM " + tables[i])) {
