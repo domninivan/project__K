@@ -79,21 +79,21 @@ export default function PlannerOrdersPage() {
         <div className="card table-wrap">
           <table>
             <thead><tr><th>Номер</th><th>Клиент</th><th>Состав</th><th>Согласованный срок</th>
-              <th>Состояние</th><th>Действие</th></tr></thead>
+              <th>Состояние</th><th>Действия</th></tr></thead>
             <tbody>
               {filteredOrders.map((order) => (
                 <tr key={order.id}>
                   <td>{order.id}</td>
-                  <td>{order.clientName || (isApi ? "Имя клиента недоступно" : "Клиент не назначен")}</td>
+                  <td>{order.clientName || (isApi && order.clientId != null ? "Имя клиента недоступно" : "Клиент не назначен")}</td>
                   <td>{order.items.map((item) => <div key={item.id}>{item.productTitle} — {item.quantity} шт.</div>)}</td>
                   <td>{formatAgreedDate(order.agreedDate)}</td>
                   <td>{getOrderStatus(order)}</td>
-                  <td>
+                  <td className="order-actions-cell">
                     {!isApi && order.status === "NEW" && !order.plan ? (
                       <button type="button" disabled={pendingId !== null} onClick={() => calculate(order.id)}>
                         {pendingId === order.id ? "Расчёт…" : errors[order.id] ? "Повторить расчёт" : "Рассчитать"}
                       </button>
-                    ) : <Link to={`/planner/orders/${order.id}`}>Открыть</Link>}
+                    ) : <Link className="button-link outline-btn" to={`/planner/orders/${order.id}`}>Открыть</Link>}
                     {errors[order.id] && <p className="error" role="alert">{errors[order.id]}</p>}
                   </td>
                 </tr>

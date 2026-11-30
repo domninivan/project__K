@@ -207,6 +207,44 @@ button:hover,
   text-decoration: underline;
 }
 
+.order-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.order-actions-cell {
+  width: 1%;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.order-actions-cell .button-link,
+.order-actions-cell button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.danger-btn {
+  color: #b91c1c;
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.danger-btn:hover { background-color: #fee2e2; }
+.danger-btn:disabled { background-color: #fef2f2; }
+.button-link:focus-visible, .danger-btn:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+
 .badge {
   display: inline-block;
   padding: 2px 8px;

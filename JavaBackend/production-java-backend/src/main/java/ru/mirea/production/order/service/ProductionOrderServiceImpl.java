@@ -76,6 +76,7 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
         ProductionOrder order =
                 new ProductionOrder(orderDTO.dueDate(), orderDTO.comment());
         order.setClientId(actor.getId());
+        order.setClientName(actor.getFullName());
 
         Map<Integer, Integer> productQuantities = new LinkedHashMap<>();
         for(var item: orderDTO.items()){
