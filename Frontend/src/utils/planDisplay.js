@@ -1,8 +1,4 @@
-// Приведение ответа Java-планировщика к форме для таблицы и Ганта.
-//
-// Реальный ответ — ProductionPlanResponse с items[].operations[] и моментами
-// времени OffsetDateTime; компоненты показа ожидают плоский список операций
-// с полями productTitle/name/machine/start/end/quantity и finishDate.
+import { parsePlanTime } from "./planTimeline.js";
 
 const OPERATION_TYPE_NAMES = {
   CUTTING: "Резка",
@@ -17,26 +13,16 @@ export function operationTypeName(type) {
   return OPERATION_TYPE_NAMES[type] ?? type ?? "Операция";
 }
 
-// OffsetDateTime → "HH:MM" (МСК).
-function formatClock(iso) {
-  if (!iso) return "";
-  return new Intl.DateTimeFormat("ru-RU", {
-    timeZone: "Europe/Moscow",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date(iso));
-}
-
 // OffsetDateTime → "YYYY-MM-DD" (МСК).
 function formatDateOnly(iso) {
-  if (!iso) return "";
+  const instant = parsePlanTime(iso);
+  if (!Number.isFinite(instant)) return "";
   return new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Moscow",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(iso));
+  }).format(instant);
 }
 
 // OffsetDateTime → "ДД.ММ.ГГГГ" (для текста «Прогноз завершения»).
@@ -51,18 +37,19 @@ export function formatForecastDate(iso) {
 export function flattenPlan(plan, order) {
   const operations = [];
   for (const item of plan?.items ?? []) {
-    const product = (order?.items ?? []).find(
-      (orderItem) => orderItem.productId === item.productId
-    );
+    const orderItems = order?.items ?? [];
+    const product = orderItems.find((orderItem) => orderItem.id === item.orderItemId)
+      ?? orderItems.find((orderItem) => orderItem.productId === item.productId);
     for (const operation of item.operations ?? []) {
       operations.push({
-        id: operation.scheduledOperationId ?? `${item.orderItemId}:${operation.sequenceNumber}`,
+        id: operation.scheduledOperationId ?? `${item.orderItemId}:${operations.length}`,
+        scheduledOperationId: operation.scheduledOperationId,
+        operationId: operation.operationId,
         productTitle: product?.productTitle ?? `Изделие ${item.productId}`,
         name: operationTypeName(operation.operationType),
         machine: operation.workCenterCode ?? operation.workCenterTitle ?? "",
-        start: formatClock(operation.startAt),
-        end: formatClock(operation.finishAt),
-        quantity: item.quantity,
+        startAt: operation.startAt,
+        finishAt: operation.finishAt,
       });
     }
   }

@@ -29,8 +29,8 @@ export function createMockPlan(order, today = new Date()) {
           productTitle: item.productTitle,
           sequence: step + 1,
           quantity: item.quantity,
-          start: timeAt(start),
-          end: timeAt(start + 30),
+          startAt: `${finishDate}T${timeAt(start)}:00+03:00`,
+          finishAt: `${finishDate}T${timeAt(start + 30)}:00+03:00`,
         };
       }),
     ),
