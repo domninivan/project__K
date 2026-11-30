@@ -1,13 +1,13 @@
 // Централизованный выбор режима данных.
 //
 // VITE_DATA_MODE:
-//   "api"  — данные загружаются из Java backend через HTTP-клиент;
-//   иначе  — демонстрационный режим на mock-данных (значение по умолчанию).
+//   "mock" — явно включённая демонстрация на данных из памяти;
+//   иначе  — данные загружаются из Java backend через HTTP-клиент.
 //
-// Значение по умолчанию — "mock": без .env приложение не выполняет HTTP-запросы.
+// Без .env фронтенд работает с Java API.
 
-const mode = (import.meta.env.VITE_DATA_MODE || "mock").toLowerCase();
+const mode = (import.meta.env.VITE_DATA_MODE || "api").trim().toLowerCase();
 
-export const isApi = mode === "api";
-export const isMock = !isApi;
-export const dataMode = mode;
+export const isMock = mode === "mock";
+export const isApi = !isMock;
+export const dataMode = isMock ? "mock" : "api";

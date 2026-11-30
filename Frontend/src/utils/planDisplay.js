@@ -45,6 +45,7 @@ export function flattenPlan(plan, order) {
         id: operation.scheduledOperationId ?? `${item.orderItemId}:${operations.length}`,
         scheduledOperationId: operation.scheduledOperationId,
         operationId: operation.operationId,
+        productId: item.productId,
         productTitle: product?.productTitle ?? `Изделие ${item.productId}`,
         name: operationTypeName(operation.operationType),
         machine: operation.workCenterCode ?? operation.workCenterTitle ?? "",
