@@ -438,31 +438,79 @@ input:disabled, select:disabled, textarea:disabled { background-color: #f1f2f6; 
 }
 
 .plan-gantt {
-  min-width: 460px;
   margin: 16px 0;
+}
+
+.gantt-day h4 {
+  margin: 16px 0 8px;
+}
+
+.gantt-scroll {
+  min-width: 520px;
+  padding: 0 22px 4px 0;
 }
 
 .gantt-row {
   display: grid;
-  grid-template-columns: minmax(135px, 1fr) 2fr 90px;
+  grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
   font-size: 13px;
 }
 
+.gantt-machine {
+  overflow-wrap: anywhere;
+}
+
+.gantt-axis {
+  position: relative;
+  height: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gantt-tick {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .gantt-track {
-  height: 18px;
+  height: 26px;
   position: relative;
   background: var(--main-light);
   border-radius: 4px;
 }
 
-.gantt-bar {
+.gantt-gridline {
   position: absolute;
   height: 100%;
+  border-left: 1px solid var(--border);
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
   background: var(--main);
   border-radius: 4px;
+  color: white;
+}
+
+.gantt-bar:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.gantt-bar-label {
+  display: block;
+  text-indent: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 22px;
 }
 
 .form-fields input[type="date"] { width: 170px; }

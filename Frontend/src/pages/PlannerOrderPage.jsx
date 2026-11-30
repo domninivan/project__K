@@ -5,6 +5,7 @@ import { useOrders } from "../context/OrdersContext";
 import { getPlanningActions } from "../mocks/orderPlanning";
 import { formatAgreedDate, getOrderStatus } from "../utils/orderDisplay";
 import { flattenPlan, formatForecastDate } from "../utils/planDisplay";
+import { formatPlanDateTime } from "../utils/planTimeline";
 import { getOrderById } from "../api/ordersApi";
 import { calculatePlan as apiCalculatePlan, getOrderPlan } from "../api/planningApi";
 import PlanGantt from "../components/orders/PlanGantt";
@@ -88,12 +89,13 @@ function MockPlannerOrderPage({ orderId }) {
             <p>{historyVersion ? "История" : plan.status === "ACCEPTED" ? "Действующий план" : plan.status === "REJECTED" ? "Отклонённый план" : "Черновик"} · версия {selectedPlan.version} · Прогноз завершения: {formatAgreedDate(selectedPlan.finishDate)}</p>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Изделие</th><th>Операция</th><th>Станок</th><th>Время (МСК)</th><th>Количество</th></tr></thead>
+                  <thead><tr><th>Изделие</th><th>Операция</th><th>Станок</th><th>Начало (МСК)</th><th>Окончание (МСК)</th><th>Количество</th></tr></thead>
                 <tbody>
                   {selectedPlan.operations.map((operation) => (
                     <tr key={operation.id}>
                       <td>{operation.productTitle}</td><td>{operation.name}</td><td>{operation.machine}</td>
-                      <td>{operation.start}–{operation.end}</td><td>{operation.quantity} шт.</td>
+                        <td>{formatPlanDateTime(operation.startAt)}</td>
+                        <td>{formatPlanDateTime(operation.finishAt)}</td><td>{operation.quantity} шт.</td>
                     </tr>
                   ))}
                 </tbody>
@@ -260,15 +262,15 @@ function ApiPlannerOrderPage({ orderId }) {
                 </p>
                 <div className="table-wrap">
                   <table>
-                    <thead><tr><th>Изделие</th><th>Операция</th><th>Станок</th><th>Время (МСК)</th><th>Количество</th></tr></thead>
+                      <thead><tr><th>Изделие</th><th>Операция</th><th>Станок</th><th>Начало (МСК)</th><th>Окончание (МСК)</th></tr></thead>
                     <tbody>
                       {display.operations.map((operation) => (
                         <tr key={operation.id}>
                           <td>{operation.productTitle}</td>
                           <td>{operation.name}</td>
                           <td>{operation.machine}</td>
-                          <td>{operation.start}–{operation.end}</td>
-                          <td>{operation.quantity} шт.</td>
+                            <td>{formatPlanDateTime(operation.startAt)}</td>
+                            <td>{formatPlanDateTime(operation.finishAt)}</td>
                         </tr>
                       ))}
                     </tbody>
