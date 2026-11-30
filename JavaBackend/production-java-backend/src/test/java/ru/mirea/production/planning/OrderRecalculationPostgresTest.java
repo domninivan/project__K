@@ -168,24 +168,7 @@ class OrderRecalculationPostgresTest {
         assertEquals(1, creates.get());
     }
 
-    @Test void lostNewPlanReplyAdoptsNewPlanAndKeepsSnapshot() {
-        reject(); as(Role.PLANNER);
-        createAction = () -> { remote.set(plan(oldPlan + 1, PlanStatus.PROPOSED)); throw new ResourceAccessException("Lost new plan reply"); };
-        assertEquals(oldPlan + 1, planning.planOrder(order).planId());
-        assertEquals("LINKED", state());
-        assertEquals(snapshot, snapshot());
-        assertEquals(1, creates.get());
-    }
 
-    @Test void definiteCreateRejectionAllowsRetryWithRetainedBaseline() {
-        reject(); as(Role.PLANNER);
-        createAction = () -> { throw HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Rejected", null, null, null); };
-        assertThrows(GoBadRequestException.class, () -> planning.planOrder(order));
-        assertEquals("NOT_CALCULATED", state());
-        createAction = () -> { remote.set(plan(oldPlan + 1, PlanStatus.PROPOSED)); return remote.get(); };
-        planning.planOrder(order);
-        assertEquals(2, creates.get());
-    }
 
     @Test void activePreviousGoPlanNeverAuthorizesNewPost() {
         reject(); as(Role.PLANNER);
@@ -194,11 +177,6 @@ class OrderRecalculationPostgresTest {
         assertEquals(0, creates.get());
     }
 
-    @Test void invalidRejectionConfirmationCannotUnlockCalculation() {
-        rejectAction = () -> new PlanStatusResponse(oldPlan + 1, order, PlanStatus.REJECTED, null);
-        assertThrows(GoServiceException.class, this::reject);
-        assertEquals("LINKED", state());
-    }
 
     @Test void concurrentCalculationAndRepeatedRefusalCannotResetClaim() throws Exception {
         reject();

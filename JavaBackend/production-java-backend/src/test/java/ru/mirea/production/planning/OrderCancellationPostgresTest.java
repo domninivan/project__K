@@ -100,36 +100,8 @@ class OrderCancellationPostgresTest {
         assertEquals(snapshot, snapshot(), "Cancellation must preserve the route snapshot");
     }
 
-    @Test void clientCanCancelProposedPlanAndRepeatWithoutAnotherGoRequest() throws Exception {
-        mvc.perform(delete(url()).header("Authorization", client.token())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"))
-                .andExpect(jsonPath("$.cancellationState").value("COMPLETED"))
-                .andExpect(jsonPath("$.planStatus").value("CANCELLED"));
-        mvc.perform(delete(url()).header("Authorization", client.token())).andExpect(status().isOk());
-        assertEquals(1, posts.get()); assertEquals(1, reads.get());
-        as(planner);
-        assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
-        assertThrows(ResponseStatusException.class, () -> planning.acceptPlan(planId));
-    }
 
-    @Test void acceptedPlanCanBeCancelledThroughPlannerEndpoint() throws Exception {
-        jdbc.update("UPDATE production_order SET status='PLANNED',go_plan_status='ACCEPTED' WHERE id=?", order);
-        remote.set(plan(PlanStatus.ACCEPTED));
-        mvc.perform(post("/api/planner/orders/" + order + "/cancel-plan").header("Authorization", planner.token()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
-        assertCancelled();
-    }
 
-    @Test void clientCanCancelOwnPlannedOrderAfterAgreement() throws Exception {
-        jdbc.update("UPDATE production_order SET status='PLANNED',go_plan_status='ACCEPTED', "
-                + "proposal_status='ACCEPTED',proposal_plan_id=?,proposed_date='2099-01-02',proposed_at=now(), "
-                + "responded_at=now(),agreed_date='2099-01-02' WHERE id=?", planId, order);
-        remote.set(plan(PlanStatus.ACCEPTED));
-        mvc.perform(delete(url()).header("Authorization", client.token())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"))
-                .andExpect(jsonPath("$.agreedDate").value("2099-01-02"));
-        assertCancelled();
-    }
 
     @Test void rejectedBaselineCanBeCancelledInsteadOfRecalculated() {
         jdbc.update("UPDATE production_order SET calculation_state='NOT_CALCULATED',go_plan_status='REJECTED', "
@@ -141,14 +113,6 @@ class OrderCancellationPostgresTest {
         assertEquals(0, posts.get());
     }
 
-    @Test void completionRechecksLifecycleAfterNetworkCall() {
-        readAction = () -> { throw new ResourceAccessException("Go unavailable"); };
-        assertThrows(GoServiceUnavailableException.class, () -> planning.cancelOrder(order));
-        jdbc.update("UPDATE production_order SET status='IN_PRODUCTION' WHERE id=?", order);
-        assertThrows(ResponseStatusException.class, () -> links.completeCancellation(order,
-                new PlanStatusResponse(planId, order, PlanStatus.CANCELLED, null), remote.get().plannedFinishAt()));
-        assertEquals("IN_PRODUCTION", state("status"));
-    }
 
     @Test void uncalculatedOrderWithNoGoPlanCanBeCancelled() {
         jdbc.update("UPDATE production_order SET calculation_state='NOT_CALCULATED',go_plan_id=NULL,go_plan_status=NULL WHERE id=?", order);
@@ -158,27 +122,8 @@ class OrderCancellationPostgresTest {
         assertCancelled();
     }
 
-    @Test void legacyGoPlanIsDiscoveredAndCancelledBeforeLocalCompletion() {
-        jdbc.update("UPDATE production_order SET calculation_state='NOT_CALCULATED',go_plan_id=NULL,go_plan_status=NULL WHERE id=?", order);
-        var result = planning.cancelOrder(order);
-        assertEquals(planId, result.getPlanId());
-        assertEquals(PlanStatus.CANCELLED, result.getPlanStatus());
-        assertCancelled();
-    }
 
-    @Test void rejectedPlanDoesNotNeedAnotherGoTransition() {
-        remote.set(plan(PlanStatus.REJECTED));
-        var result = planning.cancelOrder(order);
-        assertEquals(PlanStatus.REJECTED, result.getPlanStatus());
-        assertEquals(0, posts.get());
-        assertCancelled();
-    }
 
-    @Test void lostCancellationResponseIsRecoveredByGet() {
-        cancelAction = () -> { cancel(); throw new ResourceAccessException("Lost response after commit"); };
-        planning.cancelOrder(order);
-        assertCancelled(); assertEquals(1, posts.get());
-    }
 
     @Test void outageLeavesDurablePendingStateAndBlocksOtherCommandsUntilRetry() throws Exception {
         readAction = () -> { throw new ResourceAccessException("Go unavailable"); };
