@@ -12,6 +12,9 @@ export default function PlannerOrdersPage() {
   const [errors, setErrors] = useState({});
 
   const filteredOrders = orders.filter((order) => {
+    if (isApi && filter === "unplanned") return order.canCalculate === true;
+    if (isApi && filter === "decision") return ["NEW", "READY_FOR_PLANNING"].includes(order.status) &&
+      ["ACCEPTED", "REJECTED"].includes(order.proposalStatus);
     if (filter === "unplanned") return order.status === "NEW" && !order.plan;
     if (filter === "decision") return order.status === "NEW" &&
       ["ACCEPTED", "REJECTED"].includes(order.proposal?.status);
@@ -81,7 +84,7 @@ export default function PlannerOrdersPage() {
               {filteredOrders.map((order) => (
                 <tr key={order.id}>
                   <td>{order.id}</td>
-                  <td>{order.clientName || "Клиент не назначен"}</td>
+                  <td>{order.clientName || (isApi ? "Имя клиента недоступно" : "Клиент не назначен")}</td>
                   <td>{order.items.map((item) => <div key={item.id}>{item.productTitle} — {item.quantity} шт.</div>)}</td>
                   <td>{formatAgreedDate(order.agreedDate)}</td>
                   <td>{getOrderStatus(order)}</td>

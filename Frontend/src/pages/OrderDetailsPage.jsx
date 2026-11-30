@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useOrders } from "../context/OrdersContext";
-import { getOrderById } from "../api/ordersApi";
+import { getOrderById, respondToOrderDate } from "../api/ordersApi";
 import { isApi } from "../config/dataMode";
 import { getOrderStatus, formatAgreedDate } from "../utils/orderDisplay";
 import { getPlanningActions } from "../mocks/orderPlanning";
+import { agreementError, clientCommands } from "../utils/dateAgreement";
+import ServerDateProposal from "../components/orders/ServerDateProposal";
 
 function DateProposal({ order, onRespond }) {
   const { proposal } = order;
@@ -38,8 +40,7 @@ function DateProposal({ order, onRespond }) {
   );
 }
 
-function OrderDetailsPage() {
-  const { orderId } = useParams();
+function OrderDetails({ orderId }) {
   const { orders, changePlanning } = useOrders();
 
   // В api-режиме карточка загружается напрямую по orderId, независимо от списка.
@@ -48,6 +49,9 @@ function OrderDetailsPage() {
   const [error, setError] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const seq = useRef(0);
+  const submitting = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   async function loadOrder() {
     if (!isApi) return;
@@ -55,7 +59,6 @@ function OrderDetailsPage() {
     setLoading(true);
     setError(null);
     setNotFound(false);
-    setOrder(null);
     try {
       const data = await getOrderById(orderId);
       if (request !== seq.current) return;
@@ -63,12 +66,34 @@ function OrderDetailsPage() {
     } catch (failure) {
       if (request !== seq.current) return;
       if (failure.status === 404) {
+        setOrder(null);
         setNotFound(true);
       } else {
         setError(failure.message);
       }
     } finally {
       if (request === seq.current) setLoading(false);
+    }
+  }
+
+  async function respond(accepted, comment) {
+    if (!order || submitting.current || loading || error) return;
+    const commands = clientCommands(order);
+    if (!commands.respond && !(commands.retryRejection && accepted === false)) return;
+    submitting.current = true;
+    setPending(true);
+    setActionError("");
+    try {
+      const saved = await respondToOrderDate(orderId, order.proposalPlanId, accepted, comment);
+      seq.current += 1;
+      setOrder(saved);
+      await loadOrder();
+    } catch (failure) {
+      setActionError(agreementError(failure));
+      if (failure.status !== 401) await loadOrder();
+    } finally {
+      submitting.current = false;
+      setPending(false);
     }
   }
 
@@ -80,7 +105,7 @@ function OrderDetailsPage() {
   useEffect(() => {
     if (!isApi) return;
     function onVisible() {
-      if (document.visibilityState === "visible") loadOrder();
+      if (document.visibilityState === "visible" && !submitting.current) loadOrder();
     }
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -106,10 +131,16 @@ function OrderDetailsPage() {
       )}
 
       {isNotFound && !isLoading && !hasError && <h2>Заказ не найден</h2>}
+      {isApi && actionError && <p className="error" role="alert">{actionError}</p>}
 
-      {current && (
+      {current && !isNotFound && (
         <>
           <div className="page-header"><h2>Заказ № {current.id}</h2></div>
+          {isApi && (
+            <button type="button" className="outline-btn" disabled={loading || pending} onClick={loadOrder}>
+              Обновить карточку
+            </button>
+          )}
           <div className="card order-details">
             <dl className="order-properties">
               <div>
@@ -137,12 +168,43 @@ function OrderDetailsPage() {
             <h3>Комментарий</h3>
             <p className="order-comment">{current.comment || "Не указан"}</p>
           </div>
-          <DateProposal key={current.proposal?.version} order={current}
-            onRespond={(data) => changePlanning(current.id, "respond", data)} />
+          {isApi ? (
+            <>
+              <ServerDateProposal order={current}>
+                {clientCommands(current).respond && (
+                  <form className="planning-form" key={current.proposalPlanId} onSubmit={(event) => {
+                    event.preventDefault();
+                    const decision = event.nativeEvent.submitter?.value;
+                    if (decision !== "accept" && decision !== "reject") return;
+                    const comment = new FormData(event.currentTarget).get("comment").trim();
+                    respond(decision === "accept", comment);
+                  }}>
+                    <label>Комментарий к ответу (необязательно)<textarea name="comment" rows="2" maxLength={500}
+                      disabled={pending} /></label>
+                    <div className="planning-actions">
+                      <button type="submit" value="accept" disabled={pending || loading || !!error}>Принять дату</button>
+                      <button type="submit" value="reject" className="secondary" disabled={pending || loading || !!error}>Отклонить дату</button>
+                    </div>
+                  </form>
+                )}
+                {clientCommands(current).retryRejection && (
+                  <button type="button" disabled={pending || loading || !!error}
+                    onClick={() => respond(false, current.clientResponse ?? "")}>Повторить отклонение плана</button>
+                )}
+              </ServerDateProposal>
+              {pending && <p role="status">Отправляем ответ…</p>}
+            </>
+          ) : (
+            <DateProposal key={current.proposal?.version} order={current}
+              onRespond={(data) => changePlanning(current.id, "respond", data)} />
+          )}
         </>
       )}
     </div>
   );
 }
 
-export default OrderDetailsPage;
+export default function OrderDetailsPage() {
+  const { orderId } = useParams();
+  return <OrderDetails key={orderId} orderId={orderId} />;
+}
