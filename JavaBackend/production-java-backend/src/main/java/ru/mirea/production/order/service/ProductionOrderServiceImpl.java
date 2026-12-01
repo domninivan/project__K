@@ -127,6 +127,15 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
             return productionOrder;
         }
 
+        if (actor.getRole() == Role.CLIENT
+                && (productionOrder.getProposalStatus() == DateProposalStatus.ACCEPTED
+                    || productionOrder.getAgreedDate() != null
+                    || productionOrder.getStatus() == StatusEnum.PLANNED
+                    || productionOrder.getPlanStatus() == PlanStatus.ACCEPTED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "После согласования срока клиент не может отменить заказ");
+        }
+
         if ((productionOrder.getStatus() != StatusEnum.NEW && productionOrder.getStatus() != StatusEnum.READY_FOR_PLANNING
                 && productionOrder.getStatus() != StatusEnum.PLAN_PROPOSED && productionOrder.getStatus() != StatusEnum.PLANNED)
                 || productionOrder.getCalculationState() == CalculationState.CALCULATING

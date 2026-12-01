@@ -120,15 +120,19 @@ class OrderCancellationPostgresTest {
         assertCancelled();
     }
 
-    @Test void clientCanCancelOwnPlannedOrderAfterAgreement() throws Exception {
-        jdbc.update("UPDATE production_order SET status='PLANNED',go_plan_status='ACCEPTED', "
-                + "proposal_status='ACCEPTED',proposal_plan_id=?,proposed_date='2099-01-02',proposed_at=now(), "
-                + "responded_at=now(),agreed_date='2099-01-02' WHERE id=?", planId, order);
-        remote.set(plan(PlanStatus.ACCEPTED));
-        mvc.perform(delete(url()).header("Authorization", client.token())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"))
-                .andExpect(jsonPath("$.agreedDate").value("2099-01-02"));
-        assertCancelled();
+    @Test void clientCannotCancelAfterAgreementBeforeOrAfterPlanApproval() throws Exception {
+        jdbc.update("UPDATE production_order SET proposal_status='ACCEPTED',proposal_plan_id=?, "
+                + "proposed_date='2099-01-02',proposed_at=now(),responded_at=now(),agreed_date='2099-01-02' WHERE id=?",
+                planId, order);
+        for (String lifecycle : List.of("NEW", "PLANNED")) {
+            jdbc.update("UPDATE production_order SET status=?,go_plan_status=? WHERE id=?", lifecycle,
+                    lifecycle.equals("PLANNED") ? "ACCEPTED" : "PROPOSED", order);
+            mvc.perform(delete(url()).header("Authorization", client.token())).andExpect(status().isConflict());
+            assertEquals(lifecycle, state("status"));
+            assertEquals("NONE", state("cancellation_state"));
+            assertEquals("2099-01-02", state("agreed_date"));
+        }
+        assertEquals(0, posts.get()); assertEquals(0, reads.get());
     }
 
     @Test void rejectedBaselineCanBeCancelledInsteadOfRecalculated() {
@@ -250,7 +254,7 @@ class OrderCancellationPostgresTest {
         jdbc.update("UPDATE production_order SET proposal_status='ACCEPTED',proposal_plan_id=?,proposed_date='2099-01-02', "
                 + "proposed_at=now(),responded_at=now(),agreed_date='2099-01-02' WHERE id=?", planId, order);
         as(planner); var context = links.prepareAcceptance(planId);
-        as(client); planning.cancelOrder(order);
+        as(planner); planning.cancelOrder(order);
         as(planner);
         assertThrows(ResponseStatusException.class, () -> links.completeAcceptance(context,
                 new PlanStatusResponse(planId, order, PlanStatus.ACCEPTED, null)));

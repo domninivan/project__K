@@ -49,7 +49,7 @@ function OrdersPage() {
       );
     } catch (err) {
       if (err.status === 409) {
-        setCancelError("Отмена запрещена сервером: заказ уже участвует в планировании.");
+        setCancelError("Отмена недоступна: срок уже согласован, производство началось или расчёт ещё не завершён.");
       } else {
         setCancelError(`Не удалось отменить заказ: ${err.message}`);
       }
@@ -149,7 +149,11 @@ function OrdersPage() {
                         className="danger-btn"
                         disabled={
                           isMock ||
-                          order.status === "CANCELLED" ||
+                          !["NEW", "READY_FOR_PLANNING", "PLAN_PROPOSED"].includes(order.status) ||
+                          order.proposalStatus === "ACCEPTED" ||
+                          Boolean(order.agreedDate) ||
+                          order.planStatus === "ACCEPTED" ||
+                          ["CALCULATING", "UNKNOWN"].includes(order.calculationState) ||
                           cancellingId === order.id
                         }
                         onClick={() => handleCancel(order)}
