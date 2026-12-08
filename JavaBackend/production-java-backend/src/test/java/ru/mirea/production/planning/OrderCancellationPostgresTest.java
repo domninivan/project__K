@@ -65,8 +65,8 @@ class OrderCancellationPostgresTest {
     @BeforeEach void setup() {
         jdbc = new JdbcTemplate(dataSource);
         original = ReflectionTestUtils.getField(planning, "goPlanningClient");
-        client = account(Role.CLIENT); other = account(Role.CLIENT); planner = account(Role.PLANNER);
-        order = jdbc.queryForObject("INSERT INTO production_order(due_date,comment,client_id) VALUES "
+        client = account(Role.MANAGER); other = account(Role.MANAGER); planner = account(Role.PLANNER);
+        order = jdbc.queryForObject("INSERT INTO production_order(due_date,comment,manager_id) VALUES "
                 + "('2099-01-10','Cancellation test',?) RETURNING id", Integer.class, client.principal().getId());
         int product = jdbc.queryForObject("SELECT min(id) FROM product", Integer.class);
         jdbc.update("INSERT INTO production_order_item(order_id,product_id,quantity) VALUES (?,?,2)", order, product);

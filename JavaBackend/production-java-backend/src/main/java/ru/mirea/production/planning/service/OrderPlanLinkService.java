@@ -31,9 +31,9 @@ public class OrderPlanLinkService {
 
     @Transactional
     public void completeCancellation(int orderId, PlanStatusResponse plan, OffsetDateTime finish) {
-        var actor = CurrentActor.require(Role.CLIENT, Role.PLANNER);
+        var actor = CurrentActor.require(Role.MANAGER, Role.PLANNER);
         var order = locked(orderId);
-        if (actor.getRole() == Role.CLIENT && !Objects.equals(order.getClientId(), actor.getId())) {
+        if (actor.getRole() == Role.MANAGER && !Objects.equals(order.getManagerId(), actor.getId())) {
             throw new OrderNotFoundException("Заказ не найден");
         }
         if (order.getStatus() == StatusEnum.CANCELLED) return;
@@ -80,8 +80,8 @@ public class OrderPlanLinkService {
     }
 
     private void requireClientRejection(ProductionOrder order, int planId) {
-        var actor = CurrentActor.require(Role.CLIENT);
-        if (!Objects.equals(order.getClientId(), actor.getId())) throw new OrderNotFoundException("Заказ не найден");
+        var actor = CurrentActor.require(Role.MANAGER);
+        if (!Objects.equals(order.getManagerId(), actor.getId())) throw new OrderNotFoundException("Заказ не найден");
         if (order.getCancellationState() != CancellationState.NONE
                 || !Integer.valueOf(planId).equals(order.getPlanId())
                 || !Integer.valueOf(planId).equals(order.getProposalPlanId())
@@ -146,7 +146,7 @@ public class OrderPlanLinkService {
         CurrentActor.require(Role.PLANNER);
         var order = orders.lockOrderWithProducts(orderId);
         if (order == null) throw new OrderNotFoundException("Заказ не найден");
-        if (order.getClientId() == null) {
+        if (order.getManagerId() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "У заказа не назначен клиент");
         }
         if (order.getCancellationState() != CancellationState.NONE

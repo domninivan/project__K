@@ -59,8 +59,8 @@ class OrderRecalculationPostgresTest {
         jdbc = new JdbcTemplate(dataSource);
         original = ReflectionTestUtils.getField(planning, "goPlanningClient");
         client = jdbc.queryForObject("INSERT INTO app_user(full_name,username,password_hash,role) VALUES "
-                + "('Recalculation client',?,'test-only','CLIENT') RETURNING id", Long.class, "recalc-" + UUID.randomUUID());
-        order = jdbc.queryForObject("INSERT INTO production_order(due_date,comment,client_id) VALUES "
+                + "('Recalculation client',?,'test-only','MANAGER') RETURNING id", Long.class, "recalc-" + UUID.randomUUID());
+        order = jdbc.queryForObject("INSERT INTO production_order(due_date,comment,manager_id) VALUES "
                 + "('2099-01-10','Recalculation test',?) RETURNING id", Integer.class, client);
         int product = jdbc.queryForObject("SELECT min(id) FROM product", Integer.class);
         jdbc.update("INSERT INTO production_order_item(order_id,product_id,quantity) VALUES (?,?,2)", order, product);
@@ -93,7 +93,7 @@ class OrderRecalculationPostgresTest {
                     };
                 });
         ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
-        as(Role.CLIENT);
+        as(Role.MANAGER);
     }
 
     @AfterEach void cleanup() {
@@ -113,11 +113,11 @@ class OrderRecalculationPostgresTest {
         assertEquals(snapshot, snapshot());
         assertEquals(1, creates.get());
         assertThrows(ResponseStatusException.class, () -> planning.acceptPlan(oldPlan + 1));
-        as(Role.CLIENT);
+        as(Role.MANAGER);
         assertThrows(ResponseStatusException.class, this::reject);
         as(Role.PLANNER);
         planning.proposeDate(order, new DateProposalRequest(oldPlan + 1, "New proposal"));
-        as(Role.CLIENT);
+        as(Role.MANAGER);
         var accepted = planning.respondToDate(order, new DateResponseRequest(oldPlan + 1, true, "OK"));
         assertEquals(oldPlan + 1, accepted.getProposalPlanId());
     }
@@ -131,7 +131,7 @@ class OrderRecalculationPostgresTest {
         assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
         assertEquals(0, creates.get());
         remote.set(plan(oldPlan, PlanStatus.REJECTED));
-        as(Role.CLIENT);
+        as(Role.MANAGER);
         reject();
         assertEquals("NOT_CALCULATED", state());
         assertEquals(1, rejects.get());
@@ -193,7 +193,7 @@ class OrderRecalculationPostgresTest {
             });
             try {
                 assertTrue(entered.await(10, TimeUnit.SECONDS));
-                as(Role.CLIENT); reject();
+                as(Role.MANAGER); reject();
                 assertEquals("CALCULATING", state());
                 as(Role.PLANNER);
                 assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
@@ -226,7 +226,7 @@ class OrderRecalculationPostgresTest {
                 LocalDate.of(2099, 1, 10), true, status, List.of());
     }
     private void as(Role role) {
-        var actor = new AppPrincipal(role == Role.CLIENT ? client : 1L, "Recalc user", "recalc", "unused", role, true);
+        var actor = new AppPrincipal(role == Role.MANAGER ? client : 1L, "Recalc user", "recalc", "unused", role, true);
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(actor, null, actor.getAuthorities()));
     }

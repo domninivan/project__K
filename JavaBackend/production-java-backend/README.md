@@ -40,7 +40,8 @@ bash Scripts/app-start.sh
 
 | Метод | Назначение |
 | --- | --- |
-| `POST /api/users` | Регистрация с выбором роли; открыта для учебного стенда |
+| `GET/POST /api/admin/users` | Список и создание сотрудников; только ADMIN |
+| `GET/POST /api/users` | Защищённый ADMIN-алиас; открытая регистрация закрыта |
 | `POST /api/auth/login`, `GET /api/me` | Получить JWT и сведения о текущем пользователе |
 | `GET /api/products` | Каталог изделий |
 | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}` | Создание и чтение заказов; клиенту доступны свои заказы |

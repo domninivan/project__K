@@ -60,11 +60,11 @@ class OrderDateAgreementPostgresTest {
 
     @BeforeEach void setup() throws Exception {
         jdbc = new JdbcTemplate(dataSource);
-        client = account(Role.CLIENT); other = account(Role.CLIENT); planner = account(Role.PLANNER);
+        client = account(Role.MANAGER); other = account(Role.MANAGER); planner = account(Role.PLANNER);
         int product = jdbc.queryForObject("SELECT min(id) FROM product", Integer.class);
         order = read(mvc.perform(post("/api/orders").header("Authorization", client.token())
                 .contentType("application/json").content(json.writeValueAsString(Map.of(
-                        "dueDate", "2099-01-10", "comment", "Date agreement test",
+                        "customer", Map.of("customerName","Test customer","phone","123"), "dueDate", "2099-01-10", "comment", "Date agreement test",
                         "items", List.of(Map.of("productId", product, "quantity", 20))))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.proposalStatus").value("NONE"))).get("id").asInt();
         plan = 2000000 + order;
@@ -103,9 +103,9 @@ class OrderDateAgreementPostgresTest {
     }
 
     @Test void noClientNoForecastAndUncertainCalculationBlockProposals() throws Exception {
-        jdbc.update("UPDATE production_order SET client_id=NULL WHERE id=?", order);
+        jdbc.update("UPDATE production_order SET manager_id=NULL WHERE id=?", order);
         propose(planner.token(), plan, "").andExpect(status().isConflict());
-        jdbc.update("UPDATE production_order SET client_id=?, planned_finish_at=NULL WHERE id=?", client.id(), order);
+        jdbc.update("UPDATE production_order SET manager_id=?, planned_finish_at=NULL WHERE id=?", client.id(), order);
         propose(planner.token(), plan, "").andExpect(status().isConflict());
         jdbc.update("UPDATE production_order SET calculation_state='UNKNOWN', go_plan_id=NULL, go_plan_status=NULL WHERE id=?", order);
         propose(planner.token(), plan, "").andExpect(status().isConflict());
@@ -128,7 +128,7 @@ class OrderDateAgreementPostgresTest {
 
     private boolean answer(CountDownLatch start, boolean accepted) throws Exception {
         start.await(10, TimeUnit.SECONDS);
-        var principal = new AppPrincipal(client.id(), "Client", "client", "unused", Role.CLIENT, true);
+        var principal = new AppPrincipal(client.id(), "Client", "client", "unused", Role.MANAGER, true);
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
         try { orders.respondToDate(order, new DateResponseRequest(plan, accepted, "Concurrent answer")); return true; }
         catch (ResponseStatusException conflict) { assertEquals(409, conflict.getStatusCode().value()); return false; }

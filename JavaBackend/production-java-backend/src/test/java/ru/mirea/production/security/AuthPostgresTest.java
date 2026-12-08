@@ -58,22 +58,23 @@ class AuthPostgresTest {
         String planner = "planner-" + suffix;
         register(planner, Role.PLANNER);
         String plannerToken = login(planner);
-        long firstClientId = register(first, Role.CLIENT);
-        register(second, Role.CLIENT);
+        long firstManagerId = register(first, Role.MANAGER);
+        register(second, Role.MANAGER);
         Integer product = jdbc.queryForObject("INSERT INTO product(title) VALUES (?) RETURNING id",
                 Integer.class, "Test " + suffix);
         String firstToken = login(first);
         String secondToken = login(second);
         mvc.perform(get("/api/me").header("Authorization", firstToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CLIENT"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("MANAGER"));
         var created = mvc.perform(post("/api/orders").header("Authorization", firstToken)
                         .contentType("application/json").content("{\"dueDate\":\"2099-01-01\",\"comment\":\"Test\","
-                                + "\"clientId\":999999,\"items\":[{\"productId\":" + product + ",\"quantity\":2}]}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.clientId").value(firstClientId))
-                .andExpect(jsonPath("$.clientName").value("Test Client")).andReturn();
+                                + "\"customer\":{\"customerName\":\"Test customer\",\"email\":\"test@example.org\"},\"managerId\":999999,\"items\":[{\"productId\":" + product + ",\"quantity\":2}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.managerId").value(firstManagerId))
+                .andExpect(jsonPath("$.managerName").value("Test Client"))
+                .andExpect(jsonPath("$.customer.customerName").value("Test customer")).andReturn();
         int order = json.readTree(created.getResponse().getContentAsString()).get("id").asInt();
-        assertEquals(firstClientId, jdbc.queryForObject(
-                "SELECT client_id FROM production_order WHERE id = ?", Long.class, order));
+        assertEquals(firstManagerId, jdbc.queryForObject(
+                "SELECT manager_id FROM production_order WHERE id = ?", Long.class, order));
         mvc.perform(get("/api/orders/" + order).header("Authorization", firstToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(order))
                 .andExpect(jsonPath("$.status").value("NEW"))
@@ -87,17 +88,17 @@ class AuthPostgresTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(order));
         mvc.perform(get("/api/orders/" + order)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/orders/" + order).header("Authorization", plannerToken)).andExpect(status().isOk());
-        jdbc.update("UPDATE app_user SET full_name=? WHERE id=?", "Updated client name", firstClientId);
+        jdbc.update("UPDATE app_user SET full_name=? WHERE id=?", "Updated client name", firstManagerId);
         mvc.perform(get("/api/orders/" + order).header("Authorization", plannerToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.clientId").value(firstClientId))
-                .andExpect(jsonPath("$.clientName").value("Updated client name"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.managerId").value(firstManagerId))
+                .andExpect(jsonPath("$.managerName").value("Updated client name"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
         mvc.perform(get("/api/orders").header("Authorization", plannerToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == " + order + ")].clientName")
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == " + order + ")].managerName")
                         .value(org.hamcrest.Matchers.contains("Updated client name")));
-        jdbc.update("UPDATE production_order SET client_id=NULL WHERE id=?", order);
+        jdbc.update("UPDATE production_order SET manager_id=NULL WHERE id=?", order);
         mvc.perform(get("/api/orders/" + order).header("Authorization", plannerToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.clientName").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.managerName").isEmpty());
         mvc.perform(get("/api/orders/" + order).header("Authorization", firstToken)).andExpect(status().isNotFound());
         mvc.perform(post("/api/orders").header("Authorization", plannerToken).contentType("application/json").content("{}"))
                 .andExpect(status().isForbidden());
@@ -106,44 +107,50 @@ class AuthPostgresTest {
     }
 
     @Test
-    void anonymousRegistrationAcceptsEveryRoleAndHashesPasswords() throws Exception {
-        var jdbc = new JdbcTemplate(dataSource);
-        String suffix = UUID.randomUUID().toString();
-        for (Role role : Role.values()) {
-            String username = role.name() + "-" + suffix;
-            String body = json.writeValueAsString(java.util.Map.of("fullName", "New User", "username", username,
-                    "password", "test-password", "role", role.name()));
-            mvc.perform(post("/api/users").contentType("application/json").content(body))
-                    .andExpect(status().isCreated()).andExpect(jsonPath("$.username").value(username))
-                    .andExpect(jsonPath("$.role").value(role.name())).andExpect(jsonPath("$.active").value(true))
-                    .andExpect(jsonPath("$.password").doesNotExist()).andExpect(jsonPath("$.passwordHash").doesNotExist());
-            String hash = jdbc.queryForObject("SELECT password_hash FROM app_user WHERE username = ?", String.class, username);
-            assertNotEquals("test-password", hash);
-            assertTrue(encoder.matches("test-password", hash));
-            String newToken = login(username);
-            mvc.perform(get("/api/me").header("Authorization", newToken))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.role").value(role.name()));
-            mvc.perform(post("/api/users").contentType("application/json").content(body))
-                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
-            if (role != Role.PLANNER) {
-                mvc.perform(post("/api/users").header("Authorization", newToken).contentType("application/json").content(body))
-                        .andExpect(status().isConflict());
+    void onlyAdminCanCreateEmployeesAndReadDirectory() throws Exception {
+        String admin=adminToken();
+        for(Role role:Role.values()) {
+            String username=role.name()+UUID.randomUUID();
+            String body=json.writeValueAsString(java.util.Map.of("fullName","Employee","username",username,"password","test-password","role",role.name()));
+            mvc.perform(post("/api/admin/users").contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+            mvc.perform(post("/api/admin/users").header("Authorization",admin).contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.role").value(role.name()))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+            assertTrue(encoder.matches("test-password",new JdbcTemplate(dataSource).queryForObject("SELECT password_hash FROM app_user WHERE username=?",String.class,username)));
+            String token=login(username);
+            if(role!=Role.ADMIN) {
+                mvc.perform(get("/api/admin/users").header("Authorization",token)).andExpect(status().isForbidden());
+                mvc.perform(post("/api/users").header("Authorization",token).contentType("application/json").content(body)).andExpect(status().isForbidden());
+                mvc.perform(post("/api/admin/users").header("Authorization",token).contentType("application/json").content(body)).andExpect(status().isForbidden());
             }
+            mvc.perform(post("/api/admin/users").header("Authorization",admin).contentType("application/json").content(body)).andExpect(status().isConflict());
         }
-        mvc.perform(post("/api/users").contentType("application/json").content("{}"))
-                .andExpect(status().isBadRequest());
-        for (String body : new String[]{"{}",
-                "{\"fullName\":\"User\",\"username\":\"x\",\"password\":\"test-password\",\"role\":\"ADMIN\"}",
-                "{\"fullName\":\"User\",\"username\":\"x\",\"password\":\"short\",\"role\":\"CLIENT\"}",
-                json.writeValueAsString(java.util.Map.of("fullName", "User", "username", "x",
-                        "password", "я".repeat(40), "role", "CLIENT"))}) {
-            mvc.perform(post("/api/users").contentType("application/json").content(body))
-                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        mvc.perform(get("/api/admin/users").header("Authorization",admin)).andExpect(status().isOk()).andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+        mvc.perform(get("/api/orders").header("Authorization",admin)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/users").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/users").header("Authorization",admin).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void customerIsRequiredAndValidated() throws Exception {
+        String u="validation-"+UUID.randomUUID(); register(u,Role.MANAGER);String token=login(u);
+        int product=new JdbcTemplate(dataSource).queryForObject("SELECT min(id) FROM product",Integer.class);
+        for(Object customer:java.util.List.of(java.util.Map.of(),java.util.Map.of("customerName","Factory"),java.util.Map.of("customerName","Factory","email","bad-address"))) {
+            String body=json.writeValueAsString(java.util.Map.of("dueDate","2099-01-01","items",java.util.List.of(java.util.Map.of("productId",product,"quantity",1)),"customer",customer));
+            mvc.perform(post("/api/orders").header("Authorization",token).contentType("application/json").content(body)).andExpect(status().isBadRequest());
         }
+        mvc.perform(post("/api/orders").header("Authorization",token).contentType("application/json").content("{\"dueDate\":\"2099-01-01\",\"items\":[{\"productId\":"+product+",\"quantity\":1}]}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    private String adminToken() throws Exception {
+        String username="admin-"+UUID.randomUUID();
+        new JdbcTemplate(dataSource).update("INSERT INTO app_user(full_name,username,password_hash,role) VALUES ('Test Admin',?,?,'ADMIN')",username,encoder.encode("test-password"));
+        return login(username);
     }
 
     private long register(String username, Role role) throws Exception {
-        var result = mvc.perform(post("/api/users")
+        var result = mvc.perform(post("/api/admin/users").header("Authorization",adminToken())
                         .contentType("application/json").content(json.writeValueAsString(java.util.Map.of(
                                 "fullName", "Test Client", "username", username,
                                 "password", "test-password", "role", role.name()))))

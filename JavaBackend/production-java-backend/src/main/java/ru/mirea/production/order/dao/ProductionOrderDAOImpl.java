@@ -14,19 +14,19 @@ public class ProductionOrderDAOImpl implements ProductionOrderDAO{
     private SessionFactory sessionFactory;
 
     @Override
-    public List<ProductionOrder> getOrdersByClientId(Long clientId) {
+    public List<ProductionOrder> getOrdersByManagerId(Long managerId) {
         return sessionFactory.getCurrentSession().createQuery(
                 "select distinct po from ProductionOrder po inner join fetch po.items i "
-                        + "inner join fetch i.product where po.clientId = :clientId", ProductionOrder.class)
-                .setParameter("clientId", clientId).getResultList();
+                        + "inner join fetch i.product where po.managerId = :managerId", ProductionOrder.class)
+                .setParameter("managerId", managerId).getResultList();
     }
 
     @Override
-    public ProductionOrder getOrderByIdAndClientId(int id, Long clientId) {
+    public ProductionOrder getOrderByIdAndManagerId(int id, Long managerId) {
         return sessionFactory.getCurrentSession().createQuery(
                 "select distinct po from ProductionOrder po inner join fetch po.items i "
-                        + "inner join fetch i.product where po.id = :id and po.clientId = :clientId",
-                ProductionOrder.class).setParameter("id", id).setParameter("clientId", clientId).uniqueResult();
+                        + "inner join fetch i.product where po.id = :id and po.managerId = :managerId",
+                ProductionOrder.class).setParameter("id", id).setParameter("managerId", managerId).uniqueResult();
     }
 
     @Override

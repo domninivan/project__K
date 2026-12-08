@@ -42,6 +42,7 @@ class SecurityXmlTest {
         placeholders.setEnvironment(context.getEnvironment());
         context.addBeanFactoryPostProcessor(placeholders);
         new XmlBeanDefinitionReader(context).loadBeanDefinitions("classpath:security-context.xml");
+        context.removeBeanDefinition("adminBootstrap");
         context.removeBeanDefinition("accountDetailsService");
         accounts = new Accounts();
         context.getBeanFactory().registerSingleton("accountDetailsService", accounts);
@@ -64,7 +65,7 @@ class SecurityXmlTest {
         var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.getResponse().getContentAsString());
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + json.get("accessToken").asText()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.role").value("CLIENT"))
+                .andExpect(jsonPath("$.role").value("MANAGER"))
                 .andExpect(jsonPath("$.password").doesNotExist()).andExpect(jsonPath("$.passwordHash").doesNotExist());
     }
 
@@ -136,7 +137,7 @@ class SecurityXmlTest {
 
     static class Accounts extends AccountDetailsService {
         boolean active = true;
-        Role role = Role.CLIENT;
+        Role role = Role.MANAGER;
         final String hash = new BCryptPasswordEncoder().encode("test-password");
         Accounts() { super(new DriverManagerDataSource()); }
         @Override public AppPrincipal loadUserByUsername(String name) {

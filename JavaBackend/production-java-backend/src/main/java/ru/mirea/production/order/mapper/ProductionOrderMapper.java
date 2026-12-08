@@ -20,7 +20,7 @@ public interface ProductionOrderMapper {
     ProductionOrderResponseDTO toResponse(ProductionOrder order);
 
     default boolean canCalculate(ProductionOrder order) {
-        var role = CurrentActor.require(Role.CLIENT, Role.PLANNER).getRole();
+        var role = CurrentActor.require(Role.MANAGER, Role.PLANNER).getRole();
         return role == Role.PLANNER && order.getCalculationState() == CalculationState.NOT_CALCULATED
                 && order.getCancellationState() == CancellationState.NONE
                 && (order.getStatus() == StatusEnum.NEW || order.getStatus() == StatusEnum.READY_FOR_PLANNING);
