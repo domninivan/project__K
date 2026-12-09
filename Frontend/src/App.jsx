@@ -9,12 +9,17 @@ import {
   useNavigate,
 } from "react-router-dom";
 import ProductsPage from "./pages/ProductsPage";
+import ProductDetailsPage from "./pages/ProductDetailsPage";
 import CreateOrderPage from "./pages/CreateOrderPage";
 import OrdersPage from "./pages/OrdersPage";
 import OrderDetailsPage from "./pages/OrderDetailsPage";
 import PlannerOrderPage from "./pages/PlannerOrderPage";
 import PlannerOrdersPage from "./pages/PlannerOrdersPage";
 import LoginPage from "./pages/LoginPage";
+import AdminProductsPage from "./pages/AdminProductsPage";
+import AdminProductEditPage from "./pages/AdminProductEditPage";
+import AdminProductRoutePage from "./pages/AdminProductRoutePage";
+import AdminEmployeesPage from "./pages/AdminEmployeesPage";
 import SectionPlaceholder from "./pages/SectionPlaceholder";
 import "./App.css";
 import { OrdersProvider } from "./context/OrdersContext";
@@ -260,7 +265,7 @@ function App() {
               <Route path="/products" element={<RequireRole roles={["manager"]}><ProductsPage /></RequireRole>} />
               <Route
                 path="/products/:productId"
-                element={<RequireRole roles={["manager"]}><SectionPlaceholder title="Карточка изделия" description="Карточка будет подключена на следующем этапе." /></RequireRole>}
+                element={<RequireRole roles={["manager"]}><ProductDetailsPage /></RequireRole>}
               />
               <Route
                 path="/notifications"
@@ -276,19 +281,19 @@ function App() {
 
               <Route
                 path="/admin/products"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Изделия" description="Административный каталог подключается на следующем этапе." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminProductsPage /></RequireRole>}
               />
               <Route
                 path="/admin/products/new"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Новое изделие" description="Форма создания изделия подключается на следующем этапе." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminProductEditPage /></RequireRole>}
               />
               <Route
                 path="/admin/products/:productId"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Редактирование изделия" description="Форма редактирования подключается на следующем этапе." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminProductEditPage /></RequireRole>}
               />
               <Route
                 path="/admin/products/:productId/route"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Маршрут изделия" description="Редактор нормативов подключается на следующем этапе." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminProductRoutePage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers"
@@ -308,7 +313,7 @@ function App() {
               />
               <Route
                 path="/admin/employees"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Сотрудники" description="Управление сотрудниками подключается на следующем этапе." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminEmployeesPage /></RequireRole>}
               />
             </Routes>
           </main>

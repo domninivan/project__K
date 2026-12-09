@@ -106,6 +106,8 @@ function OrdersPage() {
             <thead>
               <tr>
                 <th>Номер</th>
+                <th>Менеджер</th>
+                <th>Заказчик</th>
                 <th>Состав заказа</th>
                 <th>Желаемая дата</th>
                 <th>Согласованная дата</th>
@@ -118,6 +120,15 @@ function OrdersPage() {
               {orders.map((order) => (
                 <tr key={order.id}>
                   <td>{order.id}</td>
+                  <td>{order.managerName || "Не указан"}</td>
+                  <td>
+                    <div>{order.customer?.customerName || "Не указан"}</div>
+                    {order.customer?.contactPerson && (
+                      <div className="muted-text">
+                        {order.customer.contactPerson}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     {order.items.map((item) => (
                       <div key={item.id}>

@@ -1,30 +1,48 @@
-import { useEffect, useState } from "react";
-import { products as mockProducts } from "../mocks/mockData";
-import { isApi } from "../config/dataMode";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getProducts } from "../api/productsApi";
+import { toProductSummary } from "../utils/productData";
+import ProductCatalog from "./_stubs/ProductCatalog";
 
 function ProductsPage() {
-  const [products, setProducts] = useState(isApi ? [] : mockProducts);
-  const [loading, setLoading] = useState(isApi);
+  const navigate = useNavigate();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
+  const requestSeq = useRef(0);
 
   async function loadProducts() {
+    const request = ++requestSeq.current;
     setLoading(true);
     setError(null);
     try {
-      setProducts(await getProducts());
-    } catch (err) {
-      setError(err.message);
+      const data = await getProducts();
+      if (request !== requestSeq.current) return;
+      setProducts(
+        (Array.isArray(data) ? data : [])
+          .map(toProductSummary)
+          .filter(Boolean)
+      );
+    } catch (failure) {
+      if (request !== requestSeq.current) return;
+      setError(`Не удалось загрузить каталог: ${failure.message}`);
     } finally {
-      setLoading(false);
+      if (request === requestSeq.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (isApi) {
-      loadProducts();
-    }
+    loadProducts();
   }, []);
+
+  function openProduct(productId) {
+    navigate(`/products/${productId}`);
+  }
+
+  function addProduct(productId) {
+    navigate("/orders/new", { state: { productId } });
+  }
 
   return (
     <div>
@@ -35,43 +53,16 @@ function ProductsPage() {
         </div>
       </div>
 
-      {isApi && loading && <p>Загрузка каталога…</p>}
-
-      {isApi && error && !loading && (
-        <div role="alert">
-          <p className="error">Не удалось загрузить каталог: {error}</p>
-          <button type="button" className="outline-btn" onClick={loadProducts}>
-            Повторить
-          </button>
-        </div>
-      )}
-
-      {!loading && !error && products.length === 0 && (
-        <p className="empty-state">Каталог пуст.</p>
-      )}
-
-      {!loading && !error && products.length > 0 && (
-        <div className="card table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Наименование</th>
-                <th>Описание</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((product) => (
-                <tr key={product.id}>
-                  <td>{product.id}</td>
-                  <td>{product.title}</td>
-                  <td>{product.description || "Описание не указано"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ProductCatalog
+        products={products}
+        loading={loading}
+        error={error}
+        onRetry={loadProducts}
+        onOpenProduct={openProduct}
+        onAddProduct={addProduct}
+        search={search}
+        onSearchChange={setSearch}
+      />
     </div>
   );
 }
