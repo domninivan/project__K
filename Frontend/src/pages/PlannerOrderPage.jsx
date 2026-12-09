@@ -235,7 +235,12 @@ function ApiPlannerOrderPage({ orderId }) {
           </button>
 
           <section className="card order-details">
-            <p>Клиент: {order.clientName || (order.clientId == null ? "Клиент не назначен" : "Имя клиента недоступно")}</p>
+            <h3>Заказчик</h3>
+            <p>Организация: {order.customer?.customerName || "Не указан"}</p>
+            <p>Контактное лицо: {order.customer?.contactPerson || "Не указано"}</p>
+            <p>Телефон: {order.customer?.phone || "Не указан"}</p>
+            <p>Email: {order.customer?.email || "Не указан"}</p>
+            <p>Менеджер: {order.managerName || "Не указан"}</p>
             <p>Статус: {getOrderStatus(order)}</p>
             <p>Желаемая дата: {formatDueDate(order.dueDate)}</p>
             <p>Согласованная дата: {formatAgreedDate(order.agreedDate)}</p>

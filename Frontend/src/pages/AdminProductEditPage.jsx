@@ -9,6 +9,7 @@ import {
   toProductForm,
 } from "../utils/productData";
 import ProductEditor from "./_stubs/ProductEditor";
+import ConfirmActionDialog from "./_stubs/ConfirmActionDialog";
 
 export default function AdminProductEditPage() {
   const { productId } = useParams();
@@ -26,6 +27,7 @@ export default function AdminProductEditPage() {
   const [submitError, setSubmitError] = useState(null);
   const [success, setSuccess] = useState(null);
   const requestSeq = useRef(0);
+  const [confirmReload, setConfirmReload] = useState(false);
 
   async function loadProduct() {
     if (isNew) {
@@ -61,7 +63,32 @@ export default function AdminProductEditPage() {
     }
   }
 
+  async function reloadConfirmed() {
+    if (busy) return;
+    setConfirmReload(false);
+    const request = ++requestSeq.current;
+    setBusy(true);
+    try {
+      const detail = toProductDetail(await getProduct(productId));
+      if (request !== requestSeq.current) return;
+      if (!detail) throw new Error("Сервер вернул пустую карточку изделия.");
+      setProduct(detail);
+      setForm(toProductForm(detail));
+      setFieldErrors({});
+      setSubmitError(null);
+      setSuccess("Загружена актуальная версия. Проверьте данные перед сохранением.");
+    } catch (failure) {
+      if (request === requestSeq.current) {
+        setSubmitError(`Не удалось обновить данные: ${failure.message}. Введённые данные сохранены.`);
+      }
+    } finally {
+      if (request === requestSeq.current) setBusy(false);
+    }
+  }
+
   useEffect(() => {
+    setConfirmReload(false);
+    setBusy(false);
     setFieldErrors({});
     setSubmitError(null);
     setSuccess(null);
@@ -125,6 +152,14 @@ export default function AdminProductEditPage() {
 
   return (
     <div className="order-page">
+      <ConfirmActionDialog
+        open={confirmReload}
+        title="Загрузить актуальные данные?"
+        description="Несохранённые изменения формы будут заменены данными с сервера. При ошибке загрузки введённые данные останутся в форме."
+        busy={busy}
+        onConfirm={reloadConfirmed}
+        onCancel={() => setConfirmReload(false)}
+      />
       <Link to="/admin/products" className="back-link">
         ← К изделиям
       </Link>
@@ -140,12 +175,18 @@ export default function AdminProductEditPage() {
           )}
         </div>
         {product && (
-          <Link
-            to={`/admin/products/${product.id}/route`}
-            className="button-link outline-btn"
-          >
-            Маршрут изделия
-          </Link>
+          <div className="inline-actions">
+            <button type="button" className="outline-btn" disabled={busy || loading}
+              onClick={() => setConfirmReload(true)}>
+              Обновить данные
+            </button>
+            <Link
+              to={`/admin/products/${product.id}/route`}
+              className="button-link outline-btn"
+            >
+              Маршрут изделия
+            </Link>
+          </div>
         )}
       </div>
 
@@ -184,6 +225,7 @@ export default function AdminProductEditPage() {
             </p>
           )}
           <ProductEditor
+            key={`${productId ?? "new"}-${product?.version ?? 0}`}
             value={form}
             fieldErrors={fieldErrors}
             busy={busy}

@@ -78,13 +78,14 @@ export default function PlannerOrdersPage() {
       ) : !loading && !error ? (
         <div className="card table-wrap">
           <table>
-            <thead><tr><th>Номер</th><th>Клиент</th><th>Состав</th><th>Согласованный срок</th>
+            <thead><tr><th>Номер</th><th>Заказчик</th><th>Менеджер</th><th>Состав</th><th>Согласованный срок</th>
               <th>Состояние</th><th>Действия</th></tr></thead>
             <tbody>
               {filteredOrders.map((order) => (
                 <tr key={order.id}>
                   <td>{order.id}</td>
-                  <td>{order.clientName || (isApi && order.clientId != null ? "Имя клиента недоступно" : "Клиент не назначен")}</td>
+                  <td>{order.customer?.customerName || "Не указан"}</td>
+                  <td>{order.managerName || "Не указан"}</td>
                   <td>{order.items.map((item) => <div key={item.id}>{item.productTitle} — {item.quantity} шт.</div>)}</td>
                   <td>{formatAgreedDate(order.agreedDate)}</td>
                   <td>{getOrderStatus(order)}</td>
