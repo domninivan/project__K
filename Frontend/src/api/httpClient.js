@@ -2,7 +2,7 @@
 //
 // Выполняет fetch по относительному адресу и приводит результат к единому
 // формату: разобранные данные (или null) при успехе, либо ошибка с полями
-// message и status.
+// message, status, code, fieldErrors и details.
 //
 // Клиент не показывает alert и не выполняет переходы между страницами.
 // Повторные POST-запросы не выполняются.
@@ -50,6 +50,9 @@ function hasContentType(headers) {
 async function buildHttpError(response) {
   // Общее сообщение, если тело не является JSON или не содержит message.
   let message = `Не удалось выполнить запрос. Код ответа: ${response.status}.`;
+  let code = null;
+  let fieldErrors = null;
+  let details = null;
 
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
@@ -58,6 +61,15 @@ async function buildHttpError(response) {
       if (data && typeof data.message === "string" && data.message.trim() !== "") {
         message = data.message;
       }
+      if (data && typeof data.code === "string" && data.code.trim() !== "") {
+        code = data.code;
+      }
+      if (data && data.fieldErrors && typeof data.fieldErrors === "object") {
+        fieldErrors = data.fieldErrors;
+      }
+      if (data && data.details !== undefined) {
+        details = data.details;
+      }
     } catch {
       // Оставляем общее сообщение.
     }
@@ -65,6 +77,9 @@ async function buildHttpError(response) {
 
   const error = new Error(message);
   error.status = response.status;
+  error.code = code;
+  error.fieldErrors = fieldErrors;
+  error.details = details;
   return error;
 }
 
@@ -92,6 +107,9 @@ export async function requestJson(path, options = {}) {
   } catch {
     const error = new Error(CONNECTION_ERROR_MESSAGE);
     error.status = null;
+    error.code = "NETWORK_ERROR";
+    error.fieldErrors = null;
+    error.details = null;
     throw error;
   }
 
