@@ -5,4 +5,7 @@ import java.util.List;
 
 public interface ProductOperationDAO {
     List<ProductOperation> getProductOperationByProductId(int productId);
+    void deferSequenceConstraint();
+    void save(ProductOperation operation);
+    void delete(ProductOperation operation);
 }
