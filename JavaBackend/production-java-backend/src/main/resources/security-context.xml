@@ -9,6 +9,15 @@
     <beans:bean id="accountDetailsService" class="ru.mirea.production.security.AccountDetailsService">
         <beans:constructor-arg ref="dataSource"/>
     </beans:bean>
+    <beans:bean id="adminBootstrap" class="ru.mirea.production.user.service.AdminBootstrap"
+                depends-on="javaFlyway" init-method="initialize">
+        <beans:constructor-arg ref="dataSource"/>
+        <beans:constructor-arg ref="passwordEncoder"/>
+        <beans:constructor-arg value="${JAVA_ADMIN_BOOTSTRAP_ENABLED:false}"/>
+        <beans:constructor-arg value="${JAVA_ADMIN_USERNAME:}"/>
+        <beans:constructor-arg value="${JAVA_ADMIN_PASSWORD:}"/>
+        <beans:constructor-arg value="${JAVA_ADMIN_FULL_NAME:Администратор}"/>
+    </beans:bean>
     <authentication-manager alias="authenticationManager">
         <authentication-provider user-service-ref="accountDetailsService">
             <password-encoder ref="passwordEncoder"/>
@@ -55,12 +64,13 @@
     <http create-session="stateless" request-matcher="ant" use-expressions="true" entry-point-ref="securityErrors">
         <intercept-url pattern="/api/auth/login" method="POST" access="permitAll"/>
         <intercept-url pattern="/api/me" method="GET" access="isAuthenticated()"/>
-        <intercept-url pattern="/api/users" method="POST" access="permitAll"/>
-        <intercept-url pattern="/api/products/**" method="GET" access="hasAnyRole('CLIENT','PLANNER','SHOP_MANAGER','WORKER')"/>
-        <intercept-url pattern="/api/orders" method="POST" access="hasRole('CLIENT')"/>
-        <intercept-url pattern="/api/orders/*/date-response" method="POST" access="hasRole('CLIENT')"/>
-        <intercept-url pattern="/api/orders/**" method="GET" access="hasAnyRole('CLIENT','PLANNER')"/>
-        <intercept-url pattern="/api/orders/*" method="DELETE" access="hasRole('CLIENT')"/>
+        <intercept-url pattern="/api/admin/**" access="hasRole('ADMIN')"/>
+        <intercept-url pattern="/api/users" access="hasRole('ADMIN')"/>
+        <intercept-url pattern="/api/products/**" method="GET" access="hasAnyRole('MANAGER','ADMIN','PLANNER','SHOP_MANAGER','WORKER')"/>
+        <intercept-url pattern="/api/orders" method="POST" access="hasRole('MANAGER')"/>
+        <intercept-url pattern="/api/orders/*/date-response" method="POST" access="hasRole('MANAGER')"/>
+        <intercept-url pattern="/api/orders/**" method="GET" access="hasAnyRole('MANAGER','PLANNER')"/>
+        <intercept-url pattern="/api/orders/*" method="DELETE" access="hasRole('MANAGER')"/>
         <intercept-url pattern="/api/planner/**" access="hasRole('PLANNER')"/>
         <intercept-url pattern="/error" access="permitAll"/>
         <intercept-url pattern="/**" access="denyAll"/>

@@ -13,6 +13,11 @@ public class AppUserDAOImpl implements AppUserDAO {
     public AppUserDAOImpl(SessionFactory sessionFactory) { this.sessionFactory = sessionFactory; }
 
     @Override
+    public java.util.List<AppUser> findAll() {
+        return sessionFactory.getCurrentSession().createQuery("from AppUser order by id", AppUser.class).getResultList();
+    }
+
+    @Override
     public AppUser save(AppUser user) {
         var session = sessionFactory.getCurrentSession();
         try {

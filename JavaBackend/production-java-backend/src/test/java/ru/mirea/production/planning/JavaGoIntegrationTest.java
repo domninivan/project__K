@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "JAVA_GO_TEST_URL", matches = ".+")
 class JavaGoIntegrationTest {
+    @Autowired javax.sql.DataSource dataSource;
+    @Autowired ru.mirea.production.security.TokenService tokens;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
@@ -34,7 +36,7 @@ class JavaGoIntegrationTest {
 
     @Test void allExistingPlanningMethodsCommunicateWithRealGo() throws Exception {
         String planner = user("PLANNER");
-        String client = user("CLIENT");
+        String client = user("MANAGER");
         var centers = read(mvc.perform(get("/api/planner/work-centers").header("Authorization", planner))
                 .andExpect(status().isOk()));
         assertFalse(centers.isEmpty());
@@ -67,7 +69,7 @@ class JavaGoIntegrationTest {
                 .andExpect(status().isConflict());
         mvc.perform(get("/api/orders/" + order).header("Authorization", client))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(planId));
-        mvc.perform(get("/api/orders/" + order).header("Authorization", user("CLIENT")))
+        mvc.perform(get("/api/orders/" + order).header("Authorization", user("MANAGER")))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/orders/" + order))
                 .andExpect(status().isUnauthorized());
@@ -174,9 +176,14 @@ class JavaGoIntegrationTest {
                 .andExpect(status().isOk())).get("accessToken").asText();
     }
 
+    private String adminToken() {
+        String username="admin-"+UUID.randomUUID();
+        long id=new org.springframework.jdbc.core.JdbcTemplate(dataSource).queryForObject("INSERT INTO app_user(full_name,username,password_hash,role) VALUES ('Admin',?,'test-only','ADMIN') RETURNING id",Long.class,username);
+        return "Bearer "+tokens.issue(new ru.mirea.production.security.AppPrincipal(id,"Admin",username,"unused",ru.mirea.production.user.entity.Role.ADMIN,true)).accessToken();
+    }
     private String user(String role) throws Exception {
         String username = role + "-" + UUID.randomUUID();
-        mvc.perform(post("/api/users").contentType("application/json").content(json.writeValueAsString(Map.of(
+        mvc.perform(post("/api/admin/users").header("Authorization", adminToken()).contentType("application/json").content(json.writeValueAsString(Map.of(
                 "fullName", "Integration User", "username", username, "password", "test-password", "role", role))))
                 .andExpect(status().isCreated());
         return "Bearer " + read(mvc.perform(post("/api/auth/login").contentType("application/json")
@@ -185,7 +192,7 @@ class JavaGoIntegrationTest {
     }
     private int order(String token, int product, LocalDate due) throws Exception {
         return read(mvc.perform(post("/api/orders").header("Authorization", token).contentType("application/json")
-                .content(json.writeValueAsString(Map.of("dueDate", due.toString(), "comment", "Go integration",
+                .content(json.writeValueAsString(Map.of("customer", Map.of("customerName","Test customer","phone","123"), "dueDate", due.toString(), "comment", "Go integration",
                         "items", List.of(Map.of("productId", product, "quantity", 1))))))
                 .andExpect(status().isOk())).get("id").asInt();
     }

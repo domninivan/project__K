@@ -1,7 +1,8 @@
 package ru.mirea.production.user.entity;
 
 public enum Role {
-    CLIENT,
+    MANAGER,
+    ADMIN,
     PLANNER,
     SHOP_MANAGER,
     WORKER,

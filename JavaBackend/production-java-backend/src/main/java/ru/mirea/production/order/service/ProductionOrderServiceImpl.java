@@ -40,9 +40,9 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
     @Override
     @Transactional
     public ProductionOrder respondToDate(int id, DateResponseRequest request) {
-        var actor = CurrentActor.require(Role.CLIENT);
+        var actor = CurrentActor.require(Role.MANAGER);
         var order = orderRoutes.lockOrderWithProducts(id);
-        if (order == null || !Objects.equals(order.getClientId(), actor.getId())) {
+        if (order == null || !Objects.equals(order.getManagerId(), actor.getId())) {
             throw new OrderNotFoundException("Заказ не найден");
         }
         if (order.getCancellationState() != CancellationState.NONE || order.getStatus() == StatusEnum.CANCELLED) {
@@ -72,11 +72,12 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
     @Override
     @Transactional
     public ProductionOrder createOrder(ProductionOrderRequestDTO orderDTO){
-        var actor = CurrentActor.require(Role.CLIENT);
+        var actor = CurrentActor.require(Role.MANAGER);
         ProductionOrder order =
                 new ProductionOrder(orderDTO.dueDate(), orderDTO.comment());
-        order.setClientId(actor.getId());
-        order.setClientName(actor.getFullName());
+        order.setManagerId(actor.getId());
+        order.setCustomer(orderDTO.customer());
+        order.setManagerName(actor.getFullName());
 
         Map<Integer, Integer> productQuantities = new LinkedHashMap<>();
         for(var item: orderDTO.items()){
@@ -94,10 +95,10 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
     @Override
     @Transactional(readOnly = true)
     public ProductionOrder getOrderById(int id) {
-        var actor = CurrentActor.require(Role.CLIENT, Role.PLANNER);
+        var actor = CurrentActor.require(Role.MANAGER, Role.PLANNER);
         ProductionOrder productionOrder = actor.getRole() == Role.PLANNER
                 ? productionOrderDAO.getOrderById(id)
-                : productionOrderDAO.getOrderByIdAndClientId(id, actor.getId());
+                : productionOrderDAO.getOrderByIdAndManagerId(id, actor.getId());
         if (productionOrder == null) {
             throw new OrderNotFoundException(
                     "Заказ с ID = " + id + " не найден"
@@ -109,17 +110,17 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
     @Override
     @Transactional(readOnly = true)
     public List<ProductionOrder> getAllOrders() {
-        var actor = CurrentActor.require(Role.CLIENT, Role.PLANNER);
+        var actor = CurrentActor.require(Role.MANAGER, Role.PLANNER);
         return actor.getRole() == Role.PLANNER ? productionOrderDAO.getAllOrders()
-                : productionOrderDAO.getOrdersByClientId(actor.getId());
+                : productionOrderDAO.getOrdersByManagerId(actor.getId());
     }
 
     @Override
     @Transactional
     public ProductionOrder prepareCancellation(int id) {
-        var actor = CurrentActor.require(Role.CLIENT, Role.PLANNER);
+        var actor = CurrentActor.require(Role.MANAGER, Role.PLANNER);
         ProductionOrder productionOrder = orderRoutes.lockOrderWithProducts(id);
-        if (productionOrder == null || (actor.getRole() == Role.CLIENT && !Objects.equals(productionOrder.getClientId(), actor.getId()))) {
+        if (productionOrder == null || (actor.getRole() == Role.MANAGER && !Objects.equals(productionOrder.getManagerId(), actor.getId()))) {
             throw new OrderNotFoundException("Заказ не найден");
         }
 
@@ -127,7 +128,7 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
             return productionOrder;
         }
 
-        if (actor.getRole() == Role.CLIENT
+        if (actor.getRole() == Role.MANAGER
                 && (productionOrder.getProposalStatus() == DateProposalStatus.ACCEPTED
                     || productionOrder.getAgreedDate() != null
                     || productionOrder.getStatus() == StatusEnum.PLANNED

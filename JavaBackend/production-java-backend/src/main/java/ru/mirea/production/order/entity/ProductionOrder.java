@@ -24,18 +24,36 @@ public class ProductionOrder {
     private Integer id;
 
     // Nullable only for legacy orders awaiting explicit owner assignment.
-    @Column(name = "client_id")
-    private Long clientId;
+    @Column(name = "manager_id")
+    private Long managerId;
 
     // Read from the owner in the same SQL query; never stored as a copy in the order.
-    @org.hibernate.annotations.Formula("(select client.full_name from app_user client where client.id = client_id)")
-    private String clientName;
+    @org.hibernate.annotations.Formula("(select manager.full_name from app_user manager where manager.id = manager_id)")
+    private String managerName;
 
-    public String getClientName() { return clientName; }
-    public void setClientName(String clientName) { this.clientName = clientName; }
+    public String getManagerName() { return managerName; }
+    public void setManagerName(String managerName) { this.managerName = managerName; }
 
-    public Long getClientId() { return clientId; }
-    public void setClientId(Long clientId) { this.clientId = clientId; }
+    public Long getManagerId() { return managerId; }
+    public void setManagerId(Long managerId) { this.managerId = managerId; }
+
+    @Column(name="customer_name", length=200)
+    private String customerName;
+    @Column(name="contact_person", length=200)
+    private String contactPerson;
+    @Column(name="customer_phone", length=50)
+    private String customerPhone;
+    @Column(name="customer_email", length=254)
+    private String customerEmail;
+
+    public ru.mirea.production.order.dto.CustomerDTO getCustomer() {
+        return customerName == null ? null : new ru.mirea.production.order.dto.CustomerDTO(
+                customerName, contactPerson, customerPhone, customerEmail);
+    }
+    public void setCustomer(ru.mirea.production.order.dto.CustomerDTO value) {
+        customerName=value.customerName(); contactPerson=value.contactPerson();
+        customerPhone=value.phone(); customerEmail=value.email();
+    }
 
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;

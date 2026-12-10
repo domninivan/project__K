@@ -120,9 +120,9 @@ class MigrationTest {
                     assertTrue(encoder.matches("DemoPlanner123!", result.getString(2))); assertEquals("PLANNER", result.getString(3));
                     assertFalse(result.next());
                 }
-                for (Role role : Role.values()) {
+                for (String role : java.util.List.of("CLIENT","PLANNER","SHOP_MANAGER","WORKER","REPORTING")) {
                     statement.executeUpdate("INSERT INTO app_user(full_name, username, password_hash, role) "
-                            + "VALUES ('Test', '" + role.name() + "', 'test-only-placeholder', '" + role.name() + "')");
+                            + "VALUES ('Test', '" + role + "', 'test-only-placeholder', '" + role + "')");
                 }
                 try (var result = statement.executeQuery("SELECT count(*) FROM app_user WHERE active")) {
                     assertTrue(result.next());
@@ -165,7 +165,7 @@ class MigrationTest {
 
     private Flyway flyway(String schema, boolean baseline) {
         return Flyway.configure().dataSource(url(), user(), password())
-                .schemas(schema).defaultSchema(schema).locations("classpath:db/migration")
+                .schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("11")
                 .baselineVersion("1").baselineOnMigrate(baseline).cleanDisabled(true).load();
     }
 
@@ -199,6 +199,35 @@ class MigrationTest {
                     assertEquals(4, result.getInt(1));
                 }
             }
+        });
+    }
+
+    @Test
+    void v12PreservesPasswordsOwnershipAndPlansAndRenamesRole() throws Exception {
+        inSchema((connection,schema)-> {
+            flyway(schema,false).migrate();
+            String accountsBefore;
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(u)-'role' ORDER BY id)::text FROM app_user u")) { r.next();accountsBefore=r.getString(1); }
+            String before;
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'client_id' ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
+            String owners;
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_array(id,client_id) ORDER BY id)::text FROM production_order")) { r.next();owners=r.getString(1); }
+            var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+            assertEquals(1,f.migrate().migrationsExecuted);assertEquals(0,f.migrate().migrationsExecuted);
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'manager_id'-'customer_name'-'contact_person'-'customer_phone'-'customer_email' ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_array(id,manager_id) ORDER BY id)::text FROM production_order")) { r.next();assertEquals(owners,r.getString(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM app_user WHERE role='CLIENT'")) { r.next();assertEquals(0,r.getInt(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(u)-'role' ORDER BY id)::text FROM app_user u")) { r.next();assertEquals(accountsBefore,r.getString(1)); }
+            var ds=new org.springframework.jdbc.datasource.DriverManagerDataSource(url()+(url().contains("?")?"&":"?")+"currentSchema="+schema,user(),password());
+            var encoder=new BCryptPasswordEncoder();
+            new ru.mirea.production.user.service.AdminBootstrap(ds,encoder,false,"","","").initialize();
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM app_user WHERE role='ADMIN'")) { r.next();assertEquals(0,r.getInt(1)); }
+            assertThrows(IllegalStateException.class, () -> new ru.mirea.production.user.service.AdminBootstrap(ds,encoder,true,"demo_client","test-password","Admin").initialize());
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT role FROM app_user WHERE username='demo_client'")) { r.next();assertEquals("MANAGER",r.getString(1)); }
+            new ru.mirea.production.user.service.AdminBootstrap(ds,encoder,true,"firstadmin","test-password","Administrator").initialize();
+            // Repeated bootstrap must not reset the password or create another admin.
+            new ru.mirea.production.user.service.AdminBootstrap(ds,encoder,true,"secondadmin","different-password","Other").initialize();
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT username,password_hash FROM app_user WHERE role='ADMIN'")) { assertTrue(r.next());assertEquals("firstadmin",r.getString(1));assertTrue(encoder.matches("test-password",r.getString(2)));assertFalse(r.next()); }
         });
     }
 

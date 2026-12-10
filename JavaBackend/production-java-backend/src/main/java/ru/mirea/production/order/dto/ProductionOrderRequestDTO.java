@@ -17,6 +17,8 @@ public record ProductionOrderRequestDTO(
         @NotNull
         @NotEmpty
         @Valid
-        List<ProductionOrderItemRequestDTO> items
+        List<ProductionOrderItemRequestDTO> items,
+
+        @NotNull @Valid CustomerDTO customer
 
 ) {}
