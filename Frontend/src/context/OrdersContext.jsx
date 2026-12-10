@@ -12,7 +12,9 @@ export function OrdersProvider({ children }) {
   const { status, user } = useAuth();
 
   const [orders, setOrders] = useState(() => (isApi ? [] : initialOrders).map((order) => ({
-    ...order, items: order.items.map((item) => ({ ...item })),
+    ...order,
+    customer: order.customer ? { ...order.customer } : null,
+    items: order.items.map((item) => ({ ...item })),
   })));
   const nextOrderId = useRef(Math.max(0, ...initialOrders.map((o) => o.id)) + 1);
   const nextItemId = useRef(Math.max(0, ...initialOrders.flatMap((o) => o.items.map((i) => i.id))) + 1);
@@ -74,6 +76,8 @@ export function OrdersProvider({ children }) {
     });
     const order = {
       id: nextOrderId.current++, agreedDate: null, dueDate: payload.dueDate, comment: payload.comment,
+      customer: payload.customer ? { ...payload.customer } : null,
+      managerName: user?.fullName || "Демо-менеджер",
       status: "NEW", priority: "MEDIUM", createdAt: new Date().toISOString(), items,
     };
     setOrders((previous) => [order, ...previous]);

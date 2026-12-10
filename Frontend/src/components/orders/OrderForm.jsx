@@ -1,11 +1,83 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import CustomerFields from "../../pages/_stubs/CustomerFields";
 
-function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitError = null }) {
-  const [selectedId, setSelectedId] = useState("");
-  const [items, setItems] = useState([]);
+const EMPTY_CUSTOMER = {
+  customerName: "",
+  contactPerson: "",
+  phone: "",
+  email: "",
+};
+
+function validateCustomer(customer) {
+  const errors = {};
+  const customerName = customer.customerName.trim();
+  const contactPerson = customer.contactPerson.trim();
+  const phone = customer.phone.trim();
+  const email = customer.email.trim();
+
+  if (!customerName) {
+    errors.customerName = "Укажите наименование заказчика";
+  } else if (customerName.length > 200) {
+    errors.customerName = "Наименование не должно быть длиннее 200 символов";
+  }
+
+  if (contactPerson.length > 200) {
+    errors.contactPerson = "Контактное лицо не должно быть длиннее 200 символов";
+  }
+  if (phone.length > 50) {
+    errors.phone = "Телефон не должен быть длиннее 50 символов";
+  }
+  if (email.length > 254) {
+    errors.email = "Email не должен быть длиннее 254 символов";
+  } else if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) {
+    errors.email = "Введите корректный email";
+  }
+  if (!phone && !email) {
+    errors.form = "Укажите телефон или email заказчика";
+  }
+
+  return errors;
+}
+
+function OrderForm({
+  products,
+  initialProductId = null,
+  onSubmit,
+  onCancel,
+  isSubmitting = false,
+  submitError = null,
+}) {
+  const initialProduct =
+    initialProductId == null
+      ? null
+      : products.find((product) => product.id === Number(initialProductId));
+
+  const [selectedId, setSelectedId] = useState(
+    initialProduct ? String(initialProduct.id) : ""
+  );
+  const [items, setItems] = useState(() =>
+    initialProduct ? [{ productId: initialProduct.id, quantity: 1 }] : []
+  );
+  const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
   const [comment, setComment] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [errors, setErrors] = useState({});
+
+  // Если страница создания заказа уже открыта и пользователь выбрал другое
+  // изделие в каталоге, добавляем его в состав, не дублируя существующую строку.
+  useEffect(() => {
+    if (initialProductId == null) return;
+    const product = products.find(
+      (item) => item.id === Number(initialProductId)
+    );
+    if (!product) return;
+    setSelectedId(String(product.id));
+    setItems((previous) =>
+      previous.some((item) => item.productId === product.id)
+        ? previous
+        : [...previous, { productId: product.id, quantity: 1 }]
+    );
+  }, [initialProductId]);
 
   function addItem() {
     if (isSubmitting) return;
@@ -43,6 +115,7 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
       }
     }
     if (comment.length > 200) result.comment = "Комментарий не должен быть длиннее 200 символов";
+    Object.assign(result, validateCustomer(customer));
     return result;
   }
 
@@ -52,10 +125,37 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    onSubmit({ dueDate, comment, items: items.map((item) => ({
-      productId: products.find((p) => p.id === item.productId).id,
-      quantity: Number(item.quantity),
-    })) });
+    onSubmit({
+      dueDate,
+      comment,
+      customer: {
+        customerName: customer.customerName.trim(),
+        contactPerson: customer.contactPerson.trim() || null,
+        phone: customer.phone.trim() || null,
+        email: customer.email.trim() || null,
+      },
+      items: items.map((item) => ({
+        productId: products.find((p) => p.id === item.productId).id,
+        quantity: Number(item.quantity),
+      })),
+    });
+  }
+
+  function handleCustomerChange(nextCustomer) {
+    setCustomer(nextCustomer);
+    setErrors((previous) => {
+      const next = { ...previous };
+      for (const key of [
+        "customerName",
+        "contactPerson",
+        "phone",
+        "email",
+        "form",
+      ]) {
+        delete next[key];
+      }
+      return next;
+    });
   }
 
   return (
@@ -95,6 +195,14 @@ function OrderForm({ products, onSubmit, onCancel, isSubmitting = false, submitE
           </table>
         </div>
         {errors.items && <p className="error" role="alert">{errors.items}</p>}
+
+        <CustomerFields
+          value={customer}
+          errors={errors}
+          disabled={isSubmitting}
+          onChange={handleCustomerChange}
+        />
+
         <div className="form-fields">
           <label>Желаемая дата
             <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}

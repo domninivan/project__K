@@ -13,11 +13,12 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState("loading");
-  const [mockRole, setMockRole] = useState("client");
+  const [sessionError, setSessionError] = useState(null);
+  const [mockRole, setMockRole] = useState("manager");
 
   // В api-режиме роль приходит из /api/me (нормализуем к нижнему регистру),
   // в mock-режиме берётся из тестового переключателя.
-  const role = isApi ? (user?.role ? user.role.toLowerCase() : null) : mockRole;
+  const role = isApi ? (user?.role ? String(user.role).toLowerCase() : null) : mockRole;
 
   // Общая очистка сессии: токен и пользователь. Используется при выходе
   // и при 401 защищённого запроса. Вызывается только стабильными функциями,
@@ -25,35 +26,54 @@ export function AuthProvider({ children }) {
   const clearSession = useCallback(() => {
     clearToken();
     setUser(null);
+    setSessionError(null);
     setStatus("anonymous");
   }, []);
 
-  async function restore() {
+  const restore = useCallback(async () => {
     if (isMock) {
+      setSessionError(null);
       setStatus("authenticated");
       return;
     }
+
     const token = getToken();
     if (!token) {
+      setUser(null);
+      setSessionError(null);
       setStatus("anonymous");
       return;
     }
+
+    setStatus("loading");
+    setSessionError(null);
     try {
       setUser(await getMe());
       setStatus("authenticated");
-    } catch {
-      clearSession();
+    } catch (failure) {
+      // 401 означает, что сессия больше не действует. Сетевую ошибку нельзя
+      // трактовать как выход: токен сохраняется, пользователь может повторить.
+      if (failure.status === 401) {
+        clearSession();
+        return;
+      }
+      setStatus("unavailable");
+      setSessionError(failure.message || "Сервер недоступен.");
     }
-  }
+  }, [clearSession]);
 
   async function login(username, password) {
     const { accessToken } = await apiLogin(username, password);
     setToken(accessToken);
     try {
       setUser(await getMe());
+      setSessionError(null);
       setStatus("authenticated");
     } catch (failure) {
       clearToken();
+      setUser(null);
+      setSessionError(null);
+      setStatus("anonymous");
       throw failure;
     }
   }
@@ -64,7 +84,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     restore();
-  }, []);
+  }, [restore]);
 
   useEffect(() => {
     setUnauthorizedHandler(clearSession);
@@ -72,7 +92,18 @@ export function AuthProvider({ children }) {
   }, [clearSession]);
 
   return (
-    <AuthContext.Provider value={{ user, status, role, login, logout, setMockRole }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        status,
+        role,
+        sessionError,
+        login,
+        logout,
+        retrySession: restore,
+        setMockRole,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

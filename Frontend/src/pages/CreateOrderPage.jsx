@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { products as mockProducts } from "../mocks/mockData";
 import { isApi } from "../config/dataMode";
 import { getProducts } from "../api/productsApi";
@@ -8,7 +8,9 @@ import OrderForm from "../components/orders/OrderForm";
 
 function CreateOrderPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { createOrder } = useOrders();
+  const initialProductId = location.state?.productId ?? null;
 
   const [products, setProducts] = useState(isApi ? [] : mockProducts);
   const [loading, setLoading] = useState(isApi);
@@ -76,6 +78,7 @@ function CreateOrderPage() {
       {!loading && !loadError && products.length > 0 && (
         <OrderForm
           products={products}
+          initialProductId={initialProductId}
           onSubmit={handleSubmit}
           onCancel={() => navigate("/orders")}
           isSubmitting={isSubmitting}

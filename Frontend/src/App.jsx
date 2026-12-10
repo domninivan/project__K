@@ -4,25 +4,50 @@ import {
   Route,
   Navigate,
   NavLink,
+  Link,
   useLocation,
   useNavigate,
 } from "react-router-dom";
 import ProductsPage from "./pages/ProductsPage";
+import ProductDetailsPage from "./pages/ProductDetailsPage";
 import CreateOrderPage from "./pages/CreateOrderPage";
 import OrdersPage from "./pages/OrdersPage";
 import OrderDetailsPage from "./pages/OrderDetailsPage";
 import PlannerOrderPage from "./pages/PlannerOrderPage";
 import PlannerOrdersPage from "./pages/PlannerOrdersPage";
 import LoginPage from "./pages/LoginPage";
+import AdminProductsPage from "./pages/AdminProductsPage";
+import AdminProductEditPage from "./pages/AdminProductEditPage";
+import AdminProductRoutePage from "./pages/AdminProductRoutePage";
+import AdminEmployeesPage from "./pages/AdminEmployeesPage";
+import SectionPlaceholder from "./pages/SectionPlaceholder";
 import "./App.css";
 import { OrdersProvider } from "./context/OrdersContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { isMock } from "./config/dataMode";
-import { rolePaths } from "./config/roleRoutes";
+import { isKnownRole, rolePaths } from "./config/roleRoutes";
 
 const roleMenus = {
-  client: "Мои заказы",
-  planner: "Заказы",
+  manager: [
+    { to: "/orders", label: "Заказы" },
+    { to: "/products", label: "Изделия" },
+    { to: "/notifications", label: "Уведомления" },
+  ],
+  planner: [
+    { to: "/planner/orders", label: "Заказы" },
+    { to: "/planner/equipment-load", label: "Загрузка оборудования" },
+  ],
+  admin: [
+    { to: "/admin/products", label: "Изделия" },
+    { to: "/admin/work-centers", label: "Станки" },
+    { to: "/admin/employees", label: "Сотрудники" },
+  ],
+};
+
+const mockRoleNames = {
+  manager: "Менеджер",
+  planner: "Планировщик",
+  admin: "Администратор",
 };
 
 function Header() {
@@ -34,18 +59,17 @@ function Header() {
     navigate("/login");
   }
 
-  const showMenu = role === "client" || role === "planner";
+  const menu = roleMenus[role] ?? [];
 
   return (
     <header className="header workflow-header">
       <h1>Мастер-план</h1>
       <nav>
-        {showMenu && (
-          <>
-            <NavLink to={rolePaths[role]}>{roleMenus[role]}</NavLink>
-            {role === "client" && <NavLink to="/products">Изделия</NavLink>}
-          </>
-        )}
+        {menu.map((item) => (
+          <NavLink key={item.to} to={item.to}>
+            {item.label}
+          </NavLink>
+        ))}
       </nav>
 
       {isMock ? (
@@ -57,15 +81,19 @@ function Header() {
             onChange={(event) => {
               const next = event.target.value;
               setMockRole(next);
-              navigate(rolePaths[next]);
+              navigate(rolePaths[next] ?? "/");
             }}
           >
-            <option value="client">Клиент</option>
-            <option value="planner">Планировщик</option>
+            {Object.entries(mockRoleNames).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
       ) : (
-        status === "authenticated" && user && (
+        status === "authenticated" &&
+        user && (
           <div className="role-picker">
             <span>{user.fullName}</span>
             <button type="button" className="outline-btn" onClick={handleLogout}>
@@ -78,11 +106,90 @@ function Header() {
   );
 }
 
+function SessionUnavailable({ message, onRetry }) {
+  return (
+    <div className="order-page">
+      <div className="page-header">
+        <div>
+          <h2>Сервер недоступен</h2>
+          <p>{message || "Не удалось проверить сессию."}</p>
+        </div>
+      </div>
+      <div className="card form-card">
+        <p>
+          Сессия не сброшена. Проверьте, запущен ли Java backend, и повторите
+          проверку.
+        </p>
+        <div className="form-buttons">
+          <button type="button" onClick={onRetry}>
+            Повторить
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UnknownRoleScreen() {
+  const { role, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
+
+  return (
+    <div className="order-page">
+      <div className="page-header">
+        <div>
+          <h2>Роль не поддерживается</h2>
+          <p>
+            Сервер вернул роль «{role || "неизвестная"}», для которой в интерфейсе
+            нет маршрутов.
+          </p>
+        </div>
+      </div>
+      <div className="card form-card">
+        <p>
+          Обратитесь к администратору. Автоматическое переназначение роли не
+          выполняется.
+        </p>
+        <div className="form-buttons">
+          <button type="button" className="outline-btn" onClick={handleLogout}>
+            Выйти
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Forbidden({ role }) {
+  const home = rolePaths[role] ?? "/";
+
+  return (
+    <div className="order-page">
+      <div className="page-header">
+        <div>
+          <h2>Нет доступа</h2>
+          <p>У вашей роли нет прав на этот раздел.</p>
+        </div>
+      </div>
+      <div className="card form-card">
+        <Link to={home} className="button-link">
+          Перейти на главную
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 // Защищает маршрут по роли. В api-режиме до конца проверки сессии показывается
-// загрузка, без входа — редирект на /login, при чужой роли — на её стартовую страницу.
+// загрузка, без входа — редирект на /login, при чужой роли — экран запрета.
 // В mock-режиме проверка ролей не выполняется (серверных проверок нет).
 function RequireRole({ roles, children }) {
-  const { status, role } = useAuth();
+  const { status, role, sessionError, retrySession } = useAuth();
   const location = useLocation();
 
   if (isMock) return children;
@@ -91,14 +198,20 @@ function RequireRole({ roles, children }) {
     return <p className="empty-state">Проверка сессии…</p>;
   }
 
+  if (status === "unavailable") {
+    return <SessionUnavailable message={sessionError} onRetry={retrySession} />;
+  }
+
   if (status === "anonymous") {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
+  if (!isKnownRole(role)) {
+    return <UnknownRoleScreen />;
+  }
+
   if (!roles.includes(role)) {
-    if (rolePaths[role]) return <Navigate to={rolePaths[role]} replace />;
-    // TODO: поведение для ролей вне CLIENT/PLANNER согласовать отдельно.
-    return <p className="error">Нет доступа.</p>;
+    return <Forbidden role={role} />;
   }
 
   return children;
@@ -106,22 +219,33 @@ function RequireRole({ roles, children }) {
 
 // Стартовая страница зависит от реальной роли.
 function RootRedirect() {
-  const { status, role } = useAuth();
+  const { status, role, sessionError, retrySession } = useAuth();
 
   if (isMock) {
-    return <Navigate to={rolePaths[role]} replace />;
+    return rolePaths[role] ? (
+      <Navigate to={rolePaths[role]} replace />
+    ) : (
+      <UnknownRoleScreen />
+    );
   }
+
   if (status === "loading") {
     return <p className="empty-state">Проверка сессии…</p>;
   }
+
+  if (status === "unavailable") {
+    return <SessionUnavailable message={sessionError} onRetry={retrySession} />;
+  }
+
   if (status === "anonymous") {
     return <Navigate to="/login" replace />;
   }
-  if (role === "client") return <Navigate to="/orders" replace />;
-  if (role === "planner") return <Navigate to="/planner/orders" replace />;
 
-  // TODO: поведение для ролей вне CLIENT/PLANNER согласовать отдельно.
-  return <p className="error">Нет доступа.</p>;
+  if (!isKnownRole(role)) {
+    return <UnknownRoleScreen />;
+  }
+
+  return <Navigate to={rolePaths[role]} replace />;
 }
 
 function App() {
@@ -134,12 +258,63 @@ function App() {
             <Routes>
               <Route path="/" element={<RootRedirect />} />
               <Route path="/login" element={<LoginPage />} />
-              <Route path="/orders" element={<RequireRole roles={["client"]}><OrdersPage /></RequireRole>} />
-              <Route path="/orders/new" element={<RequireRole roles={["client"]}><CreateOrderPage /></RequireRole>} />
-              <Route path="/orders/:orderId" element={<RequireRole roles={["client"]}><OrderDetailsPage /></RequireRole>} />
+
+              <Route path="/orders" element={<RequireRole roles={["manager"]}><OrdersPage /></RequireRole>} />
+              <Route path="/orders/new" element={<RequireRole roles={["manager"]}><CreateOrderPage /></RequireRole>} />
+              <Route path="/orders/:orderId" element={<RequireRole roles={["manager"]}><OrderDetailsPage /></RequireRole>} />
+              <Route path="/products" element={<RequireRole roles={["manager"]}><ProductsPage /></RequireRole>} />
+              <Route
+                path="/products/:productId"
+                element={<RequireRole roles={["manager"]}><ProductDetailsPage /></RequireRole>}
+              />
+              <Route
+                path="/notifications"
+                element={<RequireRole roles={["manager"]}><SectionPlaceholder title="Уведомления" description="Уведомления подключаются отдельной задачей." /></RequireRole>}
+              />
+
               <Route path="/planner/orders" element={<RequireRole roles={["planner"]}><PlannerOrdersPage /></RequireRole>} />
               <Route path="/planner/orders/:orderId" element={<RequireRole roles={["planner"]}><PlannerOrderPage /></RequireRole>} />
-              <Route path="/products" element={<RequireRole roles={["client"]}><ProductsPage /></RequireRole>} />
+              <Route
+                path="/planner/equipment-load"
+                element={<RequireRole roles={["planner"]}><SectionPlaceholder title="Загрузка оборудования" description="Общий экран загрузки подключается отдельной задачей." /></RequireRole>}
+              />
+
+              <Route
+                path="/admin/products"
+                element={<RequireRole roles={["admin"]}><AdminProductsPage /></RequireRole>}
+              />
+              <Route
+                path="/admin/products/new"
+                element={<RequireRole roles={["admin"]}><AdminProductEditPage /></RequireRole>}
+              />
+              <Route
+                path="/admin/products/:productId"
+                element={<RequireRole roles={["admin"]}><AdminProductEditPage /></RequireRole>}
+              />
+              <Route
+                path="/admin/products/:productId/route"
+                element={<RequireRole roles={["admin"]}><AdminProductRoutePage /></RequireRole>}
+              />
+              <Route
+                path="/admin/work-centers"
+                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Станки" description="Управление станками подключается отдельной задачей." /></RequireRole>}
+              />
+              <Route
+                path="/admin/work-centers/new"
+                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Новый станок" description="Создание станка подключается отдельной задачей." /></RequireRole>}
+              />
+              <Route
+                path="/admin/work-centers/:id"
+                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Станок" description="Редактирование станка подключается отдельной задачей." /></RequireRole>}
+              />
+              <Route
+                path="/admin/work-centers/:id/calendar"
+                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Календарь станка" description="Календарь станка подключается отдельной задачей." /></RequireRole>}
+              />
+              <Route
+                path="/admin/employees"
+                element={<RequireRole roles={["admin"]}><AdminEmployeesPage /></RequireRole>}
+              />
             </Routes>
           </main>
         </OrdersProvider>

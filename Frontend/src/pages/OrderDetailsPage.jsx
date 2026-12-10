@@ -153,6 +153,10 @@ function OrderDetails({ orderId }) {
                 <dt>Согласованная дата</dt>
                 <dd>{formatAgreedDate(current.agreedDate)}</dd>
               </div>
+              <div>
+                <dt>Менеджер</dt>
+                <dd>{current.managerName || "Не указан"}</dd>
+              </div>
             </dl>
             <h3>Состав заказа</h3>
             <div className="table-wrap">
@@ -167,6 +171,26 @@ function OrderDetails({ orderId }) {
             </div>
             <h3>Комментарий</h3>
             <p className="order-comment">{current.comment || "Не указан"}</p>
+
+            <h3>Заказчик</h3>
+            <dl className="order-properties">
+              <div>
+                <dt>Организация</dt>
+                <dd>{current.customer?.customerName || "Не указан"}</dd>
+              </div>
+              <div>
+                <dt>Контактное лицо</dt>
+                <dd>{current.customer?.contactPerson || "Не указано"}</dd>
+              </div>
+              <div>
+                <dt>Телефон</dt>
+                <dd>{current.customer?.phone || "Не указан"}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>{current.customer?.email || "Не указан"}</dd>
+              </div>
+            </dl>
           </div>
           {isApi ? (
             <>
