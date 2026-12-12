@@ -239,10 +239,10 @@ func (r *Plan) GetOperations(ctx context.Context, planID int64) ([]model.Schedul
 
 // FindActiveOperationsForImpact — операции активных планов (PROPOSED/ACCEPTED)
 // станка с финишем позже from, с шапкой плана-владельца (PlanID, OrderID,
-// planned_start/finish). Вход для FindAffectedPlans (#59/#61): определения
-// планов, нарушаемых изменением мощностей. exec — пул (preview) или tx
-// (применение под lock): решение обязано приниматься в том же снапшоте,
-// в котором затем пишем.
+// статус, planned_start/finish). Вход для FindAffectedPlans (#59/#61):
+// определения планов, нарушаемых изменением мощностей. exec — пул (preview)
+// или tx (применение под lock): решение обязано приниматься в том же
+// снапшоте, в котором затем пишем.
 func (r *Plan) FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, workCenterID int64, from time.Time) ([]model.ScheduledOperationView, error) {
 	const q = `
 		SELECT so.id, so.production_plan_item_id, so.external_operation_id,
@@ -251,7 +251,7 @@ func (r *Plan) FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, 
 		       pp.id, pp.external_order_id,
 		       ppi.external_order_item_id, ppi.external_product_id,
 		       wc.code, wc.title,
-		       pp.planned_start_at, pp.planned_finish_at
+		       pp.status, pp.planned_start_at, pp.planned_finish_at
 		  FROM scheduled_operation so
 		  JOIN production_plan_item ppi ON ppi.id = so.production_plan_item_id
 		  JOIN production_plan pp      ON pp.id = ppi.production_plan_id
@@ -273,6 +273,7 @@ func (r *Plan) FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, 
 			v      model.ScheduledOperationView
 			opType string
 			wcID   int64
+			st     string
 		)
 		if err := rows.Scan(&v.ScheduledOperation.ID, &v.ScheduledOperation.ProductionPlanItemID,
 			&v.ScheduledOperation.ExternalOperationID, &v.ScheduledOperation.SequenceNumber,
@@ -281,11 +282,12 @@ func (r *Plan) FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, 
 			&v.PlanID, &v.OrderID,
 			&v.OrderItemID, &v.ProductID,
 			&v.WorkCenterCode, &v.WorkCenterTitle,
-			&v.PlanPlannedStartAt, &v.PlanPlannedFinishAt); err != nil {
+			&st, &v.PlanPlannedStartAt, &v.PlanPlannedFinishAt); err != nil {
 			return nil, fmt.Errorf("scan active operations for impact: %w", err)
 		}
 		v.ScheduledOperation.OperationType = model.OperationType(opType)
 		v.ScheduledOperation.WorkCenterID = wcID
+		v.PlanStatus = model.PlanStatus(st)
 		out = append(out, v)
 	}
 	if err := rows.Err(); err != nil {

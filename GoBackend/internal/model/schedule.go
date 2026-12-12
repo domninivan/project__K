@@ -54,12 +54,18 @@ type CalendarChangeRequest struct {
 	Days            []ScheduleDay `json:"days"`
 }
 
-// AffectedPlan — план, нарушаемый изменением мощностей (до #61 заполнение
-// reason ограничено: все затронутые активные планы дают 409).
+// AffectedPlan — план, нарушаемый изменением мощностей. В preview —
+// элемент AffectedPlans; в применении (#61) по нему пишется строка журнала
+// plan_change и статус плана переводится в INVALIDATED. Служебные поля
+// (статус и плановые сроки шапки, нужны журналу) в JSON не выводятся.
 type AffectedPlan struct {
 	PlanID  int64  `json:"planId"`
 	OrderID int64  `json:"orderId"`
 	Reason  string `json:"reason"`
+
+	PlanStatus      PlanStatus `json:"-"` // статус шапки до инвалидирования
+	PlannedStartAt  *time.Time `json:"-"`
+	PlannedFinishAt *time.Time `json:"-"`
 }
 
 // CalendarPreviewResponse — ответ POST /api/work-centers/{id}/schedule/preview.
@@ -71,7 +77,9 @@ type CalendarPreviewResponse struct {
 }
 
 // CalendarApplyResponse — ответ PUT /api/work-centers/{id}/schedule.
-// changeIds заполняются с #61 (журнал plan_change); до тех пор — [].
+// AffectedPlans — планы, инвалидированные этой командой (статус ->
+// INVALIDATED внутри той же транзакции); changeIds — идентификаторы строк
+// журнала plan_change (#61). Пустые списки, если ни один план не задет.
 type CalendarApplyResponse struct {
 	WorkCenterID     int64          `json:"workCenterId"`
 	Version          int64          `json:"version"`

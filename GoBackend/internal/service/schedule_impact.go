@@ -4,14 +4,15 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/domninivan/project__K/GoBackend/internal/model"
 	"github.com/domninivan/project__K/GoBackend/internal/port"
 )
 
-// Причины инвалидации (журнал plan_change, #61). В #59 используются для
-// описания затронутых планов; применение пока запрещено целиком (409).
+// Причины инвалидации: в preview — reason затронутых планов, в применении
+// (#61) — change_type строк журнала plan_change.
 const (
 	ReasonCalendarChanged      = "CALENDAR_CHANGED"
 	ReasonWorkCenterArchived   = "WORK_CENTER_ARCHIVED"
@@ -37,6 +38,55 @@ type ProposedCapacityConfig struct {
 // в котором затем пишем.
 type CapacityImpactSource interface {
 	FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, workCenterID int64, from time.Time) ([]model.ScheduledOperationView, error)
+}
+
+// PlanChangeJournal — запись журнала plan_change и перевод планов в
+// INVALIDATED (реализация repository.PlanChange). Вызывается ВНУТРИ
+// транзакции изменяющей мощности команды (#61).
+type PlanChangeJournal interface {
+	InvalidatePlans(ctx context.Context, tx port.Tx, planIDs []int64) (int, error)
+	InsertPlanChange(ctx context.Context, tx port.Tx, ch *model.PlanChange) (int64, error)
+}
+
+// invalidateAffectedPlans — атомарное применение изменяющей мощности команды
+// при затронутых планах (#61): статусы -> INVALIDATED одним CAS-UPDATE,
+// затем строка журнала на каждый план (общий commandId). Возвращает
+// идентификаторы строк журнала (changeIds ответа). Выполняется в tx команды:
+// ошибка в любой точке откатывает и команду, и инвалидирование.
+func invalidateAffectedPlans(ctx context.Context, tx port.Tx, journal PlanChangeJournal,
+	affected []model.AffectedPlan, commandId string, workCenterID int64, calendarVersionID *int64) ([]string, error) {
+	ids := make([]int64, 0, len(affected))
+	for _, ap := range affected {
+		ids = append(ids, ap.PlanID)
+	}
+	n, err := journal.InvalidatePlans(ctx, tx, ids)
+	if err != nil {
+		return nil, err
+	}
+	if n != len(ids) {
+		return nil, fmt.Errorf("%w: invalidation touched %d of %d plans (параллельное изменение статуса)",
+			model.ErrConflict, n, len(ids))
+	}
+	changeIds := make([]string, 0, len(affected))
+	for _, ap := range affected {
+		ch := model.PlanChange{
+			PlanID:             ap.PlanID,
+			CommandId:          commandId,
+			ChangeType:         ap.Reason,
+			OldStatus:          ap.PlanStatus,
+			NewStatus:          model.PlanStatusInvalidated,
+			OldPlannedStartAt:  ap.PlannedStartAt,
+			OldPlannedFinishAt: ap.PlannedFinishAt,
+			WorkCenterID:       workCenterID,
+			CalendarVersionID:  calendarVersionID,
+		}
+		id, err := journal.InsertPlanChange(ctx, tx, &ch)
+		if err != nil {
+			return nil, err
+		}
+		changeIds = append(changeIds, strconv.FormatInt(id, 10))
+	}
+	return changeIds, nil
 }
 
 // IsCoveredByWorkingWindows — полностью ли интервал операции покрыт
@@ -75,9 +125,11 @@ func IsCoveredByWorkingWindows(start, finish time.Time, windows []timeWindow) bo
 //     (OPERATION_TYPE_REMOVED);
 //   - расширение смены и смена названия не инвалидируют допустимый план;
 //   - затронутый план с planned_start_at <= now -> model.ErrPlanAlreadyStarted
-//     (409, до любых изменений; временная защита по плановому началу);
+//     (409, до любых изменений; план с фактом не пересчитывается «по
+//     вымышленным остаткам»);
 //   - план затрагивается ЦЕЛИКОМ, даже если конфликтует одна операция;
-//   - affectedPlanId уникальны, результат по возрастанию planID.
+//   - affectedPlanId уникальны, результат по возрастанию planID; служебные
+//     поля (статус и сроки шапки) заполняются для журнала plan_change.
 //
 // exec — пул (preview) или tx (применение под lock).
 func FindAffectedPlans(ctx context.Context, exec port.Tx, src CapacityImpactSource,
@@ -98,14 +150,23 @@ func FindAffectedPlans(ctx context.Context, exec port.Tx, src CapacityImpactSour
 			continue
 		}
 		if _, seen := affectedByPlan[v.PlanID]; !seen {
-			affectedByPlan[v.PlanID] = model.AffectedPlan{PlanID: v.PlanID, OrderID: v.OrderID, Reason: reason}
+			affectedByPlan[v.PlanID] = model.AffectedPlan{
+				PlanID:  v.PlanID,
+				OrderID: v.OrderID,
+				Reason:  reason,
+				// Служебные поля для журнала plan_change (#61): статус шапки
+				// до инвалидирования и плановые сроки; в JSON не выводятся.
+				PlanStatus:      v.PlanStatus,
+				PlannedStartAt:  v.PlanPlannedStartAt,
+				PlannedFinishAt: v.PlanPlannedFinishAt,
+			}
 			order = append(order, v.PlanID)
 			planStart[v.PlanID] = v.PlanPlannedStartAt
 		}
 	}
 
-	// Временная защита по плановому началу: начавшийся план не пересчитываем
-	// по вымышленным остаткам; до #61 — запрет любых изменений.
+	// Защита по плановому началу: начавшийся план не пересчитываем по
+	// вымышленным остаткам — команда отклоняется 409 до любых изменений.
 	for _, id := range order {
 		if st := planStart[id]; st != nil && !st.After(now) {
 			return nil, fmt.Errorf("%w: plan %d started at %s", model.ErrPlanAlreadyStarted, id, st.Format(time.RFC3339))

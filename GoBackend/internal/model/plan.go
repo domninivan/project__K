@@ -9,6 +9,11 @@ const (
 	PlanStatusAccepted  PlanStatus = "ACCEPTED"
 	PlanStatusRejected  PlanStatus = "REJECTED"
 	PlanStatusCancelled PlanStatus = "CANCELLED"
+	// PlanStatusInvalidated (#61): план был активным, но изменение мощностей
+	// (смена календаря / архив станка / удаление типа операции) сделало его
+	// недопустимым. Мощность не занимает, терминальный: пересчитывается
+	// новый план, а не «чинится» старый.
+	PlanStatusInvalidated PlanStatus = "INVALIDATED"
 )
 
 func (s PlanStatus) OccupiesCapacity() bool {
@@ -17,17 +22,19 @@ func (s PlanStatus) OccupiesCapacity() bool {
 
 func (s PlanStatus) IsValid() bool {
 	switch s {
-	case PlanStatusProposed, PlanStatusAccepted, PlanStatusRejected, PlanStatusCancelled:
+	case PlanStatusProposed, PlanStatusAccepted, PlanStatusRejected,
+		PlanStatusCancelled, PlanStatusInvalidated:
 		return true
 	}
 	return false
 }
 
 var allowedTransitions = map[PlanStatus][]PlanStatus{
-	PlanStatusProposed:  {PlanStatusAccepted, PlanStatusRejected, PlanStatusCancelled},
-	PlanStatusAccepted:  {PlanStatusCancelled},
-	PlanStatusRejected:  {},
-	PlanStatusCancelled: {},
+	PlanStatusProposed:    {PlanStatusAccepted, PlanStatusRejected, PlanStatusCancelled, PlanStatusInvalidated},
+	PlanStatusAccepted:    {PlanStatusCancelled, PlanStatusInvalidated},
+	PlanStatusRejected:    {},
+	PlanStatusCancelled:   {},
+	PlanStatusInvalidated: {}, // терминальный: accept/reject/cancel не меняют его
 }
 
 func (s PlanStatus) CanTransitionTo(next PlanStatus) bool {
@@ -116,10 +123,12 @@ type ScheduledOperationView struct {
 	ProductID          int64
 	WorkCenterCode     string
 	WorkCenterTitle    string
-	// Шапка плана-владельца: нужна журналу plan_change (#61: old_planned_finish_at)
-	// и защите PLAN_ALREADY_STARTED (planned_start_at <= now -> 409).
-	PlanPlannedStartAt  *time.Time
-	PlanPlannedFinishAt *time.Time
+	// Шапка плана-владельца: журнал plan_change (#61) берёт отсюда
+	// статус и плановые сроки при инвалидировании; защита
+	// PLAN_ALREADY_STARTED проверяет planned_start_at <= now -> 409.
+	PlanStatus          PlanStatus `json:"-"`
+	PlanPlannedStartAt  *time.Time `json:"-"`
+	PlanPlannedFinishAt *time.Time `json:"-"`
 }
 
 type PlanningRequest struct {

@@ -265,17 +265,11 @@ func isBadRequest(err error) bool {
 
 // respondCapacityError — единый маппинг доменных ошибок НОВЫХ методов #59+
 // на формат {code, message, ...}: 400 кривой запрос, 404 нет объекта,
-// 409 конфликт домена/версии/затронутых планов, 500 прочее.
+// 409 конфликт домена/версии/начавшегося плана, 500 прочее.
+// Затронутые активные планы больше не отклоняют команду (#61: они
+// инвалидировались атомарно), поэтому кейса ACTIVE_PLANS_AFFECTED нет.
 func respondCapacityError(c *gin.Context, log *slog.Logger, action string, err error) {
-	var affected *model.PlansAffectedError
 	switch {
-	case errors.As(err, &affected):
-		log.Warn(action+" rejected", "err", err, "affected", len(affected.Plans))
-		c.JSON(http.StatusConflict, gin.H{
-			"code":          model.CodeError(model.ErrActivePlansAffected),
-			"message":       err.Error(),
-			"affectedPlans": affected.Plans,
-		})
 	case errors.Is(err, model.ErrInvalidScheduleDay),
 		errors.Is(err, model.ErrInvalidDate),
 		errors.Is(err, model.ErrPastEffectiveFrom),

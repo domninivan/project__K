@@ -27,12 +27,15 @@ func (r CreateWorkCenterRequest) IsActiveOrDefault() bool {
 }
 
 // UpdateWorkCenterRequest — вход PUT /api/work-centers/{id}:
-// справочные поля + оптимистичная блокировка по version.
+// справочные поля + оптимистичная блокировка по version. commandId
+// необязателен (#61): при инвалидировании планов попадает в журнал
+// plan_change, пустой заменяется серверным UUID.
 type UpdateWorkCenterRequest struct {
 	Code            string   `json:"code"            binding:"required,min=1,max=32"`
 	Title           string   `json:"title"           binding:"required,min=1,max=100"`
 	OperationTypes  []string `json:"operationTypes"  binding:"max=20,dive,required,min=1,max=20"`
 	ExpectedVersion int64    `json:"expectedVersion" binding:"required,min=1"`
+	CommandId       string   `json:"commandId"`
 }
 
 // ArchiveWorkCenterRequest — вход POST /api/work-centers/{id}/archive.

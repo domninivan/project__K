@@ -252,11 +252,11 @@ func TestUpdateWorkCenter(t *testing.T) {
 			wantCode:   "VERSION_CONFLICT",
 		},
 		{
-			name:       "affected plans -> 409 with payload",
+			name:       "plan already started -> 409 PLAN_ALREADY_STARTED",
 			body:       `{"code":"TURN-001","title":"X","operationTypes":[],"expectedVersion":3}`,
-			svcErr:     &model.PlansAffectedError{Plans: []model.AffectedPlan{{PlanID: 12, OrderID: 5, Reason: "OPERATION_TYPE_REMOVED"}}},
+			svcErr:     fmt.Errorf("%w: plan 12 started at 2026-12-01T09:00:00+03:00", model.ErrPlanAlreadyStarted),
 			wantStatus: http.StatusConflict,
-			wantCode:   "ACTIVE_PLANS_AFFECTED",
+			wantCode:   "PLAN_ALREADY_STARTED",
 		},
 		{
 			name:       "not found -> 404",
@@ -288,27 +288,25 @@ func TestUpdateWorkCenter(t *testing.T) {
 	}
 }
 
-func TestArchiveWorkCenterAffectedPlansPayload(t *testing.T) {
+func TestArchiveWorkCenterPlanAlreadyStarted(t *testing.T) {
 	t.Parallel()
 
-	svc := &fakeWorkCenterService{archiveErr: &model.PlansAffectedError{
-		Plans: []model.AffectedPlan{{PlanID: 14, OrderID: 8, Reason: "WORK_CENTER_ARCHIVED"}},
-	}}
+	// #61: затронутые планы больше не запрещают архивирование (они
+	// инвалидировались атомарно); остался запрет для начавшегося плана.
+	svc := &fakeWorkCenterService{archiveErr: fmt.Errorf("%w: plan 14 started at 2026-12-01T09:00:00+03:00",
+		model.ErrPlanAlreadyStarted)}
 	w := doJSON(t, newTestRouter(svc), http.MethodPost, "/api/work-centers/1/archive",
 		`{"expectedVersion":3,"commandId":"11111111-1111-4111-8111-111111111111"}`, nil)
 
 	if w.Code != http.StatusConflict {
 		t.Fatalf("status = %d, want 409 (body: %s)", w.Code, w.Body)
 	}
-	var resp struct {
-		Code          string               `json:"code"`
-		AffectedPlans []model.AffectedPlan `json:"affectedPlans"`
-	}
+	var resp map[string]any
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("unmarshal %s: %v", w.Body, err)
 	}
-	if resp.Code != "ACTIVE_PLANS_AFFECTED" || len(resp.AffectedPlans) != 1 || resp.AffectedPlans[0].Reason != "WORK_CENTER_ARCHIVED" {
-		t.Errorf("unexpected payload: %+v", resp)
+	if got, _ := resp["code"].(string); got != "PLAN_ALREADY_STARTED" {
+		t.Errorf("code = %q, want PLAN_ALREADY_STARTED (body: %s)", got, w.Body)
 	}
 }
 

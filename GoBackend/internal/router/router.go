@@ -39,6 +39,7 @@ func New(h Handlers, logger *slog.Logger) *gin.Engine {
 	api.POST("/plans/:planId/accept", h.Plan.AcceptPlan)
 	api.POST("/plans/:planId/reject", h.Plan.RejectPlan)
 	api.POST("/plans/orders/:orderId/cancel", h.Plan.CancelOrderPlan)
+	api.GET("/plans/:planId/changes", h.Plan.GetPlanChanges)
 
 	api.GET("/schedule", h.Schedule.GetSchedule)
 

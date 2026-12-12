@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/domninivan/project__K/GoBackend/internal/config"
@@ -37,6 +38,12 @@ type ScheduleSourceForPlan interface {
 	GetWorkCenterDays(ctx context.Context, workCenterID int64, onDate model.Date) ([]model.ScheduleDay, error)
 }
 
+// PlanChangeSource — журнал plan_change глазами сервиса плана
+// (реализация repository.PlanChange). План-чтения #61.
+type PlanChangeSource interface {
+	GetChangesByPlanID(ctx context.Context, planID int64) ([]model.PlanChange, error)
+}
+
 // TxManager — контракт транзакций глазами сервиса (реализация —
 // repository.TxManager поверх pgxpool). Сервис знает ГДЕ граница
 // бизнес-операции: nil из fn -> COMMIT, ошибка -> ROLLBACK (rollback
@@ -51,13 +58,14 @@ type Plan struct {
 	repo      PlanRepository
 	wcSources WorkCenterSourceForPlan
 	sched     ScheduleSourceForPlan
+	changes   PlanChangeSource
 	db        TxManager
 	cfg       *config.Config
 }
 
 func NewPlan(repo PlanRepository, wcSources WorkCenterSourceForPlan,
-	sched ScheduleSourceForPlan, db TxManager, cfg *config.Config) *Plan {
-	return &Plan{repo: repo, wcSources: wcSources, sched: sched, db: db, cfg: cfg}
+	sched ScheduleSourceForPlan, changes PlanChangeSource, db TxManager, cfg *config.Config) *Plan {
+	return &Plan{repo: repo, wcSources: wcSources, sched: sched, changes: changes, db: db, cfg: cfg}
 }
 
 // Create — POST /api/plans.
@@ -86,8 +94,11 @@ func (s *Plan) Create(ctx context.Context, req model.PlanningRequest) (*model.Pr
 		Busy:           make(map[int64][]model.ScheduledOperation, len(wcs)),
 		Timezone:       s.cfg.Timezone,
 	}
-	// Версии календаря берутся на дату начала расчёта: с #61 перенос
-	// снимка внутрь tx после LockPlanningState закрепит согласованность.
+	// Версии календаря берутся на дату начала расчёта. Снимок читается вне
+	// транзакции — известное ограничение: параллельная смена календаря могла
+	// закоммититься между снимком и записью. Окно закрывается перепроверкой
+	// занятости в tx ниже (конфликт -> 409); перенос всего снимка внутрь tx
+	// после LockPlanningState — отдельная доработка.
 	startDate := model.NewDateFromTime(req.EarliestStartAt)
 	for _, wc := range wcs {
 		days, err := s.sched.GetWorkCenterDays(ctx, wc.ID, startDate)
@@ -214,7 +225,9 @@ func (s *Plan) Reject(ctx context.Context, planID int64) (*model.PlanStatusRespo
 
 // CancelByOrder — POST /api/plans/orders/{orderId}/cancel.
 // PROPOSED/ACCEPTED -> CANCELLED (по orderId, не по planId).
-// Нет активного плана -> ErrNotFound.
+// Нет активного плана -> ErrNotFound. План в INVALIDATED терминален:
+// cancel его не меняет (и не возвращает ошибку, если активного плана нет
+// — 404, как раньше).
 func (s *Plan) CancelByOrder(ctx context.Context, orderID int64) (*model.PlanStatusResponse, error) {
 	plan, err := s.repo.CancelActiveByOrderID(ctx, orderID)
 	if err != nil {
@@ -232,6 +245,7 @@ func (s *Plan) CancelByOrder(ctx context.Context, orderID int64) (*model.PlanSta
 // домен (CanTransitionTo), атомарность гонки гарантирует CAS в репозитории.
 // Двойная проверка не избыточна: CanTransitionTo отвечает за БИЗНЕС-запрет
 // (409 с осмысленным "нельзя"), CAS — за ГОНКУ (двое приняли один план).
+// INVALIDATED терминален: accept/reject из него дают 409.
 func (s *Plan) transition(ctx context.Context, planID int64, to model.PlanStatus) (*model.PlanStatusResponse, error) {
 	current, err := s.repo.GetByID(ctx, planID)
 	if err != nil {
@@ -251,6 +265,36 @@ func (s *Plan) transition(ctx context.Context, planID int64, to model.PlanStatus
 		Status:    updated.Status,
 		UpdatedAt: updated.UpdatedAt,
 	}, nil
+}
+
+// GetChanges — GET /api/plans/{planId}/changes: журнал plan_change плана
+// (план-чтения #61). Нет плана -> ErrNotFound (404); без изменений ->
+// пустой список. Работает и для инвалидированных планов — именно они
+// составляют большую часть журнала.
+func (s *Plan) GetChanges(ctx context.Context, planID int64) ([]model.PlanChangeResponse, error) {
+	plan, err := s.repo.GetByID(ctx, planID)
+	if err != nil {
+		return nil, err // ErrNotFound -> 404
+	}
+	rows, err := s.changes.GetChangesByPlanID(ctx, planID)
+	if err != nil {
+		return nil, fmt.Errorf("load plan_change of plan %d: %w", planID, err)
+	}
+	out := make([]model.PlanChangeResponse, 0, len(rows))
+	for _, c := range rows {
+		out = append(out, model.PlanChangeResponse{
+			ChangeId:     strconv.FormatInt(c.ID, 10),
+			PlanID:       c.PlanID,
+			OrderID:      plan.ExternalOrderID,
+			CommandId:    c.CommandId,
+			ChangeType:   c.ChangeType,
+			OldStatus:    c.OldStatus,
+			NewStatus:    c.NewStatus,
+			WorkCenterID: c.WorkCenterID,
+			CreatedAt:    c.CreatedAt,
+		})
+	}
+	return out, nil
 }
 
 // buildPlanResponse — внутренний маппинг домена в ProductionPlanResponse

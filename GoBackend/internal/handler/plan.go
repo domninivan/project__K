@@ -21,6 +21,8 @@ type PlanService interface {
 	Accept(ctx context.Context, planID int64) (*model.PlanStatusResponse, error)
 	Reject(ctx context.Context, planID int64) (*model.PlanStatusResponse, error)
 	CancelByOrder(ctx context.Context, orderID int64) (*model.PlanStatusResponse, error)
+	// GetChanges — журнал plan_change плана (план-чтения #61).
+	GetChanges(ctx context.Context, planID int64) ([]model.PlanChangeResponse, error)
 }
 
 type Plan struct {
@@ -147,6 +149,23 @@ func (h *Plan) CancelOrderPlan(c *gin.Context) {
 	resp, err := h.svc.CancelByOrder(c.Request.Context(), orderID)
 	if err != nil {
 		h.respondPlanError(c, log, "cancel plan by order", err)
+		return
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// GetPlanChanges — GET /api/plans/{planId}/changes: журнал plan_change
+// (план-чтения #61). Нет плана -> 404; без изменений -> 200 [].
+func (h *Plan) GetPlanChanges(c *gin.Context) {
+	log := h.log.With("request_id", middleware.RequestIDFrom(c))
+
+	planID, ok := pathID(c, "planId")
+	if !ok {
+		return
+	}
+	resp, err := h.svc.GetChanges(c.Request.Context(), planID)
+	if err != nil {
+		h.respondPlanError(c, log, "get plan changes", err)
 		return
 	}
 	c.JSON(http.StatusOK, resp)

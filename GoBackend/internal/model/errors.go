@@ -14,26 +14,19 @@ var (
 	ErrInvalidPlanningRequest  = errors.New("invalid planning request")
 
 	// Задача #59: версии станков и версионный календарь.
-	ErrVersionConflict       = errors.New("version conflict: expectedVersion does not match")  // 409
-	ErrArchived              = errors.New("work center is archived")                           // 409
-	ErrPastEffectiveFrom     = errors.New("effectiveFrom must not be before the current date") // 400
-	ErrActivePlansAffected   = errors.New("active plans affected by capacity change")          // 409 (до #61)
-	ErrInvalidCommandId      = errors.New("invalid commandId: UUID v4 expected")               // 400
-	ErrInvalidOperationTypes = errors.New("invalid operation types")                           // 400
-	ErrEmptyOperationTypes   = errors.New("empty operation types are not allowed")             // 400
-	ErrPlanAlreadyStarted    = errors.New("plan already started")                              // 409
+	ErrVersionConflict   = errors.New("version conflict: expectedVersion does not match")  // 409
+	ErrArchived          = errors.New("work center is archived")                           // 409
+	ErrPastEffectiveFrom = errors.New("effectiveFrom must not be before the current date") // 400
+	ErrInvalidCommandId  = errors.New("invalid commandId: UUID v4 expected")               // 400
+
+	// Задача #61: атомарное применение с инвалидированием планов.
+	// ACTIVE_PLANS_AFFECTED упразднён: затронутые планы больше не запрещают
+	// команду, а переводятся в INVALIDATED (журнал plan_change). Запрет
+	// остаётся только для уже начавшихся планов.
+	ErrInvalidOperationTypes = errors.New("invalid operation types")               // 400
+	ErrEmptyOperationTypes   = errors.New("empty operation types are not allowed") // 400
+	ErrPlanAlreadyStarted    = errors.New("plan already started")                  // 409
 )
-
-// PlansAffectedError — ошибка применения изменяющей мощности команды
-// (#59: 409 ACTIVE_PLANS_AFFECTED без изменения БД; #61 заменит
-// инвалидированием). Несёт список затронутых планов для ответа.
-type PlansAffectedError struct {
-	Plans []AffectedPlan
-}
-
-func (e *PlansAffectedError) Error() string {
-	return "active plans affected by capacity change"
-}
 
 // ValidateUUID — канонический формат UUID (8-4-4-4-12 hex). Используется
 // для commandId новых команд (#59+); версия не ограничивается.
@@ -62,8 +55,6 @@ func CodeError(err error) string {
 	switch {
 	case errors.Is(err, ErrVersionConflict):
 		return "VERSION_CONFLICT"
-	case errors.Is(err, ErrActivePlansAffected):
-		return "ACTIVE_PLANS_AFFECTED"
 	case errors.Is(err, ErrPlanAlreadyStarted):
 		return "PLAN_ALREADY_STARTED"
 	case errors.Is(err, ErrArchived):

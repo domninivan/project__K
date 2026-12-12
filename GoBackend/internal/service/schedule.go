@@ -28,14 +28,15 @@ type Schedule struct {
 	wc       WorkCenterRepository // LockByID/TouchVersion: календарь — свойство станка
 	planning PlanningStateControl
 	impact   CapacityImpactSource
+	changes  PlanChangeJournal // журнал plan_change + инвалидирование планов (#61)
 	db       TxManager
 	timezone *time.Location // cfg.Timezone, напр. Europe/Moscow
 	nowFn    func() time.Time
 }
 
 func NewSchedule(repo ScheduleRepository, wc WorkCenterRepository, planning PlanningStateControl,
-	impact CapacityImpactSource, db TxManager, timezone *time.Location) *Schedule {
-	return &Schedule{repo: repo, wc: wc, planning: planning, impact: impact,
+	impact CapacityImpactSource, changes PlanChangeJournal, db TxManager, timezone *time.Location) *Schedule {
+	return &Schedule{repo: repo, wc: wc, planning: planning, impact: impact, changes: changes,
 		db: db, timezone: timezone, nowFn: time.Now}
 }
 
@@ -116,12 +117,22 @@ func (s *Schedule) PreviewCalendarChange(ctx context.Context, workCenterID int64
 // ApplyCalendarChange — PUT /api/work-centers/{id}/schedule: запись новой
 // версии календаря. Алгоритм: BEGIN -> LockPlanningState -> LockByID ->
 // expectedVersion -> дата свободна -> affectedPlans (заново, под lock) ->
-// запись версии -> version++ -> revision++ -> COMMIT. Ошибка в любой точке
-// откатывает всё. До #61 затронутые планы запрещают применение
-// (409 ACTIVE_PLANS_AFFECTED); changeIds появятся с #61.
+// запись версии -> инвалидирование затронутых планов + строки журнала
+// plan_change -> version++ -> revision++ -> COMMIT. Ошибка в любой точке
+// откатывает всё. Затронутые активные планы не запрещают команду (#61):
+// они переводятся в INVALIDATED; запрещает только уже начавшийся план
+// (409 PLAN_ALREADY_STARTED, до любых изменений). Повтор команды с тем же
+// commandId — no-op: планы уже INVALIDATED и не входят в список затронутых.
 func (s *Schedule) ApplyCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarApplyResponse, error) {
 	if err := s.validateCalendarChange(req); err != nil {
 		return nil, err
+	}
+	commandId := req.CommandId
+	if commandId == "" {
+		var err error
+		if commandId, err = model.NewUUID(); err != nil {
+			return nil, err
+		}
 	}
 
 	var resp model.CalendarApplyResponse
@@ -148,7 +159,7 @@ func (s *Schedule) ApplyCalendarChange(ctx context.Context, workCenterID int64, 
 				model.ErrConflict, req.EffectiveFrom.String())
 		}
 		// Окончательный список затронутых пересчитывается ПОД блокировкой:
-		// preview не является бронью. До #61 непустой список запрещает запись.
+		// preview не является бронью.
 		affected, err := FindAffectedPlans(ctx, tx, s.impact, workCenterID, ProposedCapacityConfig{
 			Days:          req.Days,
 			EffectiveFrom: req.EffectiveFrom,
@@ -156,11 +167,19 @@ func (s *Schedule) ApplyCalendarChange(ctx context.Context, workCenterID int64, 
 		if err != nil {
 			return err
 		}
-		if len(affected) > 0 {
-			return &model.PlansAffectedError{Plans: affected}
-		}
-		if _, err = s.repo.InsertCalendarVersion(ctx, tx, workCenterID, req.EffectiveFrom, req.Days); err != nil {
+		calVerID, err := s.repo.InsertCalendarVersion(ctx, tx, workCenterID, req.EffectiveFrom, req.Days)
+		if err != nil {
 			return err
+		}
+		// Атомарное применение (#61): задетые планы инвалидировались строками
+		// журнала plan_change с commandId команды и ссылкой на новую версию
+		// календаря. При len(affected)==0 инвалидирования нет (no-op повторы).
+		var changeIds []string
+		if len(affected) > 0 {
+			if changeIds, err = invalidateAffectedPlans(ctx, tx, s.changes, affected,
+				commandId, workCenterID, &calVerID); err != nil {
+				return err
+			}
 		}
 		updated, err := s.wc.TouchVersion(ctx, tx, workCenterID)
 		if err != nil {
@@ -174,8 +193,8 @@ func (s *Schedule) ApplyCalendarChange(ctx context.Context, workCenterID int64, 
 			WorkCenterID:     workCenterID,
 			Version:          updated.Version,
 			PlanningRevision: revision,
-			AffectedPlans:    []model.AffectedPlan{},
-			ChangeIds:        []string{}, // журнал plan_change появится в #61
+			AffectedPlans:    affected,
+			ChangeIds:        changeIds,
 		}
 		return nil
 	})

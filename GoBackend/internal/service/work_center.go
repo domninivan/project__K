@@ -30,14 +30,16 @@ type WorkCenter struct {
 	repo     WorkCenterRepository
 	planning PlanningStateControl
 	impact   CapacityImpactSource
+	changes  PlanChangeJournal // журнал plan_change + инвалидирование планов (#61)
 	db       TxManager
 	tz       *time.Location
 	nowFn    func() time.Time // переопределяется в тестах
 }
 
 func NewWorkCenter(repo WorkCenterRepository, planning PlanningStateControl,
-	impact CapacityImpactSource, db TxManager, tz *time.Location) *WorkCenter {
-	return &WorkCenter{repo: repo, planning: planning, impact: impact, db: db, tz: tz, nowFn: time.Now}
+	impact CapacityImpactSource, changes PlanChangeJournal, db TxManager, tz *time.Location) *WorkCenter {
+	return &WorkCenter{repo: repo, planning: planning, impact: impact, changes: changes,
+		db: db, tz: tz, nowFn: time.Now}
 }
 
 // List — прежний контракт GET /api/work-centers (все строки; фильтр
@@ -91,7 +93,10 @@ func (s *WorkCenter) Create(ctx context.Context, req model.CreateWorkCenterReque
 // expectedVersion (оптимистичная блокировка; изменение даже только названия
 // поднимает version). Алгоритм: BEGIN -> LockPlanningState -> LockByID ->
 // проверка version -> валидация -> запись -> revision++ -> COMMIT.
-// Ошибка в любой точке — полный rollback.
+// Ошибка в любой точке — полный rollback. Удаление типа операции, задевающее
+// активные планы, не запрещается (#61): затронутые планы переводятся в
+// INVALIDATED со строками журнала plan_change в той же транзакции; запрещает
+// только уже начавшийся план (409 PLAN_ALREADY_STARTED).
 func (s *WorkCenter) Update(ctx context.Context, id int64, req model.UpdateWorkCenterRequest) (*model.WorkCenter, error) {
 	req.Code = strings.TrimSpace(req.Code)
 	req.Title = strings.TrimSpace(req.Title)
@@ -104,6 +109,12 @@ func (s *WorkCenter) Update(ctx context.Context, id int64, req model.UpdateWorkC
 		return nil, err
 	}
 	req.OperationTypes = toStrings(types)
+	// commandId (#61): задаётся клиентом (UUID) или генерируется сервером;
+	// попадает в журнал plan_change только при инвалидировании планов.
+	commandId, err := commandIdOrDefault(req.CommandId)
+	if err != nil {
+		return nil, err
+	}
 
 	var wc *model.WorkCenter
 	err = s.db.WithTx(ctx, func(tx port.Tx) error {
@@ -120,18 +131,21 @@ func (s *WorkCenter) Update(ctx context.Context, id int64, req model.UpdateWorkC
 		if locked.Active && len(types) == 0 {
 			return fmt.Errorf("%w: active work center %d needs at least one operation type", model.ErrEmptyOperationTypes, id)
 		}
-		// До #61 удаление типа операции, нарушающее активные планы, запрещено
-		// целиком (409 ACTIVE_PLANS_AFFECTED, БД не меняется: rollback).
 		removed := removedTypes(locked.OperationTypes, types)
 		if len(removed) > 0 {
-			affected, err := FindAffectedPlans(ctx, tx, s.impact, id, ProposedCapacityConfig{RemovedTypes: removed,
+			affected, err := FindAffectedPlans(ctx, tx, s.impact, id, ProposedCapacityConfig{
+				RemovedTypes:  removed,
 				EffectiveFrom: model.NewDateFromTime(s.nowFn().In(s.tz)),
 			}, s.tz, s.nowFn())
 			if err != nil {
 				return err
 			}
+			// Атомарное применение (#61): задетые планы -> INVALIDATED + журнал.
 			if len(affected) > 0 {
-				return &model.PlansAffectedError{Plans: affected}
+				if _, err = invalidateAffectedPlans(ctx, tx, s.changes, affected,
+					commandId, id, nil); err != nil {
+					return err
+				}
 			}
 		}
 		if wc, err = s.repo.Update(ctx, tx, id, req); err != nil {
@@ -149,16 +163,16 @@ func (s *WorkCenter) Update(ctx context.Context, id int64, req model.UpdateWorkC
 // Archive — POST /api/work-centers/{id}/archive. Отключение немедленное:
 // archived_at назначает сервер (текущий момент), задним числом нельзя;
 // повторная архивация archived_at не меняет. Восстановление из архива
-// в #59 не входит. До #61: при затронутых активных планах — 409,
-// БД не меняется.
+// в #59 не входит. Активные планы не запрещают архивирование (#61):
+// затронутые планы переводятся в INVALIDATED со строками журнала
+// plan_change в той же транзакции; запрещает только уже начавшийся план.
 func (s *WorkCenter) Archive(ctx context.Context, id int64, req model.ArchiveWorkCenterRequest) (*model.WorkCenter, error) {
-	if req.CommandId != "" {
-		if err := model.ValidateUUID(req.CommandId); err != nil {
-			return nil, err
-		}
+	commandId, err := commandIdOrDefault(req.CommandId)
+	if err != nil {
+		return nil, err
 	}
 	var wc *model.WorkCenter
-	err := s.db.WithTx(ctx, func(tx port.Tx) error {
+	err = s.db.WithTx(ctx, func(tx port.Tx) error {
 		if err := s.planning.LockPlanningState(ctx, tx); err != nil {
 			return err
 		}
@@ -180,11 +194,15 @@ func (s *WorkCenter) Archive(ctx context.Context, id int64, req model.ArchiveWor
 		if err != nil {
 			return err
 		}
-		if len(affected) > 0 {
-			return &model.PlansAffectedError{Plans: affected}
-		}
 		if wc, err = s.repo.Archive(ctx, tx, id, s.nowFn()); err != nil {
 			return err
+		}
+		// Атомарное применение (#61): задетые планы -> INVALIDATED + журнал.
+		if len(affected) > 0 {
+			if _, err = invalidateAffectedPlans(ctx, tx, s.changes, affected,
+				commandId, id, nil); err != nil {
+				return err
+			}
 		}
 		_, err = s.planning.IncrementPlanningRevision(ctx, tx)
 		return err
@@ -206,6 +224,18 @@ func checkExpectedVersion(wc *model.WorkCenter, expectedVersion int64) error {
 			model.ErrVersionConflict, wc.ID, wc.Version, expectedVersion)
 	}
 	return nil
+}
+
+// commandIdOrDefault — commandId команды (#61): клиентский UUID или
+// сгенерированный сервером. Невалидный клиентский -> 400 ErrInvalidCommandId.
+func commandIdOrDefault(commandId string) (string, error) {
+	if commandId == "" {
+		return model.NewUUID()
+	}
+	if err := model.ValidateUUID(commandId); err != nil {
+		return "", err
+	}
+	return commandId, nil
 }
 
 // normalizeOperationTypes — только допустимые model.OperationType, без дублей
