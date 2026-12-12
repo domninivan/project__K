@@ -1,0 +1,26 @@
+{
+  "from": "2026-12-14T00:00:00+03:00",
+  "to": "2026-12-21T00:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "planningRevision": 15,
+  "calculatedAt": "2026-12-10T12:00:00Z",
+  "workCenters": [
+    {
+      "workCenterId": 1,
+      "code": "TURN-001",
+      "title": "Токарный №1",
+      "active": true,
+      "availableSeconds": 144000,
+      "acceptedSeconds": 100800,
+      "freeSeconds": 14400,
+      "utilizationPercent": 90.0
+    }
+  ],
+  "totals": {
+    "availableSeconds": 144000,
+    "acceptedSeconds": 100800,
+    "proposedSeconds": 28800,
+    "freeSeconds": 14400,
+    "utilizationPercent": 90.0
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "from": "2026-12-14T00:00:00+03:00",
+  "to": "2026-12-21T00:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "planningRevision": 15,
+  "calculatedAt": "2026-12-10T12:00:00Z",
+  "workCenters": [
+    {
+      "workCenterId": 3,
+      "code": "MILL-001",
+      "title": "Фрезерный",
+      "active": true,
+      "availableSeconds": 144000,
+      "acceptedSeconds": 28800,
+      "proposedSeconds": 0,
+      "freeSeconds": 115200,
+      "utilizationPercent": 20.0
+    },
+    {
+      "workCenterId": 1,
+      "code": "TURN-001",
+      "title": "Токарный №1",
+      "active": true,
+      "availableSeconds": 144000,
+      "acceptedSeconds": 100800,
+      "proposedSeconds": 28800,
+      "freeSeconds": 14400,
+      "utilizationPercent": 90.0
+    },
+    {
+      "workCenterId": 4,
+      "code": "OLD-001",
+      "title": "Старый станок",
+      "active": false,
+      "availableSeconds": 28800,
+      "acceptedSeconds": 14400,
+      "proposedSeconds": 0,
+      "freeSeconds": 14400,
+      "utilizationPercent": 50.0
+    },
+    {
+      "workCenterId": 5,
+      "code": "OFF-001",
+      "title": "Без фонда",
+      "active": true,
+      "availableSeconds": 0,
+      "acceptedSeconds": 0,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": null
+    },
+    {
+      "workCenterId": 2,
+      "code": "GRND-001",
+      "title": "Шлифовальный",
+      "active": true,
+      "availableSeconds": 144000,
+      "acceptedSeconds": 72000,
+      "proposedSeconds": 0,
+      "freeSeconds": 72000,
+      "utilizationPercent": 50.0
+    }
+  ],
+  "totals": {
+    "availableSeconds": 460800,
+    "acceptedSeconds": 216000,
+    "proposedSeconds": 28800,
+    "freeSeconds": 216000,
+    "utilizationPercent": 53.125
+  }
+}
