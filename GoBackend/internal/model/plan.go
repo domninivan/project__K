@@ -9,6 +9,11 @@ const (
 	PlanStatusAccepted  PlanStatus = "ACCEPTED"
 	PlanStatusRejected  PlanStatus = "REJECTED"
 	PlanStatusCancelled PlanStatus = "CANCELLED"
+	// PlanStatusInvalidated (#61): план был активным, но изменение мощностей
+	// (смена календаря / архив станка / удаление типа операции) сделало его
+	// недопустимым. Мощность не занимает, терминальный: пересчитывается
+	// новый план, а не «чинится» старый.
+	PlanStatusInvalidated PlanStatus = "INVALIDATED"
 )
 
 func (s PlanStatus) OccupiesCapacity() bool {
@@ -17,17 +22,19 @@ func (s PlanStatus) OccupiesCapacity() bool {
 
 func (s PlanStatus) IsValid() bool {
 	switch s {
-	case PlanStatusProposed, PlanStatusAccepted, PlanStatusRejected, PlanStatusCancelled:
+	case PlanStatusProposed, PlanStatusAccepted, PlanStatusRejected,
+		PlanStatusCancelled, PlanStatusInvalidated:
 		return true
 	}
 	return false
 }
 
 var allowedTransitions = map[PlanStatus][]PlanStatus{
-	PlanStatusProposed:  {PlanStatusAccepted, PlanStatusRejected, PlanStatusCancelled},
-	PlanStatusAccepted:  {PlanStatusCancelled},
-	PlanStatusRejected:  {},
-	PlanStatusCancelled: {},
+	PlanStatusProposed:    {PlanStatusAccepted, PlanStatusRejected, PlanStatusCancelled, PlanStatusInvalidated},
+	PlanStatusAccepted:    {PlanStatusCancelled, PlanStatusInvalidated},
+	PlanStatusRejected:    {},
+	PlanStatusCancelled:   {},
+	PlanStatusInvalidated: {}, // терминальный: accept/reject/cancel не меняют его
 }
 
 func (s PlanStatus) CanTransitionTo(next PlanStatus) bool {
@@ -83,8 +90,11 @@ type ProductionPlan struct {
 	PlannedFinishAt *time.Time
 	OnTime          *bool
 	Status          PlanStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// ReplacesPlanID — заменённый план (команда RECALCULATE_PLAN, #62);
+	// nil для обычных планов, созданных POST /api/plans.
+	ReplacesPlanID *int64
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type ProductionPlanItem struct {
@@ -116,6 +126,12 @@ type ScheduledOperationView struct {
 	ProductID          int64
 	WorkCenterCode     string
 	WorkCenterTitle    string
+	// Шапка плана-владельца: журнал plan_change (#61) берёт отсюда
+	// статус и плановые сроки при инвалидировании; защита
+	// PLAN_ALREADY_STARTED проверяет planned_start_at <= now -> 409.
+	PlanStatus          PlanStatus `json:"-"`
+	PlanPlannedStartAt  *time.Time `json:"-"`
+	PlanPlannedFinishAt *time.Time `json:"-"`
 }
 
 type PlanningRequest struct {
@@ -213,16 +229,22 @@ type PlanOperationResponse struct {
 }
 
 type ScheduleResponse struct {
-	From        time.Time                    `json:"from"`
-	To          time.Time                    `json:"to"`
-	WorkCenters []ScheduleWorkCenterResponse `json:"workCenters"`
+	From             time.Time                    `json:"from"`
+	To               time.Time                    `json:"to"`
+	Timezone         string                       `json:"timezone"`         // #63: раскладка дней/окон
+	PlanningRevision int64                        `json:"planningRevision"` // #63: снимок reading
+	CalculatedAt     time.Time                    `json:"calculatedAt"`
+	WorkCenters      []ScheduleWorkCenterResponse `json:"workCenters"`
 }
 
 type ScheduleWorkCenterResponse struct {
-	WorkCenterID    int64                       `json:"workCenterId"`
-	WorkCenterCode  string                      `json:"workCenterCode"`
-	WorkCenterTitle string                      `json:"workCenterTitle"`
-	Operations      []ScheduleOperationResponse `json:"operations"`
+	WorkCenterID    int64  `json:"workCenterId"`
+	WorkCenterCode  string `json:"workCenterCode"`
+	WorkCenterTitle string `json:"workCenterTitle"`
+	// WorkingIntervals — рабочие окна станка внутри периода (#63, Гант):
+	// раскрытие действующих версий календаря, занятость НЕ вычитается.
+	WorkingIntervals []AvailabilityInterval      `json:"workingIntervals"`
+	Operations       []ScheduleOperationResponse `json:"operations"`
 }
 
 type ScheduleOperationResponse struct {
@@ -234,6 +256,9 @@ type ScheduleOperationResponse struct {
 	SequenceNumber       int           `json:"sequenceNumber"`
 	StartAt              time.Time     `json:"startAt"`
 	FinishAt             time.Time     `json:"finishAt"`
+	// PlanStatus — статус плана-владельца (#63): PROPOSED или ACCEPTED
+	// (иные статусы в Гант не попадают — фильтр в SQL).
+	PlanStatus PlanStatus `json:"planStatus"`
 }
 
 type PlanStatusResponse struct {

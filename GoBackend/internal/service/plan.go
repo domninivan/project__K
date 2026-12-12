@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/domninivan/project__K/GoBackend/internal/config"
@@ -11,7 +12,8 @@ import (
 )
 
 // Зависимости оркестрации плана. Реализации — repository.Plan,
-// repository.WorkCenter, repository.Schedule, repository.TxManager.
+// repository.WorkCenter, repository.Schedule, repository.PlanningState,
+// repository.TxManager.
 type PlanRepository interface {
 	Insert(ctx context.Context, tx port.Tx, plan *model.ProductionPlan) (int64, error)
 	InsertItem(ctx context.Context, tx port.Tx, item *model.ProductionPlanItem) (int64, error)
@@ -23,6 +25,13 @@ type PlanRepository interface {
 	GetOperations(ctx context.Context, planID int64) ([]model.ScheduledOperationView, error)
 	UpdateStatus(ctx context.Context, planID int64, from, to model.PlanStatus) (*model.ProductionPlan, error)
 	CancelActiveByOrderID(ctx context.Context, orderID int64) (*model.ProductionPlan, error)
+
+	// Пересчёт INVALIDATED-плана (#62): блокировки и журнал команд.
+	GetByIDForUpdate(ctx context.Context, tx port.Tx, planID int64) (*model.ProductionPlan, error)
+	FindActiveByOrderID(ctx context.Context, tx port.Tx, orderID int64) (*model.ProductionPlan, error)
+	FindReplacementOfPlan(ctx context.Context, tx port.Tx, planID int64) (*model.ProductionPlan, error)
+	GetPlanningCommand(ctx context.Context, tx port.Tx, commandId string) (*model.PlanningCommand, error)
+	InsertPlanningCommand(ctx context.Context, tx port.Tx, cmd *model.PlanningCommand) (int64, error)
 }
 
 // WorkCenterSourceForPlan — минимум, который оркестрации нужен от справочника.
@@ -30,9 +39,17 @@ type WorkCenterSourceForPlan interface {
 	List(ctx context.Context) ([]model.WorkCenter, error)
 }
 
-// ScheduleSourceForPlan — недельные шаблоны станков для PlannerInput.
+// ScheduleSourceForPlan — дни версии календаря станка для PlannerInput.
+// Версия берётся действующей на дату начала расчёта (последняя с
+// effective_from <= даты): будущая версия не меняет доступность сегодня.
 type ScheduleSourceForPlan interface {
-	GetWorkCenterDays(ctx context.Context, workCenterID int64) ([]model.ScheduleDay, error)
+	GetWorkCenterDays(ctx context.Context, workCenterID int64, onDate model.Date) ([]model.ScheduleDay, error)
+}
+
+// PlanChangeSource — журнал plan_change глазами сервиса плана
+// (реализация repository.PlanChange). План-чтения #61.
+type PlanChangeSource interface {
+	GetChangesByPlanID(ctx context.Context, planID int64) ([]model.PlanChange, error)
 }
 
 // TxManager — контракт транзакций глазами сервиса (реализация —
@@ -49,13 +66,17 @@ type Plan struct {
 	repo      PlanRepository
 	wcSources WorkCenterSourceForPlan
 	sched     ScheduleSourceForPlan
+	changes   PlanChangeSource
+	planning  PlanningStateControl // lock/revision: Create и Recalculate (#62)
 	db        TxManager
 	cfg       *config.Config
 }
 
 func NewPlan(repo PlanRepository, wcSources WorkCenterSourceForPlan,
-	sched ScheduleSourceForPlan, db TxManager, cfg *config.Config) *Plan {
-	return &Plan{repo: repo, wcSources: wcSources, sched: sched, db: db, cfg: cfg}
+	sched ScheduleSourceForPlan, changes PlanChangeSource, planning PlanningStateControl,
+	db TxManager, cfg *config.Config) *Plan {
+	return &Plan{repo: repo, wcSources: wcSources, sched: sched, changes: changes,
+		planning: planning, db: db, cfg: cfg}
 }
 
 // Create — POST /api/plans.
@@ -63,15 +84,40 @@ func NewPlan(repo PlanRepository, wcSources WorkCenterSourceForPlan,
 // Отдаёт: полный model.ProductionPlanResponse.
 // Ошибки: ErrInvalidPlanningRequest (400), ErrNoFreeWindow (409),
 // ErrConflict (409), ErrNotFound (404), прочие (500).
-// Алгоритм: снимок мира -> BuildPlan -> BEGIN -> повторная проверка занятости
-// в tx -> Insert/InsertItem/InsertOperation -> COMMIT.
+// Алгоритм: BEGIN -> LockPlanningState -> снимок мира ВНУТРИ tx -> BuildPlan
+// -> перепроверка занятости в tx -> Insert/InsertItem/InsertOperation ->
+// COMMIT. Начиная с #62 снимок берётся внутри транзакции под общим lock:
+// параллельная смена мощностей не может закоммититься между снимком и
+// записью (известное ограничение прежних версий устранено).
 func (s *Plan) Create(ctx context.Context, req model.PlanningRequest) (*model.ProductionPlanResponse, error) {
 	// Ранняя валидация: 400 до того, как что-то записано.
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	// --- Снимок мира для чистого планировщика ---
+	var saved *model.ProductionPlan
+	err := s.db.WithTx(ctx, func(tx port.Tx) error {
+		var err error
+		// replacesPlanID = nil: обычный план, ничто не заменяет.
+		saved, err = s.buildAndSavePlan(ctx, tx, req, nil)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	// Сборка ответа — после COMMIT: репозиторий читает уже закоммиченные
+	// строки через пул, tx ей не нужен.
+	return s.buildPlanResponse(ctx, saved)
+}
+
+// buildAndSavePlan — общее ядро Create и Recalculate (#62): снимок мира и
+// построение плана ВНУТРИ транзакции tx (LockPlanningState должен быть взят
+// вызывающим), перепроверка занятости, вставка шапки (replacesPlanID>nil —
+// заменяющий план пересчёта), позиций и кусков. Возвращает сохранённую
+// шапку (с id и штампами БД). Ошибка в любой точке откатывает tx целиком:
+// в БД не остаётся даже шапки плана.
+func (s *Plan) buildAndSavePlan(ctx context.Context, tx port.Tx, req model.PlanningRequest, replacesPlanID *int64) (*model.ProductionPlan, error) {
+	// --- Снимок мира для чистого планировщика (внутри tx) ---
 	wcs, err := s.wcSources.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list work centers: %w", err)
@@ -84,14 +130,21 @@ func (s *Plan) Create(ctx context.Context, req model.PlanningRequest) (*model.Pr
 		Busy:           make(map[int64][]model.ScheduledOperation, len(wcs)),
 		Timezone:       s.cfg.Timezone,
 	}
+	// Версии календаря берутся на дату начала расчёта. Чтения справочника и
+	// календарей идут через пул, но это безопасно: записывающие команды
+	// держат тот же lock planning_state, что и эта транзакция, поэтому
+	// между снимком и COMMIT никто не изменит мощности.
+	startDate := model.NewDateFromTime(req.EarliestStartAt)
 	for _, wc := range wcs {
-		days, err := s.sched.GetWorkCenterDays(ctx, wc.ID)
+		days, err := s.sched.GetWorkCenterDays(ctx, wc.ID, startDate)
 		if err != nil {
 			return nil, fmt.Errorf("load schedule of wc %d: %w", wc.ID, err)
 		}
 		in.WeeklySchedule[wc.ID] = days
 
-		busy, err := s.repo.GetBusyOperations(ctx, nil, wc.ID, req.EarliestStartAt)
+		// Занятость читается через tx: свои будущие куски ещё не вставлены,
+		// чужие активные видны в снапшоте транзакции.
+		busy, err := s.repo.GetBusyOperations(ctx, tx, wc.ID, req.EarliestStartAt)
 		if err != nil {
 			return nil, fmt.Errorf("load busy ops of wc %d: %w", wc.ID, err)
 		}
@@ -103,48 +156,36 @@ func (s *Plan) Create(ctx context.Context, req model.PlanningRequest) (*model.Pr
 		return nil, err // ErrInvalidPlanningRequest | ErrNoFreeWindow
 	}
 
-	// --- Запись: транзакция, перепроверка занятости, вставка ---
-	// Вся вставка атомарна: nil из fn -> COMMIT, ошибка (в т.ч. конфликт
-	// перепроверки) -> ROLLBACK, в БД не остаётся даже шапки плана.
-	err = s.db.WithTx(ctx, func(tx port.Tx) error {
-		// Повторная проверка занятости ВНУТРИ транзакции: между снимком
-		// выше и этим моментом параллельный расчёт мог закоммитить план,
-		// занимающий те же слоты. FK/CHECK такой конфликт не ловят
-		// (пересечение интервалов в SQL-ограничениях не выражается),
-		// поэтому ловим здесь; ошибка откатит всё через WithTx.
-		if conflict, err := s.recheckBusy(ctx, tx, draft); err != nil {
-			return err
-		} else if conflict != "" {
-			return fmt.Errorf("%w: %s", model.ErrConflict, conflict)
-		}
+	// Повторная проверка занятости (страховка от команд, меняющих статус
+	// без planning_state lock — accept/reject/cancel): конфликт -> 409,
+	// tx откатится через WithTx.
+	if conflict, err := s.recheckBusy(ctx, tx, draft); err != nil {
+		return nil, err
+	} else if conflict != "" {
+		return nil, fmt.Errorf("%w: %s", model.ErrConflict, conflict)
+	}
 
-		if _, err := s.repo.Insert(ctx, tx, &draft.Plan); err != nil {
-			return err
-		}
-		itemIDByItemIdx := make(map[int]int64, len(draft.Items))
-		for i := range draft.Items {
-			it := &draft.Items[i]
-			it.ProductionPlanID = draft.Plan.ID
-			if _, err := s.repo.InsertItem(ctx, tx, it); err != nil {
-				return err
-			}
-			itemIDByItemIdx[i] = it.ID
-		}
-		for i := range draft.Operations {
-			op := &draft.Operations[i]
-			op.ProductionPlanItemID = itemIDByItemIdx[draft.OperationItemIdx[i]]
-			if _, err := s.repo.InsertOperation(ctx, tx, op); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
+	draft.Plan.ReplacesPlanID = replacesPlanID
+	if _, err := s.repo.Insert(ctx, tx, &draft.Plan); err != nil {
 		return nil, err
 	}
-	// Сборка ответа — после COMMIT: репозиторий читает уже закоммиченные
-	// строки через пул, tx ей не нужен.
-	return s.buildPlanResponse(ctx, &draft.Plan)
+	itemIDByItemIdx := make(map[int]int64, len(draft.Items))
+	for i := range draft.Items {
+		it := &draft.Items[i]
+		it.ProductionPlanID = draft.Plan.ID
+		if _, err := s.repo.InsertItem(ctx, tx, it); err != nil {
+			return nil, err
+		}
+		itemIDByItemIdx[i] = it.ID
+	}
+	for i := range draft.Operations {
+		op := &draft.Operations[i]
+		op.ProductionPlanItemID = itemIDByItemIdx[draft.OperationItemIdx[i]]
+		if _, err := s.repo.InsertOperation(ctx, tx, op); err != nil {
+			return nil, err
+		}
+	}
+	return &draft.Plan, nil
 }
 
 // recheckBusy — сравнивает куски draft с занятостью активных планов,
@@ -209,7 +250,9 @@ func (s *Plan) Reject(ctx context.Context, planID int64) (*model.PlanStatusRespo
 
 // CancelByOrder — POST /api/plans/orders/{orderId}/cancel.
 // PROPOSED/ACCEPTED -> CANCELLED (по orderId, не по planId).
-// Нет активного плана -> ErrNotFound.
+// Нет активного плана -> ErrNotFound. План в INVALIDATED терминален:
+// cancel его не меняет (и не возвращает ошибку, если активного плана нет
+// — 404, как раньше).
 func (s *Plan) CancelByOrder(ctx context.Context, orderID int64) (*model.PlanStatusResponse, error) {
 	plan, err := s.repo.CancelActiveByOrderID(ctx, orderID)
 	if err != nil {
@@ -223,10 +266,239 @@ func (s *Plan) CancelByOrder(ctx context.Context, orderID int64) (*model.PlanSta
 	}, nil
 }
 
+// Recalculate — POST /api/plans/orders/{orderId}/recalculate (#62):
+// новый PROPOSED-план взамен INVALIDATED. Снимок нормативов заказа
+// сверяется с прежним планом (состав позиций и операций обязан совпасть —
+// нормативы времени и календарь могут быть новыми, история не
+// перезаписывается); старый план остаётся INVALIDATED, у нового
+// заполняется replaces_plan_id.
+//
+// Алгоритм: BEGIN -> LockPlanningState -> поиск команды в журнале
+// planning_command (повтор с тем же commandId и тем же телом возвращает
+// прежний результат без новых записей; то же commandId с другим телом ->
+// 409 IDEMPOTENCY_KEY_REUSED) -> блокировка previousPlan FOR UPDATE:
+// 404 неверный id/чужой заказ, 409 при статусе != INVALIDATED,
+// существующей замене, активном варианте или начавшемся плане -> сверка
+// состава заказа -> buildAndSavePlan (снимок в tx, INVALIDATED мощность
+// не занимает) -> строка planning_command -> revision++ -> COMMIT.
+// Нет окон -> 409 NO_FREE_WINDOW: без шапки, резервов и команды; старый
+// план не восстанавливается. При потере ответа Java повторяет запрос с тем
+// же commandId и получает тот же план.
+func (s *Plan) Recalculate(ctx context.Context, orderID int64, req model.RecalculatePlanRequest) (*model.RecalculatePlanResponse, error) {
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+	// orderId пути обязан совпадать с orderId тела (иначе поиск команды
+	// и журнал команд разъезжаются между заказами).
+	if req.PlanningRequest.OrderID != orderID {
+		return nil, fmt.Errorf("%w: path orderId %d != planningRequest.orderId %d",
+			model.ErrInvalidPlanningRequest, orderID, req.PlanningRequest.OrderID)
+	}
+	hash, err := req.RequestHash()
+	if err != nil {
+		return nil, err
+	}
+
+	var saved *model.ProductionPlan
+	err = s.db.WithTx(ctx, func(tx port.Tx) error {
+		if err := s.planning.LockPlanningState(ctx, tx); err != nil {
+			return err
+		}
+
+		// 1) Идемпотентность: команда с этим commandId уже была?
+		existing, err := s.repo.GetPlanningCommand(ctx, tx, req.CommandId)
+		if err != nil {
+			return err
+		}
+		if existing != nil {
+			if existing.CommandType != model.CommandRecalculatePlan ||
+				existing.ExternalOrderID != orderID ||
+				existing.RequestHash != hash {
+				return fmt.Errorf("%w: commandId %s was used with a different request",
+					model.ErrIdempotencyKeyReused, req.CommandId)
+			}
+			if existing.ResultPlanID == 0 {
+				// Команда началась, но не завершилась — tx той попытки
+				// откатился вместе с журналом; такая строка невозможна,
+				// страхуемся конфликт-ошибкой.
+				return fmt.Errorf("%w: command %s has no result plan", model.ErrConflict, req.CommandId)
+			}
+			// Тот же запрос: вернуть прежний результат без новых записей.
+			prevResult, err := s.repo.GetByID(ctx, existing.ResultPlanID)
+			if err != nil {
+				return err
+			}
+			saved = prevResult
+			return nil
+		}
+
+		// 2) Блокировка предыдущего плана: статус/замена/принадлежность
+		// проверяются под FOR UPDATE до COMMIT.
+		prev, err := s.repo.GetByIDForUpdate(ctx, tx, req.PreviousPlanID)
+		if err != nil {
+			return err // ErrNotFound -> 404
+		}
+		if prev.ExternalOrderID != orderID {
+			// Чужой заказ = план этого заказа не существует (не раскрываем).
+			return fmt.Errorf("%w: plan %d does not belong to order %d",
+				model.ErrNotFound, req.PreviousPlanID, orderID)
+		}
+		if prev.Status != model.PlanStatusInvalidated {
+			return fmt.Errorf("%w: plan %d has status %s, only INVALIDATED can be recalculated",
+				model.ErrConflict, prev.ID, prev.Status)
+		}
+		// Существующая замена: replaces_plan_id хранится на новом плане,
+		// поэтому ищем план, ссылающийся на prev (UNIQUE гарантирует одну).
+		if replacement, err := s.repo.FindReplacementOfPlan(ctx, tx, prev.ID); err != nil {
+			return err
+		} else if replacement != nil {
+			return fmt.Errorf("%w: plan %d already replaced by plan %d",
+				model.ErrPlanAlreadyReplaced, prev.ID, replacement.ID)
+		}
+		if active, err := s.repo.FindActiveByOrderID(ctx, tx, orderID); err != nil {
+			return err
+		} else if active != nil {
+			return fmt.Errorf("%w: order %d already has active plan %d",
+				model.ErrConflict, orderID, active.ID)
+		}
+		// Начавшийся план не пересчитываем по «вымышленным остаткам».
+		if prev.PlannedStartAt != nil && !prev.PlannedStartAt.After(time.Now()) {
+			return fmt.Errorf("%w: plan %d started at %s",
+				model.ErrPlanAlreadyStarted, prev.ID, prev.PlannedStartAt.Format(time.RFC3339))
+		}
+
+		// 3) Сверка состава заказа с прежним планом: те же позиции
+		// (orderItem/product/quantity) и те же операции (id/последовательность/
+		// тип); нормативы времени и календарь могут быть новыми — расчёт
+		// идёт по актуальным данным.
+		if err := s.checkSnapshot(ctx, prev, &req.PlanningRequest); err != nil {
+			return err
+		}
+
+		// 4) Построение и запись нового плана (снимок в tx), строка команды,
+		// revision++. INVALIDATED-план мощность не занимает, его куски не
+		// мешают: планировщик видит только активные планы.
+		saved, err = s.buildAndSavePlan(ctx, tx, req.PlanningRequest, &prev.ID)
+		if err != nil {
+			return err // ErrNoFreeWindow и др.: tx откатится, старый план жив
+		}
+		if _, err := s.repo.InsertPlanningCommand(ctx, tx, &model.PlanningCommand{
+			CommandId:       req.CommandId,
+			CommandType:     model.CommandRecalculatePlan,
+			ExternalOrderID: orderID,
+			RequestHash:     hash,
+			ResultPlanID:    saved.ID,
+		}); err != nil {
+			return err
+		}
+		_, err = s.planning.IncrementPlanningRevision(ctx, tx)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	// Сборка ответа — после COMMIT (чтение закоммиченных строк через пул).
+	pr, err := s.buildPlanResponse(ctx, saved)
+	if err != nil {
+		return nil, err
+	}
+	replaces := int64(0)
+	if saved.ReplacesPlanID != nil {
+		replaces = *saved.ReplacesPlanID
+	}
+	return &model.RecalculatePlanResponse{ProductionPlanResponse: *pr, ReplacesPlanID: replaces}, nil
+}
+
+// checkSnapshot — сверка запроса пересчёта со «снимком нормативов» прежнего
+// плана: состав позиций (orderItem/product/quantity) и операций
+// (operationId/sequence/type) обязан совпасть. Расхождение = запрос не про
+// этот заказ -> 409; history не перезаписывается, новый план считает тот же
+// состав заказа по новым нормативам и календарям.
+func (s *Plan) checkSnapshot(ctx context.Context, prev *model.ProductionPlan, req *model.PlanningRequest) error {
+	prevItems, err := s.repo.GetItems(ctx, prev.ID)
+	if err != nil {
+		return fmt.Errorf("load items of previous plan %d: %w", prev.ID, err)
+	}
+	prevOps, err := s.repo.GetOperations(ctx, prev.ID)
+	if err != nil {
+		return fmt.Errorf("load operations of previous plan %d: %w", prev.ID, err)
+	}
+
+	type itemKey struct {
+		orderItemID int64
+		productID   int64
+		quantity    int
+	}
+	type opKey struct {
+		orderItemID int64
+		operationID int64
+		seq         int
+		opType      model.OperationType
+	}
+
+	prevItemSet := make(map[itemKey]struct{}, len(prevItems))
+	for _, it := range prevItems {
+		prevItemSet[itemKey{it.ExternalOrderItemID, it.ExternalProductID, it.Quantity}] = struct{}{}
+	}
+	prevOpSet := make(map[opKey]struct{})
+	for _, v := range prevOps {
+		prevOpSet[opKey{v.OrderItemID, v.ScheduledOperation.ExternalOperationID,
+			v.ScheduledOperation.SequenceNumber, v.ScheduledOperation.OperationType}] = struct{}{}
+	}
+
+	reqItemSet := make(map[itemKey]struct{}, len(req.Items))
+	reqOpSet := make(map[opKey]struct{})
+	for _, it := range req.Items {
+		k := itemKey{it.OrderItemID, it.ProductID, it.Quantity}
+		if _, dup := reqItemSet[k]; dup {
+			return fmt.Errorf("%w: duplicate item composition %d/%d/%d",
+				model.ErrInvalidPlanningRequest, it.OrderItemID, it.ProductID, it.Quantity)
+		}
+		reqItemSet[k] = struct{}{}
+		for _, op := range it.Operations {
+			ok := opKey{it.OrderItemID, op.OperationID, op.SequenceNumber, op.OperationType}
+			if _, dup := reqOpSet[ok]; dup {
+				return fmt.Errorf("%w: duplicate operation %d of item %d",
+					model.ErrInvalidPlanningRequest, op.OperationID, it.OrderItemID)
+			}
+			reqOpSet[ok] = struct{}{}
+		}
+	}
+
+	// Симметричная разность множеств: и лишние, и отсутствующие позиции
+	// означают, что снимок прежнего плана не соответствует запросу.
+	for k := range reqItemSet {
+		if _, ok := prevItemSet[k]; !ok {
+			return fmt.Errorf("%w: item %d (product %d, qty %d) is not in the snapshot of plan %d",
+				model.ErrConflict, k.orderItemID, k.productID, k.quantity, prev.ID)
+		}
+	}
+	for k := range prevItemSet {
+		if _, ok := reqItemSet[k]; !ok {
+			return fmt.Errorf("%w: snapshot of plan %d contains item %d (product %d, qty %d) missing from the request",
+				model.ErrConflict, prev.ID, k.orderItemID, k.productID, k.quantity)
+		}
+	}
+	for k := range reqOpSet {
+		if _, ok := prevOpSet[k]; !ok {
+			return fmt.Errorf("%w: operation %d (seq %d, %s) of item %d is not in the snapshot of plan %d",
+				model.ErrConflict, k.operationID, k.seq, k.opType, k.orderItemID, prev.ID)
+		}
+	}
+	for k := range prevOpSet {
+		if _, ok := reqOpSet[k]; !ok {
+			return fmt.Errorf("%w: snapshot of plan %d contains operation %d (seq %d, %s) of item %d missing from the request",
+				model.ErrConflict, prev.ID, k.operationID, k.seq, k.opType, k.orderItemID)
+		}
+	}
+	return nil
+}
+
 // transition — общий сценарий accept/reject: правила переходов проверяет
 // домен (CanTransitionTo), атомарность гонки гарантирует CAS в репозитории.
 // Двойная проверка не избыточна: CanTransitionTo отвечает за БИЗНЕС-запрет
 // (409 с осмысленным "нельзя"), CAS — за ГОНКУ (двое приняли один план).
+// INVALIDATED терминален: accept/reject из него дают 409.
 func (s *Plan) transition(ctx context.Context, planID int64, to model.PlanStatus) (*model.PlanStatusResponse, error) {
 	current, err := s.repo.GetByID(ctx, planID)
 	if err != nil {
@@ -246,6 +518,36 @@ func (s *Plan) transition(ctx context.Context, planID int64, to model.PlanStatus
 		Status:    updated.Status,
 		UpdatedAt: updated.UpdatedAt,
 	}, nil
+}
+
+// GetChanges — GET /api/plans/{planId}/changes: журнал plan_change плана
+// (план-чтения #61). Нет плана -> ErrNotFound (404); без изменений ->
+// пустой список. Работает и для инвалидированных планов — именно они
+// составляют большую часть журнала.
+func (s *Plan) GetChanges(ctx context.Context, planID int64) ([]model.PlanChangeResponse, error) {
+	plan, err := s.repo.GetByID(ctx, planID)
+	if err != nil {
+		return nil, err // ErrNotFound -> 404
+	}
+	rows, err := s.changes.GetChangesByPlanID(ctx, planID)
+	if err != nil {
+		return nil, fmt.Errorf("load plan_change of plan %d: %w", planID, err)
+	}
+	out := make([]model.PlanChangeResponse, 0, len(rows))
+	for _, c := range rows {
+		out = append(out, model.PlanChangeResponse{
+			ChangeId:     strconv.FormatInt(c.ID, 10),
+			PlanID:       c.PlanID,
+			OrderID:      plan.ExternalOrderID,
+			CommandId:    c.CommandId,
+			ChangeType:   c.ChangeType,
+			OldStatus:    c.OldStatus,
+			NewStatus:    c.NewStatus,
+			WorkCenterID: c.WorkCenterID,
+			CreatedAt:    c.CreatedAt,
+		})
+	}
+	return out, nil
 }
 
 // buildPlanResponse — внутренний маппинг домена в ProductionPlanResponse

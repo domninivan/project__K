@@ -52,12 +52,14 @@ func run() error {
 	workCenterRepo := repository.NewWorkCenter(pool)
 	planRepo := repository.NewPlan(pool)
 	scheduleRepo := repository.NewSchedule(pool)
+	planningRepo := repository.NewPlanningState(pool)
+	planChangeRepo := repository.NewPlanChange(pool) // журнал plan_change (#61)
+	txManager := repository.NewTxManager(pool)
 
 	healthSvc := service.NewHealth(healthRepo)
-	workCenterSvc := service.NewWorkCenter(workCenterRepo)
-	planSvc := service.NewPlan(planRepo, workCenterRepo, scheduleRepo,
-		repository.NewTxManager(pool), cfg)
-	scheduleSvc := service.NewSchedule(scheduleRepo, cfg.Timezone)
+	workCenterSvc := service.NewWorkCenter(workCenterRepo, planningRepo, planRepo, planChangeRepo, txManager, cfg.Timezone)
+	planSvc := service.NewPlan(planRepo, workCenterRepo, scheduleRepo, planChangeRepo, planningRepo, txManager, cfg)
+	scheduleSvc := service.NewSchedule(scheduleRepo, workCenterRepo, planningRepo, planRepo, planChangeRepo, txManager, cfg.Timezone)
 
 	handlers := router.Handlers{
 		Health:     handler.NewHealth(healthSvc, httpLog),

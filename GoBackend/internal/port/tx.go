@@ -6,10 +6,12 @@ import "context"
 // проходит граница бизнес-операции (TxManager.WithTx), но не знает, ЧЕМ
 // физически является транзакция. Реализация — pgx.Tx через адаптер.
 // Методов ровно столько, сколько использует репозиторий: QueryRow
-// (вставки с RETURNING id) и Query (выборки занятости внутри tx).
+// (вставки с RETURNING id), Query (выборки внутри tx) и Exec
+// (массовые вставки unnest / DELETE без RETURNING).
 type Tx interface {
 	QueryRow(ctx context.Context, sql string, args ...any) Row
 	Query(ctx context.Context, sql string, args ...any) (Rows, error)
+	Exec(ctx context.Context, sql string, args ...any) error
 }
 
 // Row — одна строка результата (подмножество pgx.Row).
