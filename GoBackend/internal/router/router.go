@@ -43,6 +43,8 @@ func New(h Handlers, logger *slog.Logger) *gin.Engine {
 	api.POST("/plans/orders/:orderId/recalculate", h.Plan.RecalculateOrderPlan)
 
 	api.GET("/schedule", h.Schedule.GetSchedule)
+	api.GET("/utilization", h.Schedule.GetUtilization)
+	api.GET("/work-centers/:id/utilization/days", h.Schedule.GetWorkCenterUtilizationDays)
 
 	return r
 }

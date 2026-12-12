@@ -67,3 +67,17 @@ func (r *PlanningState) CurrentRevision(ctx context.Context) (int64, error) {
 	}
 	return revision, nil
 }
+
+// CurrentRevisionTx — revision внутри ЗАДАННОЙ транзакции (#63): для
+// read-снимка загрузки revision обязан читаться тем же снапшотом, что и
+// станки/календари/операции, иначе ответ отстанет или забежит вперёд.
+func (r *PlanningState) CurrentRevisionTx(ctx context.Context, tx port.Tx) (int64, error) {
+	var revision int64
+	err := tx.QueryRow(ctx, `
+		SELECT revision FROM planning_state WHERE id = 1
+	`).Scan(&revision)
+	if err != nil {
+		return 0, fmt.Errorf("read planning_state.revision (tx): %w", err)
+	}
+	return revision, nil
+}

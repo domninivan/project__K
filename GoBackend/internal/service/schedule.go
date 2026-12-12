@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"sort"
 	"time"
 
 	"github.com/domninivan/project__K/GoBackend/internal/model"
@@ -13,6 +12,8 @@ import (
 // ScheduleRepository — зависимости для расписаний и Ганта
 // (реализация repository.Schedule). После миграции 000006 старая таблица
 // work_center_schedule удалена: чтения идут через версионный календарь.
+// С #63 в интерфейсе и снимок загрузки: LoadUtilizationInput читается
+// внутри read-транзакции вместе с GetPlanningRevision.
 type ScheduleRepository interface {
 	GetWorkCenterByID(ctx context.Context, workCenterID int64) (*model.WorkCenter, error)
 	GetWorkCenterDays(ctx context.Context, workCenterID int64, onDate model.Date) ([]model.ScheduleDay, error)
@@ -20,9 +21,18 @@ type ScheduleRepository interface {
 	HasCalendarVersionOn(ctx context.Context, exec port.Tx, workCenterID int64, date model.Date) (bool, error)
 	InsertCalendarVersion(ctx context.Context, tx port.Tx, workCenterID int64, date model.Date, days []model.ScheduleDay) (int64, error)
 	GetBusyOperationsView(ctx context.Context, from, to time.Time) ([]model.ScheduledOperationView, error)
+	LoadUtilizationInput(ctx context.Context, tx port.Tx, from, to time.Time, filters model.UtilizationFilters) (model.UtilizationInput, error)
+	GetPlanningRevision(ctx context.Context, tx port.Tx) (int64, error)
 }
 
-// Schedule — версионные календари, календарная доступность и общий Гант.
+// ReadTxManager — READ ONLY REPEATABLE READ транзакция для согласованных
+// снимков чтения (#63). Реализация — тот же repository.TxManager.
+type ReadTxManager interface {
+	WithReadTx(ctx context.Context, fn func(tx port.Tx) error) error
+}
+
+// Schedule — версионные календари, календарная доступность, общий Гант
+// и загрузка за период (#63).
 type Schedule struct {
 	repo     ScheduleRepository
 	wc       WorkCenterRepository // LockByID/TouchVersion: календарь — свойство станка
@@ -30,14 +40,22 @@ type Schedule struct {
 	impact   CapacityImpactSource
 	changes  PlanChangeJournal // журнал plan_change + инвалидирование планов (#61)
 	db       TxManager
+	readTx   ReadTxManager  // тот же TxManager, если он умеет READ ONLY транзакции
 	timezone *time.Location // cfg.Timezone, напр. Europe/Moscow
 	nowFn    func() time.Time
 }
 
 func NewSchedule(repo ScheduleRepository, wc WorkCenterRepository, planning PlanningStateControl,
 	impact CapacityImpactSource, changes PlanChangeJournal, db TxManager, timezone *time.Location) *Schedule {
-	return &Schedule{repo: repo, wc: wc, planning: planning, impact: impact, changes: changes,
+	s := &Schedule{repo: repo, wc: wc, planning: planning, impact: impact, changes: changes,
 		db: db, timezone: timezone, nowFn: time.Now}
+	// ReadTxManager — опциональное расширение того же TxManager: прод-объект
+	// реализует оба метода; старые фейки тестов — только WithTx, для них
+	// снимок загрузки строится обычной транзакцией (фолбэк в loadUtilizationSnapshot).
+	if rm, ok := db.(ReadTxManager); ok {
+		s.readTx = rm
+	}
+	return s
 }
 
 // todayDate — текущая дата в таймзоне проекта (Europe/Moscow).
@@ -244,54 +262,163 @@ func (s *Schedule) Availability(ctx context.Context, workCenterID int64, from, t
 	}, nil
 }
 
-// GeneralSchedule — GET /api/schedule?from=&to= (Гант). Отдаёт
-// model.ScheduleResponse, сгруппированный по workCenterId. Учитываются
-// только операции активных планов (PROPOSED/ACCEPTED) — фильтр в SQL.
-// Расширения #63 (фильтры, planStatus, workingIntervals) — отдельная задача.
-func (s *Schedule) GeneralSchedule(ctx context.Context, from, to time.Time) (*model.ScheduleResponse, error) {
-	if from.After(to) {
+// GeneralSchedule — GET /api/schedule?from=&to= (общий Гант). Учитываются
+// только операции активных планов (PROPOSED/ACCEPTED). Расширения #63:
+// фильтры workCenterId/operationType (совместные; по типу — уникальные
+// станки с этим типом и ВСЯ их занятость), planStatus у операций,
+// workingIntervals станка (фонд внутри периода), timezone/planningRevision/
+// calculatedAt. Снимок читается одной read-транзакцией — старый календарь
+// не смешивается с новыми планами. Операции отдаются исходными интервалами
+// (деление на дни делает фронт), scheduledOperationId не меняется.
+func (s *Schedule) GeneralSchedule(ctx context.Context, from, to time.Time,
+	filters model.UtilizationFilters) (*model.ScheduleResponse, error) {
+	if from.After(to) || from.Equal(to) {
 		return nil, model.ErrInvalidDate
 	}
-	views, err := s.repo.GetBusyOperationsView(ctx, from, to)
+	revision, input, err := s.loadUtilizationSnapshot(ctx, from, to, filters)
 	if err != nil {
-		return nil, fmt.Errorf("load schedule operations: %w", err)
+		return nil, fmt.Errorf("load gantt snapshot: %w", err)
+	}
+	if filters.WorkCenterID > 0 && len(input.WorkCenters) == 0 {
+		return nil, model.ErrNotFound // неизвестный станок
 	}
 
-	// Группировка по станкам; SQL отдаёт по work_center_id, start_at,
-	// но порядок станков гарантируем сами (сортировка по id), а операции
-	// внутри станка идут в порядке выборки.
-	resp := &model.ScheduleResponse{From: from, To: to}
-	order := make([]int64, 0)
-	byWC := make(map[int64]*model.ScheduleWorkCenterResponse)
-	for _, v := range views {
-		wc, ok := byWC[v.ScheduledOperation.WorkCenterID]
-		if !ok {
-			wc = &model.ScheduleWorkCenterResponse{
-				WorkCenterID:    v.ScheduledOperation.WorkCenterID,
-				WorkCenterCode:  v.WorkCenterCode,
-				WorkCenterTitle: v.WorkCenterTitle,
-				Operations:      make([]model.ScheduleOperationResponse, 0),
-			}
-			byWC[wc.WorkCenterID] = wc
-			order = append(order, wc.WorkCenterID)
-		}
-		wc.Operations = append(wc.Operations, model.ScheduleOperationResponse{
-			ScheduledOperationID: v.ScheduledOperation.ID,
-			OrderID:              v.OrderID,
-			OrderItemID:          v.OrderItemID,
-			ProductID:            v.ProductID,
-			OperationType:        v.ScheduledOperation.OperationType,
-			SequenceNumber:       v.ScheduledOperation.SequenceNumber,
-			StartAt:              v.ScheduledOperation.StartAt,
-			FinishAt:             v.ScheduledOperation.FinishAt,
-		})
+	opsByWC := make(map[int64][]model.ScheduledOperationView)
+	for _, op := range input.Operations {
+		opsByWC[op.ScheduledOperation.WorkCenterID] =
+			append(opsByWC[op.ScheduledOperation.WorkCenterID], op)
 	}
-	sort.Slice(order, func(i, j int) bool { return order[i] < order[j] })
-	for _, id := range order {
-		resp.WorkCenters = append(resp.WorkCenters, *byWC[id])
+
+	resp := &model.ScheduleResponse{
+		From:             from,
+		To:               to,
+		Timezone:         s.timezone.String(),
+		PlanningRevision: revision,
+		CalculatedAt:     s.nowFn(),
+	}
+	// Станки сортируются по id (SQL отдаёт по id).
+	for _, wc := range input.WorkCenters {
+		gwc := model.ScheduleWorkCenterResponse{
+			WorkCenterID:    wc.ID,
+			WorkCenterCode:  wc.Code,
+			WorkCenterTitle: wc.Title,
+			Operations:      make([]model.ScheduleOperationResponse, 0),
+		}
+		for _, w := range workingWindows(input, wc, from, to, s.timezone) {
+			gwc.WorkingIntervals = append(gwc.WorkingIntervals,
+				model.AvailabilityInterval{StartAt: w.start, EndAt: w.end})
+		}
+		if gwc.WorkingIntervals == nil {
+			gwc.WorkingIntervals = []model.AvailabilityInterval{} // JSON [] вместо null
+		}
+		for _, v := range opsByWC[wc.ID] {
+			gwc.Operations = append(gwc.Operations, model.ScheduleOperationResponse{
+				ScheduledOperationID: v.ScheduledOperation.ID,
+				OrderID:              v.OrderID,
+				OrderItemID:          v.OrderItemID,
+				ProductID:            v.ProductID,
+				OperationType:        v.ScheduledOperation.OperationType,
+				SequenceNumber:       v.ScheduledOperation.SequenceNumber,
+				StartAt:              v.ScheduledOperation.StartAt,
+				FinishAt:             v.ScheduledOperation.FinishAt,
+				PlanStatus:           v.PlanStatus,
+			})
+		}
+		resp.WorkCenters = append(resp.WorkCenters, gwc)
 	}
 	if resp.WorkCenters == nil {
 		resp.WorkCenters = []model.ScheduleWorkCenterResponse{} // JSON [] вместо null
 	}
 	return resp, nil
+}
+
+// Utilization — GET /api/utilization?from=&to=... (#63): загрузка выбранных
+// станков за период. Период [from, to), from < to, максимум 366*24 ч.
+// Один расчёт для экрана планировщика и отчёта 1С (через Java). Снимок —
+// read-транзакция; расчёт — чистые функции CalculateUtilization.
+// Ошибки: 400 (кривой период/тип), 404 (неизвестный станок), 409
+// SCHEDULE_INCONSISTENT (пересечение операций / операция вне фонда).
+func (s *Schedule) Utilization(ctx context.Context, from, to time.Time,
+	filters model.UtilizationFilters) (*model.UtilizationResponse, error) {
+
+	if err := model.ValidateUtilizationPeriod(from, to); err != nil {
+		return nil, err
+	}
+	if filters.OperationType != "" && !filters.OperationType.IsValid() {
+		return nil, fmt.Errorf("%w: unknown operationType %q",
+			model.ErrInvalidOperationTypes, filters.OperationType)
+	}
+
+	revision, input, err := s.loadUtilizationSnapshot(ctx, from, to, filters)
+	if err != nil {
+		return nil, fmt.Errorf("load utilization snapshot: %w", err)
+	}
+	if filters.WorkCenterID > 0 && len(input.WorkCenters) == 0 {
+		return nil, model.ErrNotFound // неизвестный станок
+	}
+
+	rows, totals, err := CalculateUtilization(input, from, to, s.timezone)
+	if err != nil {
+		return nil, err // *model.InconsistentScheduleError -> 409
+	}
+	if rows == nil {
+		rows = []model.UtilizationWorkCenter{} // JSON [] вместо null
+	}
+	return &model.UtilizationResponse{
+		From:             from,
+		To:               to,
+		Timezone:         s.timezone.String(),
+		PlanningRevision: revision,
+		CalculatedAt:     s.nowFn(),
+		WorkCenters:      rows,
+		Totals:           totals,
+	}, nil
+}
+
+// WorkCenterUtilizationDays — GET /api/work-centers/{id}/utilization/days
+// (#63): детализация загрузки станка по дням в timezone проекта. Тот же
+// заголовок периода/revision; дни с нулевым фондом возвращаются явно,
+// у крайних дней периода учитывается только часть суток. Дневные секунды
+// сходятся с итогом за период (Totals).
+func (s *Schedule) WorkCenterUtilizationDays(ctx context.Context, workCenterID int64,
+	from, to time.Time) (*model.WorkCenterUtilizationDaysResponse, error) {
+
+	if err := model.ValidateUtilizationPeriod(from, to); err != nil {
+		return nil, err
+	}
+	revision, input, err := s.loadUtilizationSnapshot(ctx, from, to,
+		model.UtilizationFilters{WorkCenterID: workCenterID})
+	if err != nil {
+		return nil, fmt.Errorf("load utilization days snapshot: %w", err)
+	}
+	if len(input.WorkCenters) == 0 {
+		return nil, model.ErrNotFound // нет станка
+	}
+	wc := input.WorkCenters[0]
+
+	ops := make([]model.ScheduledOperationView, 0)
+	for _, op := range input.Operations {
+		if op.ScheduledOperation.WorkCenterID == workCenterID {
+			ops = append(ops, op)
+		}
+	}
+	days, totals, err := AggregateUtilizationByDay(input, wc, ops, from, to, s.timezone)
+	if err != nil {
+		return nil, err
+	}
+	if days == nil {
+		days = []model.UtilizationDay{} // JSON [] вместо null
+	}
+	return &model.WorkCenterUtilizationDaysResponse{
+		WorkCenterID:     wc.ID,
+		WorkCenterCode:   wc.Code,
+		WorkCenterTitle:  wc.Title,
+		From:             from,
+		To:               to,
+		Timezone:         s.timezone.String(),
+		PlanningRevision: revision,
+		CalculatedAt:     s.nowFn(),
+		Days:             days,
+		Totals:           totals,
+	}, nil
 }

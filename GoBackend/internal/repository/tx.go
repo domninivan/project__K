@@ -88,3 +88,26 @@ func (m *TxManager) WithTx(ctx context.Context, fn func(tx port.Tx) error) error
 	}
 	return nil
 }
+
+// WithReadTx — READ ONLY REPEATABLE READ транзакция для согласованных
+// снимков чтения (#63): станки, календари, операции и planning_state.revision
+// читаются одним снапшотом, старый календарь не смешивается с новыми
+// планами. Записи в такой транзакции невозможны по построению (READ ONLY),
+// при ошибке из fn — откат, при nil — закрытие.
+func (m *TxManager) WithReadTx(ctx context.Context, fn func(tx port.Tx) error) error {
+	tx, err := m.pool.BeginTx(ctx, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	})
+	if err != nil {
+		return fmt.Errorf("begin read tx: %w", err)
+	}
+	if err := fn(txAdapter{tx: tx}); err != nil {
+		_ = tx.Rollback(ctx)
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit read tx: %w", err)
+	}
+	return nil
+}

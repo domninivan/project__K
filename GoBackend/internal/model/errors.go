@@ -30,6 +30,9 @@ var (
 	// Задача #62: повторный расчёт INVALIDATED-плана.
 	ErrIdempotencyKeyReused = errors.New("commandId already used with a different request body") // 409
 	ErrPlanAlreadyReplaced  = errors.New("plan has already been replaced")                       // 409
+
+	// Задача #63: загрузка за период и общий Гант.
+	ErrScheduleInconsistent = errors.New("SCHEDULE_INCONSISTENT") // 409
 )
 
 // ValidateUUID — канонический формат UUID (8-4-4-4-12 hex). Используется
@@ -61,6 +64,8 @@ func CodeError(err error) string {
 		return "VERSION_CONFLICT"
 	case errors.Is(err, ErrPlanAlreadyStarted):
 		return "PLAN_ALREADY_STARTED"
+	case errors.Is(err, ErrScheduleInconsistent):
+		return "SCHEDULE_INCONSISTENT"
 	case errors.Is(err, ErrArchived):
 		return "WORK_CENTER_ARCHIVED"
 	case errors.Is(err, ErrInvalidScheduleDay),

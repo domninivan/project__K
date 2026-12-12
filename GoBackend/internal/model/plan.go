@@ -229,16 +229,22 @@ type PlanOperationResponse struct {
 }
 
 type ScheduleResponse struct {
-	From        time.Time                    `json:"from"`
-	To          time.Time                    `json:"to"`
-	WorkCenters []ScheduleWorkCenterResponse `json:"workCenters"`
+	From             time.Time                    `json:"from"`
+	To               time.Time                    `json:"to"`
+	Timezone         string                       `json:"timezone"`         // #63: раскладка дней/окон
+	PlanningRevision int64                        `json:"planningRevision"` // #63: снимок reading
+	CalculatedAt     time.Time                    `json:"calculatedAt"`
+	WorkCenters      []ScheduleWorkCenterResponse `json:"workCenters"`
 }
 
 type ScheduleWorkCenterResponse struct {
-	WorkCenterID    int64                       `json:"workCenterId"`
-	WorkCenterCode  string                      `json:"workCenterCode"`
-	WorkCenterTitle string                      `json:"workCenterTitle"`
-	Operations      []ScheduleOperationResponse `json:"operations"`
+	WorkCenterID    int64  `json:"workCenterId"`
+	WorkCenterCode  string `json:"workCenterCode"`
+	WorkCenterTitle string `json:"workCenterTitle"`
+	// WorkingIntervals — рабочие окна станка внутри периода (#63, Гант):
+	// раскрытие действующих версий календаря, занятость НЕ вычитается.
+	WorkingIntervals []AvailabilityInterval      `json:"workingIntervals"`
+	Operations       []ScheduleOperationResponse `json:"operations"`
 }
 
 type ScheduleOperationResponse struct {
@@ -250,6 +256,9 @@ type ScheduleOperationResponse struct {
 	SequenceNumber       int           `json:"sequenceNumber"`
 	StartAt              time.Time     `json:"startAt"`
 	FinishAt             time.Time     `json:"finishAt"`
+	// PlanStatus — статус плана-владельца (#63): PROPOSED или ACCEPTED
+	// (иные статусы в Гант не попадают — фильтр в SQL).
+	PlanStatus PlanStatus `json:"planStatus"`
 }
 
 type PlanStatusResponse struct {
