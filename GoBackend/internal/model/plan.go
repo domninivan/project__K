@@ -90,8 +90,11 @@ type ProductionPlan struct {
 	PlannedFinishAt *time.Time
 	OnTime          *bool
 	Status          PlanStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// ReplacesPlanID — заменённый план (команда RECALCULATE_PLAN, #62);
+	// nil для обычных планов, созданных POST /api/plans.
+	ReplacesPlanID *int64
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type ProductionPlanItem struct {

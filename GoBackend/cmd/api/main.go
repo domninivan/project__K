@@ -58,7 +58,7 @@ func run() error {
 
 	healthSvc := service.NewHealth(healthRepo)
 	workCenterSvc := service.NewWorkCenter(workCenterRepo, planningRepo, planRepo, planChangeRepo, txManager, cfg.Timezone)
-	planSvc := service.NewPlan(planRepo, workCenterRepo, scheduleRepo, planChangeRepo, txManager, cfg)
+	planSvc := service.NewPlan(planRepo, workCenterRepo, scheduleRepo, planChangeRepo, planningRepo, txManager, cfg)
 	scheduleSvc := service.NewSchedule(scheduleRepo, workCenterRepo, planningRepo, planRepo, planChangeRepo, txManager, cfg.Timezone)
 
 	handlers := router.Handlers{

@@ -28,6 +28,7 @@ func NewPlan(pool *pgxpool.Pool) *Plan {
 const planColumns = `
 	id, external_order_id, due_date, priority,
 	planned_start_at, planned_finish_at, on_time, status,
+	replaces_plan_id,
 	created_at, updated_at
 `
 
@@ -44,6 +45,7 @@ func scanPlanInto(row pgx.Row) (*model.ProductionPlan, error) {
 	)
 	err := row.Scan(&p.ID, &p.ExternalOrderID, &due, &priority,
 		&p.PlannedStartAt, &p.PlannedFinishAt, &p.OnTime, &status,
+		&p.ReplacesPlanID,
 		&p.CreatedAt, &p.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, model.ErrNotFound
@@ -64,19 +66,23 @@ func scanPlanInto(row pgx.Row) (*model.ProductionPlan, error) {
 // Insert — вставка шапки плана, возвращает сгенерированный id.
 // created_at/updated_at проставляет БД (DEFAULT now()), сканируем их обратно
 // в структуру. Статус ожидается уже валидным (CHECK в схеме страхует).
+// ReplacesPlanID заполняется только пересчётом (#62); нарушение UNIQUE
+// replaces_plan_id (двойная замена одного плана) -> ErrConflict.
 func (r *Plan) Insert(ctx context.Context, tx port.Tx, plan *model.ProductionPlan) (int64, error) {
 	err := tx.QueryRow(ctx, `
 		INSERT INTO production_plan
 			(external_order_id, due_date, priority,
-			 planned_start_at, planned_finish_at, on_time, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+			 planned_start_at, planned_finish_at, on_time, status,
+			 replaces_plan_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING id, created_at, updated_at
 	`,
 		plan.ExternalOrderID, plan.DueDate.Time(), plan.Priority,
 		plan.PlannedStartAt, plan.PlannedFinishAt, plan.OnTime, plan.Status,
+		plan.ReplacesPlanID,
 	).Scan(&plan.ID, &plan.CreatedAt, &plan.UpdatedAt)
 	if err != nil {
-		return 0, fmt.Errorf("insert production_plan: %w", err)
+		return 0, mapPgError(err, "insert production_plan")
 	}
 	return plan.ID, nil
 }
@@ -134,6 +140,113 @@ func (r *Plan) GetByID(ctx context.Context, planID int64) (*model.ProductionPlan
 		return nil, fmt.Errorf("get production_plan by id: %w", err)
 	}
 	return p, nil
+}
+
+// GetByIDForUpdate — шапка плана с FOR UPDATE внутри tx пересчёта (#62):
+// блокировка строки до COMMIT гарантирует, что статус/замена/принадлежность
+// проверяются и используются атомарно (параллельная команда ждёт).
+// Нет строки -> model.ErrNotFound.
+func (r *Plan) GetByIDForUpdate(ctx context.Context, tx port.Tx, planID int64) (*model.ProductionPlan, error) {
+	p, err := scanPlanInto(tx.QueryRow(ctx, `
+		SELECT `+planColumns+`
+		  FROM production_plan
+		 WHERE id = $1
+		 FOR UPDATE
+	`, planID))
+	if err != nil {
+		return nil, fmt.Errorf("lock production_plan by id: %w", err)
+	}
+	return p, nil
+}
+
+// FindActiveByOrderID — активный план заказа (PROPOSED/ACCEPTED) под FOR
+// UPDATE в tx пересчёта (#62): перед вставкой заменяющего плана проверяем,
+// что активного варианта ещё нет (инвариант страхует и частичный уникальный
+// индекс uq_production_plan_active_order). Нет -> nil, nil (не ошибка).
+func (r *Plan) FindActiveByOrderID(ctx context.Context, tx port.Tx, orderID int64) (*model.ProductionPlan, error) {
+	p, err := scanPlanInto(tx.QueryRow(ctx, `
+		SELECT `+planColumns+`
+		  FROM production_plan
+		 WHERE external_order_id = $1
+		   AND status IN ('PROPOSED', 'ACCEPTED')
+		 ORDER BY id DESC
+		 LIMIT 1
+		 FOR UPDATE
+	`, orderID))
+	if errors.Is(err, model.ErrNotFound) { // сканер конвертирует ErrNoRows
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find active production_plan by order: %w", err)
+	}
+	return p, nil
+}
+
+// FindReplacementOfPlan — план, заменяющий данный (replaces_plan_id = planID),
+// под FOR UPDATE в tx пересчёта (#62). Ссылка хранится на НОВОМ плане,
+// поэтому «уже заменён» проверяется обратным запросом; UNIQUE
+// uq_production_plan_replaces гарантирует не более одной замены.
+// Нет замены -> nil, nil.
+func (r *Plan) FindReplacementOfPlan(ctx context.Context, tx port.Tx, planID int64) (*model.ProductionPlan, error) {
+	p, err := scanPlanInto(tx.QueryRow(ctx, `
+		SELECT `+planColumns+`
+		  FROM production_plan
+		 WHERE replaces_plan_id = $1
+		 ORDER BY id DESC
+		 LIMIT 1
+		 FOR UPDATE
+	`, planID))
+	if errors.Is(err, model.ErrNotFound) { // сканер конвертирует ErrNoRows
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find replacement of production_plan %d: %w", planID, err)
+	}
+	return p, nil
+}
+
+// InsertPlanningCommand — строка журнала planning_command (внутри tx команды).
+// Нарушение UNIQUE command_id (параллельный повтор той же команды) -> ErrConflict.
+func (r *Plan) InsertPlanningCommand(ctx context.Context, tx port.Tx, cmd *model.PlanningCommand) (int64, error) {
+	err := tx.QueryRow(ctx, `
+		INSERT INTO planning_command
+			(command_id, command_type, external_order_id, request_hash, result_plan_id)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id, created_at
+	`,
+		cmd.CommandId, cmd.CommandType, cmd.ExternalOrderID, cmd.RequestHash, cmd.ResultPlanID,
+	).Scan(&cmd.ID, &cmd.CreatedAt)
+	if err != nil {
+		return 0, mapPgError(err, "insert planning_command")
+	}
+	return cmd.ID, nil
+}
+
+// GetPlanningCommand — команда журнала по commandId под FOR UPDATE в tx
+// (сериализует параллельные повторы). Нет -> nil, nil.
+func (r *Plan) GetPlanningCommand(ctx context.Context, tx port.Tx, commandId string) (*model.PlanningCommand, error) {
+	var (
+		c       model.PlanningCommand
+		resPlan *int64
+	)
+	err := tx.QueryRow(ctx, `
+		SELECT id, command_id, command_type, external_order_id, request_hash,
+		       result_plan_id, created_at
+		  FROM planning_command
+		 WHERE command_id = $1
+		 FOR UPDATE
+	`, commandId).Scan(&c.ID, &c.CommandId, &c.CommandType, &c.ExternalOrderID,
+		&c.RequestHash, &resPlan, &c.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get planning_command: %w", err)
+	}
+	if resPlan != nil {
+		c.ResultPlanID = *resPlan
+	}
+	return &c, nil
 }
 
 // GetByOrderID — план Java-заказа. У заказа может быть несколько планов

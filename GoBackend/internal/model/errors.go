@@ -26,6 +26,10 @@ var (
 	ErrInvalidOperationTypes = errors.New("invalid operation types")               // 400
 	ErrEmptyOperationTypes   = errors.New("empty operation types are not allowed") // 400
 	ErrPlanAlreadyStarted    = errors.New("plan already started")                  // 409
+
+	// Задача #62: повторный расчёт INVALIDATED-плана.
+	ErrIdempotencyKeyReused = errors.New("commandId already used with a different request body") // 409
+	ErrPlanAlreadyReplaced  = errors.New("plan has already been replaced")                       // 409
 )
 
 // ValidateUUID — канонический формат UUID (8-4-4-4-12 hex). Используется
