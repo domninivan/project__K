@@ -27,6 +27,11 @@ func (a txAdapter) Query(ctx context.Context, sql string, args ...any) (port.Row
 	return rows, nil
 }
 
+func (a txAdapter) Exec(ctx context.Context, sql string, args ...any) error {
+	_, err := a.tx.Exec(ctx, sql, args...)
+	return err
+}
+
 // NewTx — оборачивает pgx.Tx в контракт port.Tx. Для тестов и сценариев,
 // где транзакция открыта вручную (repository-интеграционные тесты пишут
 // в БД через Begin/Rollback напрямую, без TxManager).
@@ -49,6 +54,11 @@ func (p poolAdapter) Query(ctx context.Context, sql string, args ...any) (port.R
 		return nil, err
 	}
 	return rows, nil
+}
+
+func (p poolAdapter) Exec(ctx context.Context, sql string, args ...any) error {
+	_, err := p.pool.Exec(ctx, sql, args...)
+	return err
 }
 
 // TxManager — реализация контракта транзакций сервиса поверх pgxpool.Pool.

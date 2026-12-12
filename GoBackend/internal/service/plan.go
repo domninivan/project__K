@@ -30,9 +30,11 @@ type WorkCenterSourceForPlan interface {
 	List(ctx context.Context) ([]model.WorkCenter, error)
 }
 
-// ScheduleSourceForPlan — недельные шаблоны станков для PlannerInput.
+// ScheduleSourceForPlan — дни версии календаря станка для PlannerInput.
+// Версия берётся действующей на дату начала расчёта (последняя с
+// effective_from <= даты): будущая версия не меняет доступность сегодня.
 type ScheduleSourceForPlan interface {
-	GetWorkCenterDays(ctx context.Context, workCenterID int64) ([]model.ScheduleDay, error)
+	GetWorkCenterDays(ctx context.Context, workCenterID int64, onDate model.Date) ([]model.ScheduleDay, error)
 }
 
 // TxManager — контракт транзакций глазами сервиса (реализация —
@@ -84,8 +86,11 @@ func (s *Plan) Create(ctx context.Context, req model.PlanningRequest) (*model.Pr
 		Busy:           make(map[int64][]model.ScheduledOperation, len(wcs)),
 		Timezone:       s.cfg.Timezone,
 	}
+	// Версии календаря берутся на дату начала расчёта: с #61 перенос
+	// снимка внутрь tx после LockPlanningState закрепит согласованность.
+	startDate := model.NewDateFromTime(req.EarliestStartAt)
 	for _, wc := range wcs {
-		days, err := s.sched.GetWorkCenterDays(ctx, wc.ID)
+		days, err := s.sched.GetWorkCenterDays(ctx, wc.ID, startDate)
 		if err != nil {
 			return nil, fmt.Errorf("load schedule of wc %d: %w", wc.ID, err)
 		}

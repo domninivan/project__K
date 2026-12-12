@@ -237,6 +237,63 @@ func (r *Plan) GetOperations(ctx context.Context, planID int64) ([]model.Schedul
 // Занятость (для планировщика)
 // ---------------------------------------------------------------------------
 
+// FindActiveOperationsForImpact — операции активных планов (PROPOSED/ACCEPTED)
+// станка с финишем позже from, с шапкой плана-владельца (PlanID, OrderID,
+// planned_start/finish). Вход для FindAffectedPlans (#59/#61): определения
+// планов, нарушаемых изменением мощностей. exec — пул (preview) или tx
+// (применение под lock): решение обязано приниматься в том же снапшоте,
+// в котором затем пишем.
+func (r *Plan) FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, workCenterID int64, from time.Time) ([]model.ScheduledOperationView, error) {
+	const q = `
+		SELECT so.id, so.production_plan_item_id, so.external_operation_id,
+		       so.sequence_number, so.operation_type, so.work_center_id,
+		       so.start_at, so.finish_at,
+		       pp.id, pp.external_order_id,
+		       ppi.external_order_item_id, ppi.external_product_id,
+		       wc.code, wc.title,
+		       pp.planned_start_at, pp.planned_finish_at
+		  FROM scheduled_operation so
+		  JOIN production_plan_item ppi ON ppi.id = so.production_plan_item_id
+		  JOIN production_plan pp      ON pp.id = ppi.production_plan_id
+		  JOIN work_center wc          ON wc.id = so.work_center_id
+		 WHERE so.work_center_id = $1
+		   AND pp.status IN ('PROPOSED', 'ACCEPTED')
+		   AND so.finish_at > $2
+		 ORDER BY pp.id, so.start_at, so.id
+	`
+	rows, err := exec.Query(ctx, q, workCenterID, from)
+	if err != nil {
+		return nil, fmt.Errorf("query active operations for impact: %w", err)
+	}
+	defer rows.Close()
+
+	out := make([]model.ScheduledOperationView, 0)
+	for rows.Next() {
+		var (
+			v      model.ScheduledOperationView
+			opType string
+			wcID   int64
+		)
+		if err := rows.Scan(&v.ScheduledOperation.ID, &v.ScheduledOperation.ProductionPlanItemID,
+			&v.ScheduledOperation.ExternalOperationID, &v.ScheduledOperation.SequenceNumber,
+			&opType, &wcID,
+			&v.ScheduledOperation.StartAt, &v.ScheduledOperation.FinishAt,
+			&v.PlanID, &v.OrderID,
+			&v.OrderItemID, &v.ProductID,
+			&v.WorkCenterCode, &v.WorkCenterTitle,
+			&v.PlanPlannedStartAt, &v.PlanPlannedFinishAt); err != nil {
+			return nil, fmt.Errorf("scan active operations for impact: %w", err)
+		}
+		v.ScheduledOperation.OperationType = model.OperationType(opType)
+		v.ScheduledOperation.WorkCenterID = wcID
+		out = append(out, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate active operations for impact: %w", err)
+	}
+	return out, nil
+}
+
 // GetBusyOperations — все занятые интервалы станка начиная с from.
 // tx может быть nil (чтение вне транзакции, снимок для планировщика)
 // или транзакцией оркестрации — перепроверка занятости идёт в той же tx,

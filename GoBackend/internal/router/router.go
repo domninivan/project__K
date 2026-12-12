@@ -26,7 +26,11 @@ func New(h Handlers, logger *slog.Logger) *gin.Engine {
 
 	api.GET("/work-centers", h.WorkCenter.ListWorkCenters)
 	api.POST("/work-centers", h.WorkCenter.CreateWorkCenter)
+	api.GET("/work-centers/:id", h.WorkCenter.GetWorkCenter)
+	api.PUT("/work-centers/:id", h.WorkCenter.UpdateWorkCenter)
+	api.POST("/work-centers/:id/archive", h.WorkCenter.ArchiveWorkCenter)
 	api.GET("/work-centers/:id/schedule", h.WorkCenter.GetSchedule)
+	api.POST("/work-centers/:id/schedule/preview", h.WorkCenter.PreviewCalendarChange)
 	api.PUT("/work-centers/:id/schedule", h.WorkCenter.ReplaceSchedule)
 	api.GET("/work-centers/:id/availability", h.WorkCenter.GetAvailability)
 

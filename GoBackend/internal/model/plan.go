@@ -116,6 +116,10 @@ type ScheduledOperationView struct {
 	ProductID          int64
 	WorkCenterCode     string
 	WorkCenterTitle    string
+	// Шапка плана-владельца: нужна журналу plan_change (#61: old_planned_finish_at)
+	// и защите PLAN_ALREADY_STARTED (planned_start_at <= now -> 409).
+	PlanPlannedStartAt  *time.Time
+	PlanPlannedFinishAt *time.Time
 }
 
 type PlanningRequest struct {

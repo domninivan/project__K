@@ -17,7 +17,8 @@ import (
 // (реализация service.Schedule).
 type ScheduleService interface {
 	WorkCenterSchedule(ctx context.Context, workCenterID int64) (*model.WorkCenterScheduleResponse, error)
-	ReplaceWorkCenterSchedule(ctx context.Context, workCenterID int64, req model.ReplaceScheduleRequest) error
+	PreviewCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarPreviewResponse, error)
+	ApplyCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarApplyResponse, error)
 	Availability(ctx context.Context, workCenterID int64, from, to model.Date) (*model.AvailabilityResponse, error)
 	GeneralSchedule(ctx context.Context, from, to time.Time) (*model.ScheduleResponse, error)
 }

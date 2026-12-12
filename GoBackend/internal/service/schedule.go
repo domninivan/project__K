@@ -7,40 +7,74 @@ import (
 	"time"
 
 	"github.com/domninivan/project__K/GoBackend/internal/model"
+	"github.com/domninivan/project__K/GoBackend/internal/port"
 )
 
 // ScheduleRepository — зависимости для расписаний и Ганта
-// (реализация repository.Schedule).
+// (реализация repository.Schedule). После миграции 000006 старая таблица
+// work_center_schedule удалена: чтения идут через версионный календарь.
 type ScheduleRepository interface {
 	GetWorkCenterByID(ctx context.Context, workCenterID int64) (*model.WorkCenter, error)
-	GetWorkCenterDays(ctx context.Context, workCenterID int64) ([]model.ScheduleDay, error)
-	ReplaceWorkCenterDays(ctx context.Context, workCenterID int64, days []model.ScheduleDay) error
+	GetWorkCenterDays(ctx context.Context, workCenterID int64, onDate model.Date) ([]model.ScheduleDay, error)
+	GetCalendarVersions(ctx context.Context, workCenterID int64, from, to model.Date) ([]model.CalendarVersion, error)
+	HasCalendarVersionOn(ctx context.Context, exec port.Tx, workCenterID int64, date model.Date) (bool, error)
+	InsertCalendarVersion(ctx context.Context, tx port.Tx, workCenterID int64, date model.Date, days []model.ScheduleDay) (int64, error)
 	GetBusyOperationsView(ctx context.Context, from, to time.Time) ([]model.ScheduledOperationView, error)
 }
 
-// Schedule — недельные шаблоны, календарная доступность и общий Гант.
+// Schedule — версионные календари, календарная доступность и общий Гант.
 type Schedule struct {
 	repo     ScheduleRepository
+	wc       WorkCenterRepository // LockByID/TouchVersion: календарь — свойство станка
+	planning PlanningStateControl
+	impact   CapacityImpactSource
+	db       TxManager
 	timezone *time.Location // cfg.Timezone, напр. Europe/Moscow
+	nowFn    func() time.Time
 }
 
-func NewSchedule(repo ScheduleRepository, timezone *time.Location) *Schedule {
-	return &Schedule{repo: repo, timezone: timezone}
+func NewSchedule(repo ScheduleRepository, wc WorkCenterRepository, planning PlanningStateControl,
+	impact CapacityImpactSource, db TxManager, timezone *time.Location) *Schedule {
+	return &Schedule{repo: repo, wc: wc, planning: planning, impact: impact,
+		db: db, timezone: timezone, nowFn: time.Now}
 }
 
-// WorkCenterSchedule — GET /api/work-centers/{id}/schedule.
-// Отдаёт model.WorkCenterScheduleResponse (timezone из cfg).
-// Нет станка -> model.ErrNotFound (404).
+// todayDate — текущая дата в таймзоне проекта (Europe/Moscow).
+func (s *Schedule) todayDate() model.Date {
+	return model.NewDateFromTime(s.nowFn().In(s.timezone))
+}
+
+// validateCalendarChange — общие проверки Preview/Apply: дни (1..7 без
+// повторов, start<end), commandId (UUID, если задан), effectiveFrom не
+// раньше текущей даты Europe/Moscow.
+func (s *Schedule) validateCalendarChange(req model.CalendarChangeRequest) error {
+	if err := model.ValidateDays(req.Days); err != nil {
+		return err
+	}
+	if req.CommandId != "" {
+		if err := model.ValidateUUID(req.CommandId); err != nil {
+			return err
+		}
+	}
+	if req.EffectiveFrom.Time().Before(s.todayDate().Time()) {
+		return fmt.Errorf("%w: %s is before today (%s)",
+			model.ErrPastEffectiveFrom, req.EffectiveFrom.String(), s.todayDate().String())
+	}
+	return nil
+}
+
+// WorkCenterSchedule — GET /api/work-centers/{id}/schedule: дни версии,
+// действующей на текущую дату. Нет станка -> model.ErrNotFound (404).
 func (s *Schedule) WorkCenterSchedule(ctx context.Context, workCenterID int64) (*model.WorkCenterScheduleResponse, error) {
 	if _, err := s.repo.GetWorkCenterByID(ctx, workCenterID); err != nil {
 		return nil, err // ErrNotFound -> 404; станок проверяем до чтения дней
 	}
-	days, err := s.repo.GetWorkCenterDays(ctx, workCenterID)
+	days, err := s.repo.GetWorkCenterDays(ctx, workCenterID, s.todayDate())
 	if err != nil {
 		return nil, fmt.Errorf("load schedule of wc %d: %w", workCenterID, err)
 	}
 	if days == nil {
-		days = []model.ScheduleDay{} // JSON [] вместо null: шаблон пуст = все дни выходные
+		days = []model.ScheduleDay{} // JSON [] вместо null: версия пустая = все дни выходные
 	}
 	return &model.WorkCenterScheduleResponse{
 		WorkCenterID: workCenterID,
@@ -49,61 +83,139 @@ func (s *Schedule) WorkCenterSchedule(ctx context.Context, workCenterID int64) (
 	}, nil
 }
 
-// ReplaceWorkCenterSchedule — PUT /api/work-centers/{id}/schedule.
-// Вход: model.ReplaceScheduleRequest (полный массив дней). Нет станка ->
-// ErrNotFound (404), кривой день -> model.ErrInvalidScheduleDay (400).
-// Валидация дней здесь, а не только в binding: dive-правило ловит форму
-// (обязательные поля), а бизнес-правило start<end — домен.
-func (s *Schedule) ReplaceWorkCenterSchedule(ctx context.Context, workCenterID int64, req model.ReplaceScheduleRequest) error {
-	if _, err := s.repo.GetWorkCenterByID(ctx, workCenterID); err != nil {
-		return err
+// PreviewCalendarChange — POST /api/work-centers/{id}/schedule/preview.
+// Ничего не записывает и не является бронью: возвращает affectedPlans —
+// планы, нарушаемые предлагаемой конфигурацией. Ошибки: 400 (кривое тело,
+// effectiveFrom в прошлом), 404 (нет станка), 409 (version, дата занята,
+// PLAN_ALREADY_STARTED).
+func (s *Schedule) PreviewCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarPreviewResponse, error) {
+	if err := s.validateCalendarChange(req); err != nil {
+		return nil, err
 	}
-	for _, d := range req.Days {
-		if err := d.Validate(); err != nil {
-			return err // ErrInvalidScheduleDay -> 400
+	wc, err := s.repo.GetWorkCenterByID(ctx, workCenterID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkExpectedVersion(wc, req.ExpectedVersion); err != nil {
+		return nil, err
+	}
+	affected, err := FindAffectedPlans(ctx, nil, s.impact, workCenterID, ProposedCapacityConfig{
+		Days:          req.Days,
+		EffectiveFrom: req.EffectiveFrom,
+	}, s.timezone, s.nowFn())
+	if err != nil {
+		return nil, err
+	}
+	return &model.CalendarPreviewResponse{
+		WorkCenterID:    workCenterID,
+		ExpectedVersion: req.ExpectedVersion,
+		AffectedPlans:   affected,
+	}, nil
+}
+
+// ApplyCalendarChange — PUT /api/work-centers/{id}/schedule: запись новой
+// версии календаря. Алгоритм: BEGIN -> LockPlanningState -> LockByID ->
+// expectedVersion -> дата свободна -> affectedPlans (заново, под lock) ->
+// запись версии -> version++ -> revision++ -> COMMIT. Ошибка в любой точке
+// откатывает всё. До #61 затронутые планы запрещают применение
+// (409 ACTIVE_PLANS_AFFECTED); changeIds появятся с #61.
+func (s *Schedule) ApplyCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarApplyResponse, error) {
+	if err := s.validateCalendarChange(req); err != nil {
+		return nil, err
+	}
+
+	var resp model.CalendarApplyResponse
+	err := s.db.WithTx(ctx, func(tx port.Tx) error {
+		if err := s.planning.LockPlanningState(ctx, tx); err != nil {
+			return err
 		}
+		locked, err := s.wc.LockByID(ctx, tx, workCenterID)
+		if err != nil {
+			return err
+		}
+		if err := checkExpectedVersion(locked, req.ExpectedVersion); err != nil {
+			return err
+		}
+		if !locked.Active {
+			return fmt.Errorf("%w: work center %d is archived", model.ErrArchived, workCenterID)
+		}
+		taken, err := s.repo.HasCalendarVersionOn(ctx, tx, workCenterID, req.EffectiveFrom)
+		if err != nil {
+			return err
+		}
+		if taken {
+			return fmt.Errorf("%w: calendar version already exists on %s",
+				model.ErrConflict, req.EffectiveFrom.String())
+		}
+		// Окончательный список затронутых пересчитывается ПОД блокировкой:
+		// preview не является бронью. До #61 непустой список запрещает запись.
+		affected, err := FindAffectedPlans(ctx, tx, s.impact, workCenterID, ProposedCapacityConfig{
+			Days:          req.Days,
+			EffectiveFrom: req.EffectiveFrom,
+		}, s.timezone, s.nowFn())
+		if err != nil {
+			return err
+		}
+		if len(affected) > 0 {
+			return &model.PlansAffectedError{Plans: affected}
+		}
+		if _, err = s.repo.InsertCalendarVersion(ctx, tx, workCenterID, req.EffectiveFrom, req.Days); err != nil {
+			return err
+		}
+		updated, err := s.wc.TouchVersion(ctx, tx, workCenterID)
+		if err != nil {
+			return err
+		}
+		revision, err := s.planning.IncrementPlanningRevision(ctx, tx)
+		if err != nil {
+			return err
+		}
+		resp = model.CalendarApplyResponse{
+			WorkCenterID:     workCenterID,
+			Version:          updated.Version,
+			PlanningRevision: revision,
+			AffectedPlans:    []model.AffectedPlan{},
+			ChangeIds:        []string{}, // журнал plan_change появится в #61
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
-	if err := s.repo.ReplaceWorkCenterDays(ctx, workCenterID, req.Days); err != nil {
-		return fmt.Errorf("replace schedule of wc %d: %w", workCenterID, err)
-	}
-	return nil
+	return &resp, nil
 }
 
 // Availability — GET /api/work-centers/{id}/availability?from=&to=.
-// Раскрывает недельный шаблон в конкретные даты [from..to] включительно
-// в s.timezone; занятость заказами НЕ вычитается (правка контракта).
+// Раскрывает версии календаря в конкретные даты [from..to] включительно
+// в s.timezone (для даты D действует последняя версия с effective_from <= D);
+// занятость заказами НЕ вычитается. Архивный станок: окна обрезаются
+// archived_at — прошлый фонд сохраняется, будущего после отключения нет.
 // Нет станка -> ErrNotFound (404); from > to -> ErrInvalidDate (400).
 func (s *Schedule) Availability(ctx context.Context, workCenterID int64, from, to model.Date) (*model.AvailabilityResponse, error) {
 	if from.Time().After(to.Time()) {
 		return nil, model.ErrInvalidDate
 	}
-	if _, err := s.repo.GetWorkCenterByID(ctx, workCenterID); err != nil {
+	wc, err := s.repo.GetWorkCenterByID(ctx, workCenterID)
+	if err != nil {
 		return nil, err
 	}
-	days, err := s.repo.GetWorkCenterDays(ctx, workCenterID)
+	versions, err := s.repo.GetCalendarVersions(ctx, workCenterID, from, to)
 	if err != nil {
-		return nil, fmt.Errorf("load schedule of wc %d: %w", workCenterID, err)
-	}
-
-	// Шаблон по дням недели: ScheduleDay.DayOfWeek = Пн..Вс (1..7),
-	// time.Weekday = Вс..Сб (0..6), переводим в Пн=1..Вс=7.
-	byDow := make(map[int][]model.ScheduleDay, 7)
-	for _, d := range days {
-		byDow[d.DayOfWeek] = append(byDow[d.DayOfWeek], d)
+		return nil, fmt.Errorf("load calendar versions of wc %d: %w", workCenterID, err)
 	}
 
 	intervals := make([]model.AvailabilityInterval, 0)
-	for day := from.Time(); !day.After(to.Time()); day = day.AddDate(0, 0, 1) {
-		// Полночь даты переводим в таймзону проекта: Date хранится в UTC,
-		// а рабочие интервалы должны быть в локальном времени (RFC3339
-		// со смещением, напр. +03:00).
-		local := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, s.timezone)
-		dow := (int(local.Weekday()) + 6) % 7 // Пн=0..Вс=6
-		for _, d := range byDow[dow+1] {
-			intervals = append(intervals, model.AvailabilityInterval{
-				StartAt: local.Add(time.Duration(d.StartTime.Minutes()) * time.Minute),
-				EndAt:   local.Add(time.Duration(d.EndTime.Minutes()) * time.Minute),
-			})
+	for _, w := range ExpandCalendar(versions, from.Time(), to.Time(), s.timezone) {
+		end := w.end
+		if !wc.Active && wc.ArchivedAt != nil && w.end.After(*wc.ArchivedAt) {
+			// Новые рабочие окна обрезаются моментом archived_at.
+			if !w.start.Before(*wc.ArchivedAt) {
+				continue // окно целиком после отключения
+			}
+			end = *wc.ArchivedAt
+		}
+		if end.After(w.start) {
+			intervals = append(intervals, model.AvailabilityInterval{StartAt: w.start, EndAt: end})
 		}
 	}
 	return &model.AvailabilityResponse{
@@ -113,10 +225,10 @@ func (s *Schedule) Availability(ctx context.Context, workCenterID int64, from, t
 	}, nil
 }
 
-// GeneralSchedule — GET /api/schedule?from=&to= (Гант).
-// Отдаёт model.ScheduleResponse, УЖЕ сгруппированный по workCenterId
-// (правка контракта): GetBusyOperationsView -> группировка. Учитываются
+// GeneralSchedule — GET /api/schedule?from=&to= (Гант). Отдаёт
+// model.ScheduleResponse, сгруппированный по workCenterId. Учитываются
 // только операции активных планов (PROPOSED/ACCEPTED) — фильтр в SQL.
+// Расширения #63 (фильтры, planStatus, workingIntervals) — отдельная задача.
 func (s *Schedule) GeneralSchedule(ctx context.Context, from, to time.Time) (*model.ScheduleResponse, error) {
 	if from.After(to) {
 		return nil, model.ErrInvalidDate
