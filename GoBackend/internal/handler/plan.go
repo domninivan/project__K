@@ -21,6 +21,10 @@ type PlanService interface {
 	Accept(ctx context.Context, planID int64) (*model.PlanStatusResponse, error)
 	Reject(ctx context.Context, planID int64) (*model.PlanStatusResponse, error)
 	CancelByOrder(ctx context.Context, orderID int64) (*model.PlanStatusResponse, error)
+	// GetChanges — журнал plan_change плана (план-чтения #61).
+	GetChanges(ctx context.Context, planID int64) ([]model.PlanChangeResponse, error)
+	// Recalculate — повторный расчёт INVALIDATED-плана (#62).
+	Recalculate(ctx context.Context, orderID int64, req model.RecalculatePlanRequest) (*model.RecalculatePlanResponse, error)
 }
 
 type Plan struct {
@@ -45,7 +49,10 @@ func mapPlanError(err error) (int, string) {
 	case errors.Is(err, model.ErrConflict),
 		errors.Is(err, model.ErrNoFreeWindow),
 		errors.Is(err, model.ErrPlanNotReschedulable),
-		errors.Is(err, model.ErrInvalidStatusTransition):
+		errors.Is(err, model.ErrInvalidStatusTransition),
+		errors.Is(err, model.ErrIdempotencyKeyReused),
+		errors.Is(err, model.ErrPlanAlreadyReplaced),
+		errors.Is(err, model.ErrPlanAlreadyStarted):
 		return http.StatusConflict, err.Error()
 	default:
 		return http.StatusInternalServerError, "internal error"
@@ -147,6 +154,55 @@ func (h *Plan) CancelOrderPlan(c *gin.Context) {
 	resp, err := h.svc.CancelByOrder(c.Request.Context(), orderID)
 	if err != nil {
 		h.respondPlanError(c, log, "cancel plan by order", err)
+		return
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// GetPlanChanges — GET /api/plans/{planId}/changes: журнал plan_change
+// (план-чтения #61). Нет плана -> 404; без изменений -> 200 [].
+func (h *Plan) GetPlanChanges(c *gin.Context) {
+	log := h.log.With("request_id", middleware.RequestIDFrom(c))
+
+	planID, ok := pathID(c, "planId")
+	if !ok {
+		return
+	}
+	resp, err := h.svc.GetChanges(c.Request.Context(), planID)
+	if err != nil {
+		h.respondPlanError(c, log, "get plan changes", err)
+		return
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// RecalculateOrderPlan — POST /api/plans/orders/{orderId}/recalculate (#62).
+// Успех -> 200 + ProductionPlanResponse с полем replacesPlanId
+// (новый план PROPOSED; старый остаётся INVALIDATED). Повтор с тем же
+// commandId и телом -> тот же план; другое тело -> 409
+// IDEMPOTENCY_KEY_REUSED-ошибка в тексте {"error": ...}.
+func (h *Plan) RecalculateOrderPlan(c *gin.Context) {
+	log := h.log.With("request_id", middleware.RequestIDFrom(c))
+
+	orderID, ok := pathID(c, "orderId")
+	if !ok {
+		return
+	}
+	var req model.RecalculatePlanRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Warn("invalid request body", "err", err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := req.Validate(); err != nil {
+		log.Warn("invalid recalculate request", "err", err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	resp, err := h.svc.Recalculate(c.Request.Context(), orderID, req)
+	if err != nil {
+		h.respondPlanError(c, log, "recalculate plan", err)
 		return
 	}
 	c.JSON(http.StatusOK, resp)
