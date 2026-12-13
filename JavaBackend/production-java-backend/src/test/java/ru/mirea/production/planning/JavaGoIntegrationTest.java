@@ -250,6 +250,24 @@ class JavaGoIntegrationTest {
         mvc.perform(post("/api/planner/plans/"+plan+"/accept").header("Authorization",planner)).andExpect(status().isOk());
     }
 
+    @Test void utilizationAndOneCReportCommunicateWithRealGo() throws Exception {
+        String planner=user("PLANNER"),admin=adminToken();
+        String from=LocalDate.now(ZoneId.of("Europe/Moscow"))+"T00:00:00+03:00";
+        String to=LocalDate.now(ZoneId.of("Europe/Moscow")).plusDays(7)+"T00:00:00+03:00";
+        var summary=read(mvc.perform(get("/api/planner/utilization").header("Authorization",planner).param("from",from).param("to",to)).andExpect(status().isOk()));
+        assertFalse(summary.get("workCenters").isEmpty());assertTrue(summary.hasNonNull("planningRevision"));
+        var report=read(mvc.perform(get("/api/reports/work-center-utilization").header("Authorization",admin).param("from",from).param("to",to)).andExpect(status().isOk()));
+        assertEquals(summary.get("totals"),report.get("totals"));assertEquals(summary.get("planningRevision"),report.get("planningRevision"));
+        int center=summary.get("workCenters").get(0).get("workCenterId").asInt();
+        var days=read(mvc.perform(get("/api/planner/work-centers/"+center+"/utilization/days").header("Authorization",planner).param("from",from).param("to",to)).andExpect(status().isOk()));
+        long available=0;for(var day:days.get("days")) available+=day.get("availableSeconds").asLong();
+        assertEquals(summary.get("workCenters").get(0).get("availableSeconds").asLong(),available);
+        mvc.perform(get("/api/planner/schedule").header("Authorization",planner).param("from",from).param("to",to).param("workCenterId",Integer.toString(center)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planningRevision").exists()).andExpect(jsonPath("$.workCenters[0].workingIntervals").isArray());
+        mvc.perform(get("/api/reports/work-center-utilization").param("from",from).param("to",to)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/reports/work-center-utilization").header("Authorization",user("MANAGER")).param("from",from).param("to",to)).andExpect(status().isForbidden());
+    }
+
     private String login(String username, String password) throws Exception {
         return "Bearer " + read(mvc.perform(post("/api/auth/login").contentType("application/json")
                 .content(json.writeValueAsString(Map.of("username", username, "password", password))))
