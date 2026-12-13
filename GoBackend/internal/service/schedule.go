@@ -85,10 +85,14 @@ func (s *Schedule) validateCalendarChange(req model.CalendarChangeRequest) error
 // WorkCenterSchedule — GET /api/work-centers/{id}/schedule: дни версии,
 // действующей на текущую дату. Нет станка -> model.ErrNotFound (404).
 func (s *Schedule) WorkCenterSchedule(ctx context.Context, workCenterID int64) (*model.WorkCenterScheduleResponse, error) {
+	return s.WorkCenterScheduleOn(ctx, workCenterID, s.todayDate())
+}
+
+func (s *Schedule) WorkCenterScheduleOn(ctx context.Context, workCenterID int64, on model.Date) (*model.WorkCenterScheduleResponse, error) {
 	if _, err := s.repo.GetWorkCenterByID(ctx, workCenterID); err != nil {
 		return nil, err // ErrNotFound -> 404; станок проверяем до чтения дней
 	}
-	days, err := s.repo.GetWorkCenterDays(ctx, workCenterID, s.todayDate())
+	days, err := s.repo.GetWorkCenterDays(ctx, workCenterID, on)
 	if err != nil {
 		return nil, fmt.Errorf("load schedule of wc %d: %w", workCenterID, err)
 	}

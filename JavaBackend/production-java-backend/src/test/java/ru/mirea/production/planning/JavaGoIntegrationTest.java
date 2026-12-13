@@ -170,6 +170,44 @@ class JavaGoIntegrationTest {
         mvc.perform(delete("/api/orders/" + order).header("Authorization", client)).andExpect(status().isOk());
     }
 
+    @Test void adminEquipmentAndFutureCalendarCommunicateWithRealGo() throws Exception {
+        String admin=adminToken();
+        String code="TEST-"+UUID.randomUUID().toString().substring(0,8);
+        var created=read(mvc.perform(post("/api/admin/work-centers").header("Authorization",admin)
+                .contentType("application/json").content(json.writeValueAsString(Map.of("code",code,"title","Equipment test","operationTypes",List.of("CUTTING")))))
+                .andExpect(status().isCreated()));
+        int id=created.get("id").asInt();long version=created.get("version").asLong();
+        mvc.perform(get("/api/admin/work-centers/"+id).header("Authorization",admin)).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(code));
+        String date="2099-01-03";
+        var change=Map.of("commandId",UUID.randomUUID().toString(),"expectedVersion",version,"effectiveFrom",date,
+                "days",List.of(Map.of("dayOfWeek",1,"startTime","10:00","endTime","16:00")));
+        mvc.perform(get("/api/admin/work-centers/"+id+"/schedule?on="+date).header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days").isEmpty());
+        mvc.perform(post("/api/admin/work-centers/"+id+"/schedule/preview").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.affectedPlans").isEmpty());
+        var applied=read(mvc.perform(put("/api/admin/work-centers/"+id+"/schedule").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isOk()));
+        version=applied.get("version").asLong();
+        var future=read(mvc.perform(get("/api/admin/work-centers/"+id+"/schedule?on="+date).header("Authorization",admin)).andExpect(status().isOk()));
+        assertEquals(1,future.get("days").size());assertEquals(version,future.get("version").asLong());
+        assertTrue(future.get("days").get(0).get("startTime").asText().startsWith("10:00"));
+        mvc.perform(get("/api/admin/work-centers/"+id+"/schedule?on=2099-01-02").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days").isEmpty());
+        // Preview did not change version; stale apply cannot silently overwrite a calendar.
+        mvc.perform(put("/api/admin/work-centers/"+id+"/schedule").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+        var updated=read(mvc.perform(put("/api/admin/work-centers/"+id).header("Authorization",admin).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("code",code,"title","Updated machine","operationTypes",List.of("CUTTING","TURNING"),"expectedVersion",version,"commandId",UUID.randomUUID().toString()))))
+                .andExpect(status().isOk()));
+        mvc.perform(post("/api/admin/work-centers/"+id+"/archive").header("Authorization",admin).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("expectedVersion",updated.get("version").asLong(),"commandId",UUID.randomUUID().toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.archivedAt").isNotEmpty());
+        mvc.perform(get("/api/admin/work-centers?includeInactive=true").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == "+id+")]").isNotEmpty());
+        mvc.perform(get("/api/admin/work-centers").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == "+id+")]").isEmpty());
+    }
+
     private String login(String username, String password) throws Exception {
         return "Bearer " + read(mvc.perform(post("/api/auth/login").contentType("application/json")
                 .content(json.writeValueAsString(Map.of("username", username, "password", password))))

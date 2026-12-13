@@ -12,6 +12,7 @@ import ru.mirea.production.planning.dto.response.*;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import ru.mirea.production.equipment.dto.EquipmentDtos.*;
 
 @Component
 public class GoPlanningClientImpl implements GoPlanningClient {
@@ -105,5 +106,30 @@ public class GoPlanningClientImpl implements GoPlanningClient {
                 .body(PlanStatusResponse.class);
     }
 
-}
 
+    @Override public List<WorkCenterResponse> getAdminWorkCenters(boolean includeInactive) {
+        return restClient.get().uri("/api/work-centers?includeInactive={all}", includeInactive).retrieve()
+                .body(new ParameterizedTypeReference<List<WorkCenterResponse>>() {});
+    }
+    @Override public WorkCenterResponse getWorkCenter(int id) {
+        return restClient.get().uri("/api/work-centers/{id}", id).retrieve().body(WorkCenterResponse.class);
+    }
+    @Override public WorkCenterResponse createWorkCenter(Create request) {
+        return restClient.post().uri("/api/work-centers").body(request).retrieve().body(WorkCenterResponse.class);
+    }
+    @Override public WorkCenterResponse updateWorkCenter(int id, Update request) {
+        return restClient.put().uri("/api/work-centers/{id}", id).body(request).retrieve().body(WorkCenterResponse.class);
+    }
+    @Override public WorkCenterResponse archiveWorkCenter(int id, Archive request) {
+        return restClient.post().uri("/api/work-centers/{id}/archive", id).body(request).retrieve().body(WorkCenterResponse.class);
+    }
+    @Override public Calendar getWorkCenterCalendar(int id, LocalDate on) {
+        return restClient.get().uri("/api/work-centers/{id}/schedule?on={on}", id, on).retrieve().body(Calendar.class);
+    }
+    @Override public Preview previewWorkCenterCalendar(int id, CalendarChange request) {
+        return restClient.post().uri("/api/work-centers/{id}/schedule/preview", id).body(request).retrieve().body(Preview.class);
+    }
+    @Override public Applied applyWorkCenterCalendar(int id, CalendarChange request) {
+        return restClient.put().uri("/api/work-centers/{id}/schedule", id).body(request).retrieve().body(Applied.class);
+    }
+}

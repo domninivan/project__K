@@ -4,5 +4,6 @@ public enum PlanStatus {
     PROPOSED,
     ACCEPTED,
     REJECTED,
+    INVALIDATED,
     CANCELLED
 }

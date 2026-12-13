@@ -9,6 +9,15 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface GoPlanningClient {
+    List<WorkCenterResponse> getAdminWorkCenters(boolean includeInactive);
+    WorkCenterResponse getWorkCenter(int id);
+    WorkCenterResponse createWorkCenter(ru.mirea.production.equipment.dto.EquipmentDtos.Create request);
+    WorkCenterResponse updateWorkCenter(int id, ru.mirea.production.equipment.dto.EquipmentDtos.Update request);
+    WorkCenterResponse archiveWorkCenter(int id, ru.mirea.production.equipment.dto.EquipmentDtos.Archive request);
+    ru.mirea.production.equipment.dto.EquipmentDtos.Calendar getWorkCenterCalendar(int id, LocalDate on);
+    ru.mirea.production.equipment.dto.EquipmentDtos.Preview previewWorkCenterCalendar(int id, ru.mirea.production.equipment.dto.EquipmentDtos.CalendarChange request);
+    ru.mirea.production.equipment.dto.EquipmentDtos.Applied applyWorkCenterCalendar(int id, ru.mirea.production.equipment.dto.EquipmentDtos.CalendarChange request);
+
 
     ProductionPlanResponse createPlan(PlanningRequest request);
 
