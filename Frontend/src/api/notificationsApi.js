@@ -3,18 +3,20 @@ import { buildQuery } from "./query.js";
 
 // Сохранённые Java-уведомления (не прямое чтение Go plan_change).
 //
-// GET /api/notifications → { items: [...], nextAfterId, hasMore }
+// GET /api/notifications → Notification[]; limit/offset pagination.
 // GET /api/notifications/unread-count → { count }
-// POST /api/notifications/{id}/read → обновлённое уведомление.
+// POST /api/notifications/{id}/read → 204, без тела.
 //
 // Опрос счётчика выполняет контейнер/хук, а не этот модуль.
 
-export function listNotifications(
-  { unreadOnly = false, limit = 50, afterId = 0 } = {},
+export async function listNotifications(
+  { unreadOnly = false, limit = 50, offset = 0 } = {},
   { signal } = {}
 ) {
-  const query = buildQuery({ unreadOnly, limit, afterId });
-  return requestJson(`/api/notifications${query}`, { signal });
+  const query = buildQuery({ unreadOnly, limit, offset });
+  const items = await requestJson(`/api/notifications${query}`, { signal });
+  if (!Array.isArray(items)) throw new Error("Некорректный список уведомлений Java");
+  return { items, nextOffset: offset + items.length, hasMore: items.length === limit };
 }
 
 export function getUnreadNotificationCount({ signal } = {}) {

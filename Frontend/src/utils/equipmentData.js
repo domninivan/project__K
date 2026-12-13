@@ -61,8 +61,8 @@ export function toNotification(dto) {
     orderId: dto.orderId,
     type: dto.type ?? "ORDER_DATE_CHANGED",
     reason: dto.reason ?? "",
-    oldFinishAt: dto.oldFinishAt ?? null,
-    newFinishAt: dto.newFinishAt ?? null,
+    oldDate: dto.oldDate ?? null,
+    newDate: dto.newDate ?? null,
     createdAt: dto.createdAt ?? null,
     readAt: dto.readAt ?? null,
   };

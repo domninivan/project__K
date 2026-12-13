@@ -226,6 +226,10 @@ function ApiPlannerOrderPage({ orderId }) {
   }
 
   function recalculateCommandId(previousPlanId) {
+    if (["UNKNOWN", "CALCULATING"].includes(order?.calculationState) &&
+        order.recalculationPreviousPlanId === previousPlanId && order.recalculationCommandId) {
+      return order.recalculationCommandId;
+    }
     const signature = JSON.stringify({ previousPlanId });
     if (recalcCommand.current?.signature === signature) {
       return recalcCommand.current.commandId;
@@ -240,7 +244,12 @@ function ApiPlannerOrderPage({ orderId }) {
     if (!previousPlanId) return;
     const commandId = recalculateCommandId(previousPlanId);
     await runAction("recalculate", async () => {
-      await recalculateOrder(orderId, { previousPlanId, commandId });
+      try {
+        await recalculateOrder(orderId, { previousPlanId, commandId });
+      } catch (failure) {
+        if ([400, 404, 409].includes(failure.status)) recalcCommand.current = null;
+        throw failure;
+      }
       recalcCommand.current = null;
     });
   }
@@ -250,7 +259,7 @@ function ApiPlannerOrderPage({ orderId }) {
   const canRecalculate =
     planInvalidated &&
     plan?.planId != null &&
-    (order?.canRecalculate ?? true);
+    (order?.canRecalculate === true);
 
   const display = plan ? flattenPlan(plan, order) : null;
 
@@ -299,14 +308,14 @@ function ApiPlannerOrderPage({ orderId }) {
 
             <PlanInvalidatedBanner
               planStatus={order.planStatus ?? plan?.status}
-              reason={order.planInvalidationReason}
-              oldFinishAt={plan?.plannedFinishAt ?? order.plannedFinishAt ?? null}
-              newFinishAt={order.newPlannedFinishAt ?? null}
+              reason={order.invalidationReason}
+              oldFinishAt={order.previousPlannedFinishAt ?? plan?.plannedFinishAt ?? null}
+              newFinishAt={null}
               busy={pendingAction === "recalculate"}
               onRecalculate={canRecalculate ? handleRecalculate : undefined}
             />
 
-            {order.requiresDateReagreement && (
+            {order.recalculationPreviousPlanId != null && order.proposalStatus !== "ACCEPTED" && (
               <p className="error" role="alert">
                 Требуется повторное согласование срока: прежнее согласие не
                 относится к новому плану.

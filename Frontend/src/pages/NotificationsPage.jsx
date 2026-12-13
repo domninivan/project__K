@@ -40,7 +40,7 @@ function ApiNotificationsPage() {
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [busyIds, setBusyIds] = useState([]);
-  const [nextAfterId, setNextAfterId] = useState(0);
+  const [nextOffset, setNextOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -66,12 +66,12 @@ function ApiNotificationsPage() {
     setActionError(null);
     try {
       const data = await listNotifications(
-        { unreadOnly: false, limit: PAGE_SIZE, afterId: 0 },
+        { unreadOnly: false, limit: PAGE_SIZE, offset: 0 },
         { signal: controller.signal }
       );
       if (controller.signal.aborted || !mounted.current) return;
       setItems(toNotificationList(data?.items));
-      setNextAfterId(Number(data?.nextAfterId) || 0);
+      setNextOffset(Number(data?.nextOffset) || 0);
       setHasMore(Boolean(data?.hasMore));
     } catch (failure) {
       if (failure?.name === "AbortError" || controller.signal.aborted) return;
@@ -99,7 +99,7 @@ function ApiNotificationsPage() {
       const data = await listNotifications({
         unreadOnly: false,
         limit: PAGE_SIZE,
-        afterId: nextAfterId,
+        offset: nextOffset,
       });
       if (!mounted.current) return;
       const nextItems = toNotificationList(data?.items);
@@ -107,7 +107,7 @@ function ApiNotificationsPage() {
         const known = new Set(previous.map((item) => item.id));
         return [...previous, ...nextItems.filter((item) => !known.has(item.id))];
       });
-      setNextAfterId(Number(data?.nextAfterId) || nextAfterId);
+      setNextOffset(Number(data?.nextOffset) || nextOffset);
       setHasMore(Boolean(data?.hasMore));
     } catch (failure) {
       if (!mounted.current) return;

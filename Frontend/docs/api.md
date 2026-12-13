@@ -384,7 +384,7 @@ Java сама подставляет `PlanningRequest` из своего сни�
 Доступно роли `MANAGER`.
 
 ```json
-GET /api/notifications?unreadOnly=false&limit=50&afterId=0
+GET /api/notifications?unreadOnly=false&limit=50&offset=0
 {
   "items": [
     {
@@ -392,8 +392,8 @@ GET /api/notifications?unreadOnly=false&limit=50&afterId=0
       "orderId": 3,
       "type": "PLAN_INVALIDATED",
       "reason": "Сокращён рабочий интервал станка",
-      "oldFinishAt": "2026-12-20T17:00:00+03:00",
-      "newFinishAt": null,
+      "oldDate": "2026-12-20",
+      "newDate": null,
       "createdAt": "2026-12-13T12:00:00+03:00",
       "readAt": null
     }
@@ -404,7 +404,7 @@ GET /api/notifications?unreadOnly=false&limit=50&afterId=0
 ```
 
 - `GET /api/notifications/unread-count` → `{ "count": 3 }`.
-- `POST /api/notifications/{id}/read` → обновлённое уведомление.
+- `POST /api/notifications/{id}/read` → 204 No Content (без тела).
 - Типы: `PLAN_INVALIDATED`, `ORDER_DATE_CHANGED`.
 - Счётчик в шапке опрашивается раз в 30 секунд только в видимой вкладке, а также
   на focus/visibilitychange и после успешной отметки. При hidden таймер
@@ -446,3 +446,16 @@ GET /api/notifications?unreadOnly=false&limit=50&afterId=0
 - **Недоступен сам Vite / сеть**: `fetch` не может выполниться, клиент
   показывает «Не удалось связаться с сервером. Проверьте, запущен ли
   Java backend.»
+
+## Уточнение по итоговым Java API (PR #79–#82)
+
+`GET /api/notifications?unreadOnly=false&limit=50&offset=0` возвращает массив
+Notification[], без items/hasMore/nextAfterId. Адаптер notificationsApi формирует
+items/nextOffset/hasMore для страницы. Даты уведомления — oldDate/newDate
+(YYYY-MM-DD), createdAt/readAt — RFC3339. POST /api/notifications/{id}/read
+возвращает 204 без тела: после успеха список перечитывается.
+
+При UNKNOWN пересчёт повторяет recalculationCommandId и
+recalculationPreviousPlanId из заказа, в том числе после перезагрузки страницы.
+Причина инвалидации — invalidationReason, прежний прогноз — previousPlannedFinishAt.
+Ошибки SCHEDULE_INCONSISTENT содержат planId/scheduledOperationId в корне JSON.

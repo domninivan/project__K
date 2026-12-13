@@ -1,4 +1,4 @@
-import { formatMoscowDateTime } from "../../utils/equipmentFormat";
+import { formatMoscowDateTime, formatMoscowDate } from "../../utils/equipmentFormat";
 
 // Временная заглушка компонента #66 NotificationList.
 // Контракт: Frontend/docs/components-contract-66.md, раздел NotificationList.
@@ -61,10 +61,10 @@ export default function NotificationList({
                 <td>{notification.orderId}</td>
                 <td>{TYPE_LABELS[notification.type] ?? notification.type}</td>
                 <td>{notification.reason || "—"}</td>
-                <td>{formatMoscowDateTime(notification.oldFinishAt)}</td>
+                <td>{formatMoscowDate(notification.oldDate)}</td>
                 <td>
-                  {notification.newFinishAt
-                    ? formatMoscowDateTime(notification.newFinishAt)
+                  {notification.newDate
+                    ? formatMoscowDate(notification.newDate)
                     : "Новый срок ещё не рассчитан"}
                 </td>
                 <td>{formatMoscowDateTime(notification.createdAt)}</td>

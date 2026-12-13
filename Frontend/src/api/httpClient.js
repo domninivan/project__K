@@ -72,6 +72,9 @@ async function buildHttpError(response) {
       if (data && data.fieldErrors && typeof data.fieldErrors === "object") {
         fieldErrors = data.fieldErrors;
       }
+      if (data && (data.planId != null || data.scheduledOperationId != null)) {
+        details = { planId: data.planId, scheduledOperationId: data.scheduledOperationId };
+      }
       if (data && data.details !== undefined) {
         details = data.details;
       }
