@@ -21,4 +21,14 @@ public class ProductOperationDAOImpl implements ProductOperationDAO{
                 .setParameter("product_id", productId)
                 .getResultList();
     }
+
+    @Override public void deferSequenceConstraint() {
+        sessionFactory.getCurrentSession().doWork(connection -> {
+            try (var statement = connection.createStatement()) {
+                statement.execute("SET CONSTRAINTS uq_product_operation_sequence DEFERRED");
+            }
+        });
+    }
+    @Override public void save(ProductOperation operation) { sessionFactory.getCurrentSession().persist(operation); }
+    @Override public void delete(ProductOperation operation) { sessionFactory.getCurrentSession().remove(operation); }
 }

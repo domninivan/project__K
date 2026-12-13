@@ -212,7 +212,7 @@ class MigrationTest {
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'client_id' ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
             String owners;
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_array(id,client_id) ORDER BY id)::text FROM production_order")) { r.next();owners=r.getString(1); }
-            var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+            var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("12").load();
             assertEquals(1,f.migrate().migrationsExecuted);assertEquals(0,f.migrate().migrationsExecuted);
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'manager_id'-'customer_name'-'contact_person'-'customer_phone'-'customer_email' ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_array(id,manager_id) ORDER BY id)::text FROM production_order")) { r.next();assertEquals(owners,r.getString(1)); }
@@ -228,6 +228,32 @@ class MigrationTest {
             // Repeated bootstrap must not reset the password or create another admin.
             new ru.mirea.production.user.service.AdminBootstrap(ds,encoder,true,"secondadmin","different-password","Other").initialize();
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT username,password_hash FROM app_user WHERE role='ADMIN'")) { assertTrue(r.next());assertEquals("firstadmin",r.getString(1));assertTrue(encoder.matches("test-password",r.getString(2)));assertFalse(r.next()); }
+        });
+    }
+
+    @Test
+    void v13AddsCatalogFieldsWithoutChangingOrdersRoutesOrExistingProducts() throws Exception {
+        inSchema((connection,schema) -> {
+            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("12").load().migrate();
+            try(var q=connection.createStatement()) {
+                q.executeUpdate("INSERT INTO order_item_operation(order_item_id,source_operation_id,sequence_number,operation_type,title,time_per_unit_seconds) "
+                        + "SELECT i.id,op.id,op.sequence_number,op.operation_type,'Frozen operation',op.time_per_unit_seconds "
+                        + "FROM production_order_item i JOIN product_operation op ON op.product_id=i.product_id");
+                String productsBefore, ordersBefore, snapshotsBefore;
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(p) ORDER BY id)::text FROM product p")) { r.next();productsBefore=r.getString(1); }
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();ordersBefore=r.getString(1); }
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM order_item_operation o")) { r.next();snapshotsBefore=r.getString(1); }
+                var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+                assertEquals(1,f.migrate().migrationsExecuted);assertEquals(0,f.migrate().migrationsExecuted);
+                try(var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_object('id',id,'title',title,'description',description) ORDER BY id)::text FROM product")) { r.next();assertEquals(productsBefore,r.getString(1)); }
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(ordersBefore,r.getString(1)); }
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM order_item_operation o")) { r.next();assertEquals(snapshotsBefore,r.getString(1)); }
+                try(var r=q.executeQuery("SELECT count(*) FROM product WHERE article='PRD-'||id AND unit='PCS' AND active AND version=0")) { r.next();assertEquals(16,r.getInt(1)); }
+                assertEquals("23514",assertThrows(SQLException.class,()->q.executeUpdate("UPDATE product SET length_mm=0")).getSQLState());
+                assertEquals("23514",assertThrows(SQLException.class,()->q.executeUpdate("UPDATE product SET unit='KG'")).getSQLState());
+                assertEquals("23505",assertThrows(SQLException.class,()->q.executeUpdate("UPDATE product SET article='SAME'")).getSQLState());
+            }
         });
     }
 

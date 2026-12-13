@@ -79,13 +79,13 @@ public class ProductionOrderServiceImpl implements ProductionOrderService{
         order.setCustomer(orderDTO.customer());
         order.setManagerName(actor.getFullName());
 
-        Map<Integer, Integer> productQuantities = new LinkedHashMap<>();
+        Map<Integer, Integer> productQuantities = new TreeMap<>();
         for(var item: orderDTO.items()){
             productQuantities.merge(item.productId(), item.quantity(), Integer::sum);
         }
 
         for(var entry: productQuantities.entrySet()){
-            Product product = productService.getProduct(entry.getKey());
+            Product product = productService.getOrderableProduct(entry.getKey());
             order.addItem(new ProductionOrderItem(entry.getValue(), product));
         }
 

@@ -68,7 +68,9 @@ public class OrderRouteService {
         }
         if (order.getItems().isEmpty()) throw conflict("Заказ не содержит позиций");
         List<OrderItemOperation> snapshot = new ArrayList<>();
-        for (ProductionOrderItem item : order.getItems()) {
+        // Lock catalogue products in a consistent order, as in order creation.
+        for (ProductionOrderItem item : order.getItems().stream()
+                .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {
             var source = products.getProductOperations(item.getProduct().getId());
             if (source.isEmpty()) throw conflict("У изделия нет технологического маршрута");
             Set<Integer> sequences = new HashSet<>();

@@ -60,7 +60,7 @@ class AuthPostgresTest {
         String plannerToken = login(planner);
         long firstManagerId = register(first, Role.MANAGER);
         register(second, Role.MANAGER);
-        Integer product = jdbc.queryForObject("INSERT INTO product(title) VALUES (?) RETURNING id",
+        Integer product = jdbc.queryForObject("INSERT INTO product(title,article) VALUES (?, gen_random_uuid()::text) RETURNING id",
                 Integer.class, "Test " + suffix);
         String firstToken = login(first);
         String secondToken = login(second);
