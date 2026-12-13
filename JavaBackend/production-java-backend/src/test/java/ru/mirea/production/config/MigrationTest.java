@@ -276,6 +276,18 @@ class MigrationTest {
         });
     }
 
+    @Test void v15PreservesExistingOrdersAndAppliesOnlyOnce() throws Exception {
+        inSchema((connection,schema)->{
+            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("14").load().migrate();
+            String before;
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
+            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+            assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM manager_notification")) { r.next();assertEquals(0,r.getInt(1)); }
+        });
+    }
+
     private void inSchema(SchemaCheck check) throws Exception {
         String schema = "migration_test_" + UUID.randomUUID().toString().replace("-", "");
         try (Connection connection = DriverManager.getConnection(url(), user(), password());

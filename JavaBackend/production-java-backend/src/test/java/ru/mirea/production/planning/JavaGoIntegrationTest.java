@@ -229,6 +229,8 @@ class JavaGoIntegrationTest {
                 .andExpect(jsonPath("$.proposalStatus").value("NONE")).andExpect(jsonPath("$.agreedDate").isEmpty())
                 .andExpect(jsonPath("$.invalidationReason").isNotEmpty()).andExpect(jsonPath("$.invalidatedAt").isNotEmpty())
                 .andExpect(jsonPath("$.canRecalculate").value(false));
+        var inbox=read(mvc.perform(get("/api/notifications").header("Authorization",manager)).andExpect(status().isOk()));
+        assertEquals("PLAN_INVALIDATED",inbox.get(0).get("type").asText());assertEquals(order,inbox.get(0).get("orderId").asInt());
         mvc.perform(post("/api/planner/plans/"+previous+"/accept").header("Authorization",planner)).andExpect(status().isConflict());
         var command=Map.of("commandId",UUID.randomUUID().toString(),"previousPlanId",previous);
         var next=read(mvc.perform(post("/api/planner/orders/"+order+"/recalculate").header("Authorization",planner).contentType("application/json").content(json.writeValueAsString(command)))
