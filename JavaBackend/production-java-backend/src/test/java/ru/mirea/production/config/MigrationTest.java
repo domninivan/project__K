@@ -281,10 +281,44 @@ class MigrationTest {
             Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("14").load().migrate();
             String before;
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
-            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("15").load();
             assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM manager_notification")) { r.next();assertEquals(0,r.getInt(1)); }
+        });
+    }
+
+    @Test void v16EnrichesFreshDemoCatalogAndDoesNotRunTwice() throws Exception {
+        inSchema((connection,schema)->{
+            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+            assertEquals(16,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM product WHERE material IS NOT NULL AND length_mm>0 AND width_mm>0 AND height_mm>0 AND image_url LIKE '/images/demo-products/%.svg' AND length(description)>150 AND version=1")) { r.next();assertEquals(16,r.getInt(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT length_mm,diameter_mm,material FROM product WHERE title='Вал приводной'")) { r.next();assertEquals(240,r.getInt(1));assertEquals(40,r.getInt(2));assertEquals("Сталь 40Х",r.getString(3)); }
+        });
+    }
+
+    @Test void v16PreservesEditedProductsOrdersNormsAndCapturedRoutes() throws Exception {
+        inSchema((connection,schema)->{
+            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("15").load().migrate();
+            try(var q=connection.createStatement()) {
+                q.executeUpdate("INSERT INTO order_item_operation(order_item_id,source_operation_id,sequence_number,operation_type,title,time_per_unit_seconds) SELECT i.id,op.id,op.sequence_number,op.operation_type,'Frozen operation',op.time_per_unit_seconds FROM production_order_item i JOIN product_operation op ON op.product_id=i.product_id");
+                q.executeUpdate("UPDATE product SET version=2,description='Edited by admin' WHERE title='Вал приводной'");
+                q.executeUpdate("UPDATE product SET material='  Custom bronze  ',description='Custom description',image_url='/custom/bush.svg' WHERE title='Втулка'");
+                q.executeUpdate("UPDATE product SET article='CUSTOM-GEAR' WHERE title='Шестерня'");
+                q.executeUpdate("UPDATE product SET length_mm=333 WHERE title='Фланец'");
+                q.executeUpdate("UPDATE product SET active=false WHERE title='Крышка корпуса'");
+                var before=new java.util.HashMap<String,String>();
+                for(String table:java.util.List.of("production_order","production_order_item","order_item_operation","product_operation","product_material_requirement"))
+                    try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(t) ORDER BY id)::text FROM "+table+" t")) { r.next();before.put(table,r.getString(1)); }
+                var migration=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+                assertEquals(1,migration.migrate().migrationsExecuted);assertEquals(0,migration.migrate().migrationsExecuted);
+                for(var entry:before.entrySet()) try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(t) ORDER BY id)::text FROM "+entry.getKey()+" t")) { r.next();assertEquals(entry.getValue(),r.getString(1),entry.getKey()); }
+                try(var r=q.executeQuery("SELECT description,material,version FROM product WHERE title='Вал приводной'")) { r.next();assertEquals("Edited by admin",r.getString(1));assertNull(r.getString(2));assertEquals(2,r.getInt(3)); }
+                try(var r=q.executeQuery("SELECT description,material,image_url FROM product WHERE title='Втулка'")) { r.next();assertEquals("Custom description",r.getString(1));assertEquals("  Custom bronze  ",r.getString(2));assertEquals("/custom/bush.svg",r.getString(3)); }
+                try(var r=q.executeQuery("SELECT material,version FROM product WHERE article='CUSTOM-GEAR'")) { r.next();assertNull(r.getString(1));assertEquals(0,r.getInt(2)); }
+                try(var r=q.executeQuery("SELECT length_mm FROM product WHERE title='Фланец'")) { r.next();assertEquals(333,r.getInt(1)); }
+                try(var r=q.executeQuery("SELECT material,image_url,version FROM product WHERE title='Крышка корпуса'")) { r.next();assertNull(r.getString(1));assertNull(r.getString(2));assertEquals(0,r.getInt(3)); }
+            }
         });
     }
 
