@@ -34,13 +34,13 @@ public class ProductionOrderController {
 
     @GetMapping
     public List<ProductionOrderResponseDTO> getAllOrders(){
-        List<ProductionOrder> orders = productionOrderService.getAllOrders();
+        List<ProductionOrder> orders = planningService.synchronizedOrders();
         return productionOrderMapper.toOrdersResponses(orders);
     }
 
     @GetMapping("/{id}")
     public ProductionOrderResponseDTO getOrderById(@PathVariable("id") int id){
-        ProductionOrder order = productionOrderService.getOrderById(id);
+        ProductionOrder order = planningService.synchronizeOrder(id);
         return productionOrderMapper.toResponse(order);
     }
 

@@ -26,6 +26,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class AuthPostgresTest {
+    @Autowired ru.mirea.production.planning.service.PlanningServiceImpl planning;
+    ru.mirea.production.planning.PlanObservationFixture observations;
+    @org.junit.jupiter.api.BeforeEach void mockObservations() { observations=new ru.mirea.production.planning.PlanObservationFixture(planning,new JdbcTemplate(dataSource)); }
+    @org.junit.jupiter.api.AfterEach void restoreObservations() { observations.close(); }
     @Autowired MockMvc mvc;
     @Autowired DataSource dataSource;
     @Autowired PasswordEncoder encoder;

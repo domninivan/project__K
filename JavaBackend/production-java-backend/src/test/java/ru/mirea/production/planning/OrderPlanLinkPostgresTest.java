@@ -192,6 +192,10 @@ class OrderPlanLinkPostgresTest {
         GoPlanningClient fake = (GoPlanningClient) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{GoPlanningClient.class}, (proxy, method, args) -> {
                     assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+                    if (method.getName().equals("getPlanObservation")) {
+                        var p=remote.get();
+                        return new ru.mirea.production.planning.dto.response.PlanObservation(p.planId(),p.orderId(),p.status(),p.plannedFinishAt(),null);
+                    }
                     if (method.getName().equals("getOrderPlan")) {
                         if (remote.get() == null) throw HttpClientErrorException.create(
                                 HttpStatus.NOT_FOUND, "Missing", null, null, null);

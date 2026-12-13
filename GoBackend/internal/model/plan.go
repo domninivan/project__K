@@ -197,6 +197,7 @@ func NewDateFromTime(t time.Time) Date {
 }
 
 type ProductionPlanResponse struct {
+	ReplacesPlanID  *int64             `json:"replacesPlanId,omitempty"`
 	PlanID          int64              `json:"planId"`
 	OrderID         int64              `json:"orderId"`
 	PlannedStartAt  *time.Time         `json:"plannedStartAt"`

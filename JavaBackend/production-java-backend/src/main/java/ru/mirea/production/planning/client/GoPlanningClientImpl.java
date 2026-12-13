@@ -1,5 +1,7 @@
 package ru.mirea.production.planning.client;
 
+import ru.mirea.production.planning.dto.request.GoRecalculateRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
@@ -131,5 +133,15 @@ public class GoPlanningClientImpl implements GoPlanningClient {
     }
     @Override public Applied applyWorkCenterCalendar(int id, CalendarChange request) {
         return restClient.put().uri("/api/work-centers/{id}/schedule", id).body(request).retrieve().body(Applied.class);
+    }
+
+    @Override public PlanObservation getPlanObservation(int orderId) {
+        return restClient.get().uri("/api/plans/orders/{id}",orderId).retrieve().body(PlanObservation.class);
+    }
+    @Override public List<PlanChangeResponse> getPlanChanges(int planId) {
+        return restClient.get().uri("/api/plans/{id}/changes",planId).retrieve().body(new ParameterizedTypeReference<List<PlanChangeResponse>>() {});
+    }
+    @Override public RecalculatedPlanResponse recalculatePlan(int orderId,GoRecalculateRequest request) {
+        return restClient.post().uri("/api/plans/orders/{id}/recalculate",orderId).body(request).retrieve().body(RecalculatedPlanResponse.class);
     }
 }

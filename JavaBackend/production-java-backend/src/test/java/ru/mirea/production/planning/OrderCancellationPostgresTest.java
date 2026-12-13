@@ -85,6 +85,8 @@ class OrderCancellationPostgresTest {
                 (proxy, method, args) -> {
                     assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "Go request inside transaction");
                     return switch (method.getName()) {
+                        case "getPlanObservation" -> observation(remote.get());
+                        case "getPlanChanges" -> List.of();
                         case "getOrderPlan" -> { reads.incrementAndGet(); yield readAction.call(); }
                         case "cancelOrderPlan" -> { posts.incrementAndGet(); yield cancelAction.call(); }
                         default -> throw new AssertionError("Unexpected Go method: " + method);
@@ -92,6 +94,10 @@ class OrderCancellationPostgresTest {
                 });
         ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
         as(client);
+    }
+
+    private ru.mirea.production.planning.dto.response.PlanObservation observation(ProductionPlanResponse p) {
+        return new ru.mirea.production.planning.dto.response.PlanObservation(p.planId(),p.orderId(),p.status(),p.plannedFinishAt(),null);
     }
 
     @AfterEach void cleanup() {

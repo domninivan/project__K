@@ -55,6 +55,7 @@ class PlanApprovalPostgresTest {
         original = ReflectionTestUtils.getField(planning, "goPlanningClient");
         orderId = jdbc.queryForObject("INSERT INTO production_order(due_date, comment) VALUES "
                 + "('2099-01-01', 'Approval test') RETURNING id", Integer.class);
+        jdbc.update("INSERT INTO production_order_item(order_id,product_id,quantity) SELECT ?,min(id),1 FROM product",orderId);
         planId = 3000000 + orderId;
         jdbc.update("UPDATE production_order SET calculation_state='LINKED', go_plan_id=?, go_plan_status='PROPOSED', "
                 + "planned_finish_at=?, proposal_plan_id=?, proposed_date='2099-01-02', proposal_status='ACCEPTED', "
@@ -65,6 +66,10 @@ class PlanApprovalPostgresTest {
         remote = new AtomicReference<>(PlanStatus.PROPOSED);
         asPlanner();
         fake(() -> accept(), null);
+    }
+
+    private ru.mirea.production.planning.dto.response.PlanObservation observation(ProductionPlanResponse p) {
+        return new ru.mirea.production.planning.dto.response.PlanObservation(p.planId(),p.orderId(),p.status(),p.plannedFinishAt(),null);
     }
 
     @AfterEach void cleanup() {
@@ -161,6 +166,8 @@ class PlanApprovalPostgresTest {
                 new Class<?>[]{GoPlanningClient.class}, (proxy, method, args) -> {
                     assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "HTTP inside a DB transaction");
                     return switch (method.getName()) {
+                        case "getPlanObservation" -> observation(plan());
+                        case "getPlanChanges" -> List.of();
                         case "getOrderPlan" -> { reads.incrementAndGet(); yield read == null ? plan() : read.call(); }
                         case "acceptPlan" -> { posts.incrementAndGet(); yield accept.call(); }
                         default -> throw new AssertionError("Unexpected Go method: " + method);

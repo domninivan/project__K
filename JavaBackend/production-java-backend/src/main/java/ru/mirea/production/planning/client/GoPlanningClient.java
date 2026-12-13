@@ -9,6 +9,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface GoPlanningClient {
+    PlanObservation getPlanObservation(int orderId);
+    List<PlanChangeResponse> getPlanChanges(int planId);
+    RecalculatedPlanResponse recalculatePlan(int orderId,ru.mirea.production.planning.dto.request.GoRecalculateRequest request);
+
     List<WorkCenterResponse> getAdminWorkCenters(boolean includeInactive);
     WorkCenterResponse getWorkCenter(int id);
     WorkCenterResponse createWorkCenter(ru.mirea.production.equipment.dto.EquipmentDtos.Create request);
