@@ -5,10 +5,10 @@ import {
   formatMoscowDate,
   formatMoscowDateTime,
 } from "../utils/equipmentFormat";
-import EquipmentPeriodFilter from "./_stubs/EquipmentPeriodFilter";
-import EquipmentLoadTable from "./_stubs/EquipmentLoadTable";
-import EquipmentGantt from "./_stubs/EquipmentGantt";
-import EquipmentDaysTable from "./_stubs/EquipmentDaysTable";
+import EquipmentPeriodFilter from "../components/equipment/EquipmentPeriodFilter";
+import EquipmentLoadTable from "../components/equipment/EquipmentLoadTable";
+import EquipmentGantt from "../components/equipment/EquipmentGantt";
+import EquipmentDaysTable from "../components/equipment/EquipmentDaysTable";
 
 function MockNotice() {
   return (

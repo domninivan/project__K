@@ -1,3 +1,4 @@
+import { recalculationCommand } from "../utils/recalculationCommand";
 import { isApi } from "../config/dataMode";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -16,7 +17,7 @@ import {
 } from "../api/planningApi";
 import PlanGantt from "../components/orders/PlanGantt";
 import ServerDateProposal from "../components/orders/ServerDateProposal";
-import PlanInvalidatedBanner from "./_stubs/PlanInvalidatedBanner";
+import PlanInvalidatedBanner from "../components/notifications/PlanInvalidatedBanner";
 import { agreementError, plannerCommands } from "../utils/dateAgreement";
 
 const planStatusNames = {
@@ -226,17 +227,8 @@ function ApiPlannerOrderPage({ orderId }) {
   }
 
   function recalculateCommandId(previousPlanId) {
-    if (["UNKNOWN", "CALCULATING"].includes(order?.calculationState) &&
-        order.recalculationPreviousPlanId === previousPlanId && order.recalculationCommandId) {
-      return order.recalculationCommandId;
-    }
-    const signature = JSON.stringify({ previousPlanId });
-    if (recalcCommand.current?.signature === signature) {
-      return recalcCommand.current.commandId;
-    }
-    const commandId = crypto.randomUUID();
-    recalcCommand.current = { signature, commandId };
-    return commandId;
+    recalcCommand.current = recalculationCommand(order, previousPlanId, recalcCommand.current);
+    return recalcCommand.current.commandId;
   }
 
   async function handleRecalculate() {

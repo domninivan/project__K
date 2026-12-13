@@ -198,32 +198,30 @@ function OrderDetails({ orderId }) {
             <section className="card order-details" role="alert">
               <h3>План недействителен</h3>
               <p>
-                {current.planInvalidationReason ||
+                {current.invalidationReason ||
                   "Причина не указана сервером."}
               </p>
               <p>
                 Прежний срок:{" "}
                 {formatMoscowDateTime(
-                  current.plannedFinishAt ?? current.plan?.plannedFinishAt
+                  current.previousPlannedFinishAt ?? current.plannedFinishAt
                 )}{" "}
                 <span className="badge status-archive">устарел</span>
               </p>
               <p>
                 Новый срок:{" "}
-                {current.newPlannedFinishAt
-                  ? formatMoscowDateTime(current.newPlannedFinishAt)
-                  : "Новый срок ещё не рассчитан."}
+                Новый срок ещё не рассчитан.
               </p>
-              {current.planInvalidatedAt && (
+              {current.invalidatedAt && (
                 <p className="field-hint">
                   Недействителен с{" "}
-                  {formatMoscowDateTime(current.planInvalidatedAt)}
+                  {formatMoscowDateTime(current.invalidatedAt)}
                 </p>
               )}
             </section>
           )}
 
-          {isApi && current.requiresDateReagreement && (
+          {isApi && (current.recalculationPreviousPlanId != null && current.proposalStatus !== "ACCEPTED") && (
             <p className="error" role="alert">
               Требуется повторное согласование срока: прежнее согласие не
               относится к новому плану.

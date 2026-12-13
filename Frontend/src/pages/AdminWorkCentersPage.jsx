@@ -6,8 +6,8 @@ import {
   toAffectedPlans,
   toWorkCenterList,
 } from "../utils/equipmentData";
-import WorkCentersTable from "./_stubs/WorkCentersTable";
-import ConfirmActionDialog from "./_stubs/ConfirmActionDialog";
+import WorkCentersTable from "../components/admin/WorkCentersTable";
+import ConfirmActionDialog from "../components/admin/ConfirmActionDialog";
 
 function newCommandId() {
   return crypto.randomUUID();

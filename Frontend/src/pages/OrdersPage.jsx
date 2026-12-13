@@ -171,7 +171,6 @@ function OrdersPage() {
                           order.proposalStatus === "ACCEPTED" ||
                           Boolean(order.agreedDate) ||
                           order.planStatus === "ACCEPTED" ||
-                          order.planStatus === "INVALIDATED" ||
                           ["CALCULATING", "UNKNOWN"].includes(order.calculationState) ||
                           cancellingId === order.id
                         }

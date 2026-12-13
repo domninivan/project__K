@@ -13,8 +13,8 @@ import {
   toAffectedPlans,
   toCalendarForm,
 } from "../utils/equipmentData";
-import CalendarEditor from "./_stubs/CalendarEditor";
-import ScheduleImpactDialog from "./_stubs/ScheduleImpactDialog";
+import CalendarEditor from "../components/admin/CalendarEditor";
+import ScheduleImpactDialog from "../components/admin/ScheduleImpactDialog";
 
 export default function AdminCalendarPage() {
   const { id } = useParams();

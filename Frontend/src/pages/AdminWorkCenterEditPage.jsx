@@ -11,7 +11,7 @@ import {
   toAffectedPlans,
   toWorkCenterForm,
 } from "../utils/equipmentData";
-import WorkCenterEditor from "./_stubs/WorkCenterEditor";
+import WorkCenterEditor from "../components/admin/WorkCenterEditor";
 
 const EMPTY_FORM = { code: "", title: "", operationTypes: [] };
 

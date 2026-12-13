@@ -374,8 +374,8 @@ Java сама подставляет `PlanningRequest` из своего сни�
 `replacesPlanId`), после чего перечитываются и план, и заказ.
 
 Карточка заказа Java содержит `planStatus: "INVALIDATED"`,
-`planInvalidatedAt`, `planInvalidationReason`, `canRecalculate` и
-`requiresDateReagreement`. `INVALIDATED` — терминальный статус: accept,
+`invalidatedAt`, `invalidationReason`, `previousPlannedFinishAt` и
+`canRecalculate`. `INVALIDATED` — терминальный статус: accept,
 предложение старого срока и ответ по старому согласию запрещены; доступен
 только пересчёт по `canRecalculate`.
 
@@ -383,24 +383,13 @@ Java сама подставляет `PlanningRequest` из своего сни�
 
 Доступно роли `MANAGER`.
 
+`GET /api/notifications?unreadOnly=false&limit=50&offset=0`
+
 ```json
-GET /api/notifications?unreadOnly=false&limit=50&offset=0
-{
-  "items": [
-    {
-      "id": 7,
-      "orderId": 3,
-      "type": "PLAN_INVALIDATED",
-      "reason": "Сокращён рабочий интервал станка",
-      "oldDate": "2026-12-20",
-      "newDate": null,
-      "createdAt": "2026-12-13T12:00:00+03:00",
-      "readAt": null
-    }
-  ],
-  "nextAfterId": 7,
-  "hasMore": false
-}
+[
+  {"id":7,"orderId":3,"type":"PLAN_INVALIDATED","oldDate":"2026-12-20",
+   "newDate":null,"createdAt":"2026-12-13T12:00:00+03:00","readAt":null}
+]
 ```
 
 - `GET /api/notifications/unread-count` → `{ "count": 3 }`.

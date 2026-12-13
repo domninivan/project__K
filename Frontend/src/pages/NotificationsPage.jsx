@@ -11,7 +11,7 @@ import {
   toNotificationList,
 } from "../utils/equipmentData";
 import { notifyNotificationsChanged } from "../utils/notificationEvents";
-import NotificationList from "./_stubs/NotificationList";
+import NotificationList from "../components/notifications/NotificationList";
 
 const PAGE_SIZE = 50;
 
