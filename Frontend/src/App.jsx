@@ -20,6 +20,9 @@ import AdminProductsPage from "./pages/AdminProductsPage";
 import AdminProductEditPage from "./pages/AdminProductEditPage";
 import AdminProductRoutePage from "./pages/AdminProductRoutePage";
 import AdminEmployeesPage from "./pages/AdminEmployeesPage";
+import AdminWorkCentersPage from "./pages/AdminWorkCentersPage";
+import AdminWorkCenterEditPage from "./pages/AdminWorkCenterEditPage";
+import AdminCalendarPage from "./pages/AdminCalendarPage";
 import SectionPlaceholder from "./pages/SectionPlaceholder";
 import "./App.css";
 import { OrdersProvider } from "./context/OrdersContext";
@@ -297,19 +300,19 @@ function App() {
               />
               <Route
                 path="/admin/work-centers"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Станки" description="Управление станками подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminWorkCentersPage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers/new"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Новый станок" description="Создание станка подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminWorkCenterEditPage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers/:id"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Станок" description="Редактирование станка подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminWorkCenterEditPage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers/:id/calendar"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Календарь станка" description="Календарь станка подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminCalendarPage /></RequireRole>}
               />
               <Route
                 path="/admin/employees"
