@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { orders as initialOrders, products } from "../mocks/mockData";
 import { createMockPlan, getPlanningActions, updatePlanning } from "../mocks/orderPlanning";
 
@@ -23,7 +30,9 @@ export function OrdersProvider({ children }) {
   const [loading, setLoading] = useState(isApi);
   const [error, setError] = useState(null);
 
-  async function loadOrders() {
+  // Стабильная ссылка: страницы используют loadOrders в useEffect, чтобы
+  // обновлять список при возвращении с карточки, а не только по visibilitychange.
+  const loadOrders = useCallback(async () => {
     if (!isApi) return;
     // Каждый запрос получает номер; применяем ответ, только если он последний,
     // чтобы запоздалый ответ старого пользователя или запроса не перезаписал данные.
@@ -40,7 +49,7 @@ export function OrdersProvider({ children }) {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }
+  }, []);
 
   // Очищает заказы/планы и ошибки. Используется при выходе, смене аккаунта
   // и 401 — чтобы не показывать данные предыдущего пользователя.

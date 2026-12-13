@@ -1,3 +1,4 @@
+import { recalculationCommand } from "../utils/recalculationCommand";
 import { isApi } from "../config/dataMode";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -7,9 +8,16 @@ import { formatAgreedDate, getOrderStatus } from "../utils/orderDisplay";
 import { flattenPlan, formatForecastDate } from "../utils/planDisplay";
 import { formatPlanDateTime } from "../utils/planTimeline";
 import { getOrderById } from "../api/ordersApi";
-import { acceptPlan, calculatePlan as apiCalculatePlan, getOrderPlan, proposeOrderDate } from "../api/planningApi";
+import {
+  acceptPlan,
+  calculatePlan as apiCalculatePlan,
+  getOrderPlan,
+  proposeOrderDate,
+  recalculateOrder,
+} from "../api/planningApi";
 import PlanGantt from "../components/orders/PlanGantt";
 import ServerDateProposal from "../components/orders/ServerDateProposal";
+import PlanInvalidatedBanner from "../components/notifications/PlanInvalidatedBanner";
 import { agreementError, plannerCommands } from "../utils/dateAgreement";
 
 const planStatusNames = {
@@ -17,6 +25,7 @@ const planStatusNames = {
   ACCEPTED: "Утверждён",
   REJECTED: "Отклонён",
   CANCELLED: "Отменён",
+  INVALIDATED: "Недействителен",
 };
 
 function formatDueDate(date) {
@@ -149,6 +158,9 @@ function ApiPlannerOrderPage({ orderId }) {
   const [actionError, setActionError] = useState(null);
   const seq = useRef(0);
   const actionRef = useRef(false);
+  // commandId пересчёта: один ключ на previousPlanId, сохраняется при ручном
+  // повторе после потери ответа.
+  const recalcCommand = useRef(null);
 
   async function load() {
     const request = ++seq.current;
@@ -193,8 +205,12 @@ function ApiPlannerOrderPage({ orderId }) {
   }, [orderId]);
 
   const commands = plannerCommands(order, plan);
+
   async function runAction(action, send) {
-    if (actionRef.current || loading || orderError || planError || !commands[action]) return;
+    if (actionRef.current || loading || orderError || planError) return;
+    // Пересчёт не входит в plannerCommands: его доступность определяется
+    // отдельным признаком canRecalculate с сервера.
+    if (action !== "recalculate" && !commands[action]) return;
     actionRef.current = true;
     setPendingAction(action);
     setActionError(null);
@@ -209,6 +225,33 @@ function ApiPlannerOrderPage({ orderId }) {
       setPendingAction(null);
     }
   }
+
+  function recalculateCommandId(previousPlanId) {
+    recalcCommand.current = recalculationCommand(order, previousPlanId, recalcCommand.current);
+    return recalcCommand.current.commandId;
+  }
+
+  async function handleRecalculate() {
+    const previousPlanId = plan?.planId;
+    if (!previousPlanId) return;
+    const commandId = recalculateCommandId(previousPlanId);
+    await runAction("recalculate", async () => {
+      try {
+        await recalculateOrder(orderId, { previousPlanId, commandId });
+      } catch (failure) {
+        if ([400, 404, 409].includes(failure.status)) recalcCommand.current = null;
+        throw failure;
+      }
+      recalcCommand.current = null;
+    });
+  }
+
+  const planInvalidated =
+    order?.planStatus === "INVALIDATED" || plan?.status === "INVALIDATED";
+  const canRecalculate =
+    planInvalidated &&
+    plan?.planId != null &&
+    (order?.canRecalculate === true);
 
   const display = plan ? flattenPlan(plan, order) : null;
 
@@ -254,6 +297,22 @@ function ApiPlannerOrderPage({ orderId }) {
 
           <section className="card order-details planning-panel">
             <h3>Производственный план</h3>
+
+            <PlanInvalidatedBanner
+              planStatus={order.planStatus ?? plan?.status}
+              reason={order.invalidationReason}
+              oldFinishAt={order.previousPlannedFinishAt ?? plan?.plannedFinishAt ?? null}
+              newFinishAt={null}
+              busy={pendingAction === "recalculate"}
+              onRecalculate={canRecalculate ? handleRecalculate : undefined}
+            />
+
+            {order.recalculationPreviousPlanId != null && order.proposalStatus !== "ACCEPTED" && (
+              <p className="error" role="alert">
+                Требуется повторное согласование срока: прежнее согласие не
+                относится к новому плану.
+              </p>
+            )}
 
             {planError && (
               <div role="alert">

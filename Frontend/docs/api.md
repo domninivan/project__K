@@ -21,6 +21,22 @@
 | PUT    | `/api/admin/products/{id}/operations` | Заменить маршрут  |
 | GET    | `/api/admin/users`  | Список сотрудников                  |
 | POST   | `/api/admin/users`  | Создать сотрудника                  |
+| GET    | `/api/admin/work-centers?includeInactive=true` | Станки, включая архивные |
+| GET    | `/api/admin/work-centers/{id}` | Карточка станка и версия |
+| POST   | `/api/admin/work-centers` | Создать станок                |
+| PUT    | `/api/admin/work-centers/{id}` | Изменить станок           |
+| POST   | `/api/admin/work-centers/{id}/archive` | Архивировать станок |
+| GET    | `/api/admin/work-centers/{id}/schedule?on=YYYY-MM-DD` | Версия календаря на дату |
+| POST   | `/api/admin/work-centers/{id}/schedule/preview` | Preview последствий |
+| PUT    | `/api/admin/work-centers/{id}/schedule` | Применить календарь |
+| GET    | `/api/planner/work-centers` | Станки для планировщика |
+| GET    | `/api/planner/schedule` | Общий Гант за период |
+| GET    | `/api/planner/utilization` | Загрузка за период |
+| GET    | `/api/planner/work-centers/{id}/utilization/days` | Загрузка станка по дням |
+| POST   | `/api/planner/orders/{orderId}/recalculate` | Пересчёт INVALIDATED-плана |
+| GET    | `/api/notifications` | Сохранённые уведомления |
+| GET    | `/api/notifications/unread-count` | Число непрочитанных |
+| POST   | `/api/notifications/{id}/read` | Отметить уведомление прочитанным |
 
 ## Создание заказа
 
@@ -239,6 +255,152 @@ Frontend показывает их отдельно и не отправляет
 запроса, не выводится повторно и не сохраняется приложением. При занятом
 логине сервер отвечает `409` с кодом `USERNAME_TAKEN`.
 
+## Станки и версионный календарь
+
+Доступно роли `ADMIN`. Ниже — **предлагаемый Java-контракт #68**; Go-часть
+#59/#61 реализована в PR `feature/plan-recalculation`, Java-адаптация
+ожидается. Frontend не обращается к Go напрямую.
+
+```json
+{
+  "id": 3,
+  "code": "CNC-01",
+  "title": "Токарный станок",
+  "active": true,
+  "operationTypes": ["TURNING", "DRILLING"],
+  "version": 4,
+  "archivedAt": null
+}
+```
+
+- Создание: `POST /api/admin/work-centers`
+  `{ "code": "CNC-01", "title": "Токарный станок", "operationTypes": ["TURNING"] }`.
+- Изменение: `PUT /api/admin/work-centers/{id}`
+  `{ "code": "...", "title": "...", "operationTypes": ["..."], "expectedVersion": 4, "commandId": "UUID" }`.
+- Архивация: `POST /api/admin/work-centers/{id}/archive`
+  `{ "expectedVersion": 4, "commandId": "UUID" }`. Физического удаления нет.
+
+Календарь — версии недельного расписания. `GET .../schedule?on=YYYY-MM-DD`
+возвращает версию, действующую **на выбранную дату**, а не будущий шаблон:
+`{ workCenterId, version, timezone, effectiveFrom?, days: [{ dayOfWeek, startTime, endTime }] }`.
+`dayOfWeek`: Пн=1 … Вс=7; отсутствие дня — выходной; `days=[]` — полностью
+нерабочая неделя; ночные смены не поддерживаются.
+
+Preview и apply принимают одинаковое тело:
+
+```json
+{
+  "commandId": "11111111-1111-4111-8111-111111111111",
+  "expectedVersion": 3,
+  "effectiveFrom": "2026-12-15",
+  "days": [{ "dayOfWeek": 1, "startTime": "09:00", "endTime": "13:00" }]
+}
+```
+
+- `POST .../schedule/preview` → `{ workCenterId, expectedVersion, affectedPlans: [{ planId, orderId, reason }] }`, ничего не записывает.
+- `PUT .../schedule` → `{ workCenterId, version, planningRevision, affectedPlans, changeIds }`.
+- Preview обязателен перед apply. Любое изменение полей сбрасывает preview.
+- `commandId` создаётся один раз на подготовленное тело (`crypto.randomUUID()`) и
+  сохраняется при ручном повторе после потери ответа; при изменении тела — новый.
+- 409 не повторяется автоматически. Коды: `VERSION_CONFLICT`,
+  `PLAN_ALREADY_STARTED`, `ACTIVE_PLANS_AFFECTED`, `IDEMPOTENCY_KEY_REUSED`,
+  `SCHEDULE_INCONSISTENT`.
+
+## Общая загрузка и Гант
+
+Доступно роли `PLANNER`.
+
+```
+GET /api/planner/utilization?from=...&to=...&workCenterId=&operationType=
+GET /api/planner/schedule?from=...&to=...
+GET /api/planner/work-centers/{id}/utilization/days?from=...&to=...&operationType=
+```
+
+`from`/`to` — RFC3339. `to` — **исключающая** граница. UI показывает обе даты
+включительно: период 14–20 декабря отправляется как
+`from=2026-12-14T00:00:00+03:00`, `to=2026-12-21T00:00:00+03:00`.
+Строка собирается через `URLSearchParams`, поэтому `+03:00` не становится
+пробелом. Локальная полночь браузера не используется, максимум 366 суток.
+
+```json
+{
+  "from": "2026-12-14T00:00:00+03:00",
+  "to": "2026-12-21T00:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "planningRevision": 18,
+  "calculatedAt": "2026-12-13T12:00:00+03:00",
+  "workCenters": [
+    {
+      "workCenterId": 3,
+      "workCenterCode": "CNC-01",
+      "workCenterTitle": "Токарный станок",
+      "availableSeconds": 144000,
+      "acceptedSeconds": 100800,
+      "proposedSeconds": 28800,
+      "freeSeconds": 14400,
+      "utilizationPercent": 90.0
+    }
+  ],
+  "totals": {
+    "availableSeconds": 144000,
+    "acceptedSeconds": 100800,
+    "proposedSeconds": 28800,
+    "freeSeconds": 14400,
+    "utilizationPercent": 90.0
+  }
+}
+```
+
+`utilizationPercent=null` при нулевом фонде. Frontend только форматирует
+секунды в часы и показывает процент с сервера: не считает смены и не усредняет
+проценты. `GET .../utilization/days` возвращает `days: [{ date, ... }]` и
+`totals`. Разные `planningRevision` у Ганта и таблицы не объединяются: UI
+показывает «Данные изменились, обновите» и делает ограниченный повтор.
+`SCHEDULE_INCONSISTENT` показывается как диагностика; проценты не рисуются.
+
+## Пересчёт INVALIDATED-плана
+
+`POST /api/planner/orders/{orderId}/recalculate`
+
+```json
+{
+  "previousPlanId": 12,
+  "commandId": "22222222-2222-4222-8222-222222222222"
+}
+```
+
+Java сама подставляет `PlanningRequest` из своего снимка; frontend не отправляет
+нормативы и не строит маршрут. Ответ — новый `ProductionPlanResponse` (с
+`replacesPlanId`), после чего перечитываются и план, и заказ.
+
+Карточка заказа Java содержит `planStatus: "INVALIDATED"`,
+`invalidatedAt`, `invalidationReason`, `previousPlannedFinishAt` и
+`canRecalculate`. `INVALIDATED` — терминальный статус: accept,
+предложение старого срока и ответ по старому согласию запрещены; доступен
+только пересчёт по `canRecalculate`.
+
+## Уведомления
+
+Доступно роли `MANAGER`.
+
+`GET /api/notifications?unreadOnly=false&limit=50&offset=0`
+
+```json
+[
+  {"id":7,"orderId":3,"type":"PLAN_INVALIDATED","oldDate":"2026-12-20",
+   "newDate":null,"createdAt":"2026-12-13T12:00:00+03:00","readAt":null}
+]
+```
+
+- `GET /api/notifications/unread-count` → `{ "count": 3 }`.
+- `POST /api/notifications/{id}/read` → 204 No Content (без тела).
+- Типы: `PLAN_INVALIDATED`, `ORDER_DATE_CHANGED`.
+- Счётчик в шапке опрашивается раз в 30 секунд только в видимой вкладке, а также
+  на focus/visibilitychange и после успешной отметки. При hidden таймер
+  останавливается; при unmount/logout обработчики и таймер удаляются.
+  Одновременные одинаковые запросы не запускаются. Пересчёт, архивация и PUT
+  таймером не выполняются.
+
 ## Примеры ошибок
 
 Ошибка 404 (несуществующий заказ):
@@ -273,3 +435,16 @@ Frontend показывает их отдельно и не отправляет
 - **Недоступен сам Vite / сеть**: `fetch` не может выполниться, клиент
   показывает «Не удалось связаться с сервером. Проверьте, запущен ли
   Java backend.»
+
+## Уточнение по итоговым Java API (PR #79–#82)
+
+`GET /api/notifications?unreadOnly=false&limit=50&offset=0` возвращает массив
+Notification[], без items/hasMore/nextAfterId. Адаптер notificationsApi формирует
+items/nextOffset/hasMore для страницы. Даты уведомления — oldDate/newDate
+(YYYY-MM-DD), createdAt/readAt — RFC3339. POST /api/notifications/{id}/read
+возвращает 204 без тела: после успеха список перечитывается.
+
+При UNKNOWN пересчёт повторяет recalculationCommandId и
+recalculationPreviousPlanId из заказа, в том числе после перезагрузки страницы.
+Причина инвалидации — invalidationReason, прежний прогноз — previousPlannedFinishAt.
+Ошибки SCHEDULE_INCONSISTENT содержат planId/scheduledOperationId в корне JSON.
