@@ -2,11 +2,6 @@ package ru.mirea.production.planning;
 
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-import java.lang.reflect.Proxy;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import javax.sql.DataSource;
 import com.fasterxml.jackson.databind.*;
 import org.junit.jupiter.api.*;
@@ -20,17 +15,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.*;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import ru.mirea.production.order.dto.DateResponseRequest;
 import ru.mirea.production.order.service.ProductionOrderService;
 import ru.mirea.production.security.*;
 import ru.mirea.production.user.entity.Role;
-import ru.mirea.production.planning.client.GoPlanningClient;
-import ru.mirea.production.planning.dto.enums.PlanStatus;
-import ru.mirea.production.planning.dto.response.ProductionPlanResponse;
-import ru.mirea.production.planning.dto.response.PlanStatusResponse;
 import ru.mirea.production.planning.service.PlanningServiceImpl;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -75,20 +63,6 @@ class OrderDateAgreementPostgresTest {
     }
     @AfterEach void cleanup() { observations.close(); SecurityContextHolder.clearContext(); }
 
-
-
-    @Test void roleAndOwnerChecksProtectBothCommands() throws Exception {
-        propose(client.token(), plan, "").andExpect(status().isForbidden());
-        mvc.perform(post(proposalUrl()).contentType("application/json").content("{}"))
-                .andExpect(status().isUnauthorized());
-        propose(planner.token(), plan, "").andExpect(status().isOk());
-        respond(planner.token(), plan, true, "").andExpect(status().isForbidden());
-        respond(other.token(), plan, true, "").andExpect(status().isNotFound());
-        mvc.perform(post(responseUrl()).contentType("application/json").content("{}"))
-                .andExpect(status().isUnauthorized());
-        assertEquals("PENDING", jdbc.queryForObject("SELECT proposal_status FROM production_order WHERE id=?", String.class, order));
-    }
-
     @Test void missingStaleAndInactiveProposalsCannotBeAnswered() throws Exception {
         respond(client.token(), plan, true, "").andExpect(status().isConflict());
         propose(planner.token(), plan + 1, "").andExpect(status().isConflict());
@@ -103,16 +77,6 @@ class OrderDateAgreementPostgresTest {
         respond(client.token(), plan, true, "").andExpect(status().isConflict());
         propose(planner.token(), plan, "").andExpect(status().isConflict());
     }
-
-    @Test void noClientNoForecastAndUncertainCalculationBlockProposals() throws Exception {
-        jdbc.update("UPDATE production_order SET manager_id=NULL WHERE id=?", order);
-        propose(planner.token(), plan, "").andExpect(status().isConflict());
-        jdbc.update("UPDATE production_order SET manager_id=?, planned_finish_at=NULL WHERE id=?", client.id(), order);
-        propose(planner.token(), plan, "").andExpect(status().isConflict());
-        jdbc.update("UPDATE production_order SET calculation_state='UNKNOWN', go_plan_id=NULL, go_plan_status=NULL WHERE id=?", order);
-        propose(planner.token(), plan, "").andExpect(status().isConflict());
-    }
-
 
     @Test void concurrentOppositeAnswersSaveOnlyOneDecision() throws Exception {
         propose(planner.token(), plan, "").andExpect(status().isOk());

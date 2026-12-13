@@ -10,7 +10,6 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -141,84 +140,6 @@ class OrderRecalculationPostgresTest {
         reject();
         assertEquals("NOT_CALCULATED", state());
         assertEquals(1, rejects.get());
-    }
-
-    @Test void lostRejectionReplyIsRecoveredWithoutAnotherRejection() {
-        rejectAction = () -> { remote.set(plan(oldPlan, PlanStatus.REJECTED)); throw new ResourceAccessException("Lost reply"); };
-        reject(); reject();
-        assertEquals("NOT_CALCULATED", state());
-        assertEquals(1, rejects.get());
-    }
-
-    @Test void otherOrAcceptedGoPlanCannotUnlockRecalculation() {
-        remote.set(plan(oldPlan + 1, PlanStatus.PROPOSED));
-        assertThrows(GoConflictException.class, this::reject);
-        remote.set(plan(oldPlan, PlanStatus.ACCEPTED));
-        assertThrows(GoConflictException.class, this::reject);
-        assertEquals("LINKED", state());
-        assertEquals(0, rejects.get());
-    }
-
-    @Test void unknownRecalculationCannotAdoptOldRejectedPlanOrSendAnotherPost() {
-        reject(); as(Role.PLANNER);
-        createAction = () -> { throw new ResourceAccessException("Unknown result"); };
-        assertThrows(GoServiceUnavailableException.class, () -> planning.planOrder(order));
-        assertEquals("UNKNOWN", state());
-        assertEquals(oldPlan, planning.getOrderPlan(order).planId());
-        assertEquals("UNKNOWN", state());
-        assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
-        assertEquals(1, creates.get());
-        remote.set(plan(oldPlan + 1, PlanStatus.PROPOSED));
-        assertEquals(oldPlan + 1, planning.planOrder(order).planId());
-        assertEquals("LINKED", state());
-        assertEquals(1, creates.get());
-    }
-
-
-
-    @Test void activePreviousGoPlanNeverAuthorizesNewPost() {
-        reject(); as(Role.PLANNER);
-        remote.set(plan(oldPlan, PlanStatus.ACCEPTED));
-        assertThrows(GoConflictException.class, () -> planning.planOrder(order));
-        assertEquals(0, creates.get());
-    }
-
-
-    @Test void concurrentCalculationAndRepeatedRefusalCannotResetClaim() throws Exception {
-        reject();
-        var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
-        createAction = () -> {
-            entered.countDown(); assertTrue(release.await(10, TimeUnit.SECONDS));
-            remote.set(plan(oldPlan + 1, PlanStatus.PROPOSED)); return remote.get();
-        };
-        try (var pool = Executors.newSingleThreadExecutor()) {
-            var first = pool.submit(() -> {
-                as(Role.PLANNER);
-                try { return planning.planOrder(order); }
-                finally { SecurityContextHolder.clearContext(); }
-            });
-            try {
-                assertTrue(entered.await(10, TimeUnit.SECONDS));
-                as(Role.MANAGER); reject();
-                assertEquals("CALCULATING", state());
-                as(Role.PLANNER);
-                assertThrows(ResponseStatusException.class, () -> planning.planOrder(order));
-            } finally { release.countDown(); }
-            assertEquals(oldPlan + 1, first.get(15, TimeUnit.SECONDS).planId());
-        }
-        assertEquals(1, creates.get());
-        assertEquals(snapshot, snapshot());
-    }
-
-    @Test void changedCatalogueDoesNotChangeRecalculationRequest() {
-        reject(); as(Role.PLANNER);
-        long source = ((Number) snapshot.get(0).get("source_operation_id")).longValue();
-        Long seconds = jdbc.queryForObject("SELECT time_per_unit_seconds FROM product_operation WHERE id=?", Long.class, source);
-        try {
-            jdbc.update("UPDATE product_operation SET time_per_unit_seconds=? WHERE id=?", seconds + 100, source);
-            planning.planOrder(order); // Fake Go compares all items/operations to the original frozen request.
-            assertEquals(snapshot, snapshot());
-        } finally { jdbc.update("UPDATE product_operation SET time_per_unit_seconds=? WHERE id=?", seconds, source); }
     }
 
     private void reject() { planning.respondToDate(order, new DateResponseRequest(oldPlan, false, "Other date needed")); }

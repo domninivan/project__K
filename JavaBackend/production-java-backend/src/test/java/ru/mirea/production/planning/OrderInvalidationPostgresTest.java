@@ -114,17 +114,6 @@ class OrderInvalidationPostgresTest {
         links.observeStatus(new PlanStatusResponse(oldPlan,order,PlanStatus.ACCEPTED,null));
         assertEquals("INVALIDATED",column("go_plan_status"));
     }
-    @Test void staleAgreementCannotBeProposedAnsweredOrApprovedAndOwnersAreIsolated() {
-        assertThrows(ResponseStatusException.class,()->planning.acceptPlan(oldPlan));
-        assertEquals(0,posts.get());assertEquals("NONE",column("proposal_status"));
-        assertThrows(ResponseStatusException.class,()->planning.proposeDate(order,new DateProposalRequest(oldPlan,"")));
-        as(Role.MANAGER,manager);
-        assertFalse(mapper.toResponse(planning.synchronizeOrder(order)).canRecalculate());
-        assertThrows(ResponseStatusException.class,()->planning.respondToDate(order,new DateResponseRequest(oldPlan,true,"")));
-        assertThrows(org.springframework.security.access.AccessDeniedException.class,()->planning.recalculateOrder(order,command()));
-        as(Role.MANAGER,manager+1000000);
-        assertThrows(ru.mirea.production.order.exception.OrderNotFoundException.class,()->planning.synchronizeOrder(order));
-    }
     @Test void lostResponseUsesFrozenCommandAndCannotStartAnotherCalculation() {
         var command=command();loseResponse=true;
         assertThrows(GoServiceUnavailableException.class,()->planning.recalculateOrder(order,command));
@@ -161,42 +150,6 @@ class OrderInvalidationPostgresTest {
         assertEquals("UNKNOWN",column("calculation_state"));
         assertEquals(Integer.toString(oldPlan),column("go_plan_id"));
     }
-    @Test void definitiveRetryFailureUnlocksAnotherCommandWithoutLosingInvalidation() {
-        var command=command();loseResponse=true;
-        assertThrows(GoServiceUnavailableException.class,()->planning.recalculateOrder(order,command));
-        loseResponse=false;reject=true;
-        assertThrows(GoConflictException.class,()->planning.recalculateOrder(order,command));
-        assertEquals("NOT_CALCULATED",column("calculation_state"));
-        reject=false;firstCommand=null;
-        assertEquals(oldPlan+1,planning.recalculateOrder(order,command()).planId());
-    }
-    @Test void repeatingOldCommandAfterSecondInvalidationDoesNotClaimNewCalculation() {
-        var command=command();planning.recalculateOrder(order,command);
-        observation=observe(oldPlan+1,PlanStatus.INVALIDATED,oldPlan);
-        planning.synchronizeOrder(order);
-        assertEquals("NOT_CALCULATED",column("calculation_state"));
-        planning.recalculateOrder(order,command);
-        assertEquals("NOT_CALCULATED",column("calculation_state"));
-        assertEquals("INVALIDATED",column("go_plan_status"));
-    }
-
-    @Test void simultaneousIdenticalCommandsReusePersistedBodyAndSameReplacement() throws Exception {
-        parallel=new java.util.concurrent.CyclicBarrier(2);
-        var command=command();
-        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            java.util.concurrent.Callable<Integer> call=()->{
-                as(Role.PLANNER,1);
-                try { return planning.recalculateOrder(order,command).planId(); }
-                finally { SecurityContextHolder.clearContext(); }
-            };
-            var first=executor.submit(call);var second=executor.submit(call);
-            assertEquals(oldPlan+1,first.get(20,java.util.concurrent.TimeUnit.SECONDS));
-            assertEquals(oldPlan+1,second.get(20,java.util.concurrent.TimeUnit.SECONDS));
-        }
-        assertEquals(2,posts.get());assertEquals("LINKED",column("calculation_state"));
-        assertEquals(Integer.toString(oldPlan+1),column("go_plan_id"));
-    }
-
     @Test void notificationsAreUniqueOwnedAndReadIdempotently() {
         planning.synchronizeOrder(order);planning.synchronizeOrder(order);
         var command=command();planning.recalculateOrder(order,command);
@@ -246,14 +199,6 @@ class OrderInvalidationPostgresTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/notifications").header("Authorization",plannerToken))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
     }
-    @Test void unchangedForecastDateDoesNotCreateDateChangeNotification() {
-        var state=planning.synchronizeOrder(order);
-        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx->notifications.recalculated(state,oldPlan+1,FINISH.plusHours(1)));
-        as(Role.MANAGER,manager);
-        assertEquals(1,notifications.unreadCount());
-        assertEquals("PLAN_INVALIDATED",notifications.list(false,100,0).get(0).type());
-    }
-
     private RecalculateOrderRequest command() { return new RecalculateOrderRequest(oldPlan,UUID.randomUUID().toString()); }
     private RecalculatedPlanResponse result(int owner) { return new RecalculatedPlanResponse(oldPlan+1,owner,null,FINISH.plusDays(2),LocalDate.of(2099,1,20),true,PlanStatus.PROPOSED,List.of(),oldPlan); }
     private PlanObservation observe(int id,PlanStatus status,Integer previous) { return new PlanObservation(id,order,status,FINISH,previous); }

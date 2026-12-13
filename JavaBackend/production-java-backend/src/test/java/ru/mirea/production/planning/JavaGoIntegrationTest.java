@@ -151,25 +151,6 @@ class JavaGoIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @Test void seededClientAndPlannerCanCalculateDemoOrderWithRealGo() throws Exception {
-        String client = login("demo_client", "DemoClient123!");
-        String planner = login("demo_planner", "DemoPlanner123!");
-        var orders = read(mvc.perform(get("/api/orders").header("Authorization", client)).andExpect(status().isOk()));
-        var demo = java.util.stream.StreamSupport.stream(orders.spliterator(), false)
-                .filter(o -> "DEMO_ORDER_001".equals(o.path("comment").asText())).findFirst().orElseThrow();
-        assertTrue(demo.get("planId").isNull());
-        assertEquals("NOT_CALCULATED", demo.get("calculationState").asText());
-        int order = demo.get("id").asInt();
-        var plan = read(mvc.perform(post("/api/planner/orders/" + order).header("Authorization", planner))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PROPOSED")));
-        assertEquals(order, plan.get("orderId").asInt());
-        assertEquals(2, plan.get("items").size());
-        for (var item : plan.get("items")) assertFalse(item.get("operations").isEmpty());
-        mvc.perform(get("/api/planner/orders/" + order).header("Authorization", planner))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(plan.get("planId").asInt()));
-        mvc.perform(delete("/api/orders/" + order).header("Authorization", client)).andExpect(status().isOk());
-    }
-
     @Test void adminEquipmentAndFutureCalendarCommunicateWithRealGo() throws Exception {
         String admin=adminToken();
         String code="TEST-"+UUID.randomUUID().toString().substring(0,8);

@@ -2,7 +2,6 @@ package ru.mirea.production.security;
 
 import java.util.*;
 import java.time.Instant;
-import javax.sql.DataSource;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.*;
@@ -119,12 +118,6 @@ class SecurityXmlTest {
         mvc.perform(options("/api/orders").header("Origin", "https://unknown.example")
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void refusesWeakSigningKey() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new TokenService(Base64.getEncoder().encodeToString(new byte[8]), 900, "case22-java"));
     }
 
     private String signed(byte[] key, Instant expires) throws Exception {

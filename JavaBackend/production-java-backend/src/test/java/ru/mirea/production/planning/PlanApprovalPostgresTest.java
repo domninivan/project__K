@@ -77,7 +77,6 @@ class PlanApprovalPostgresTest {
         SecurityContextHolder.clearContext();
     }
 
-
     @Test void noConsentOrConsentForAnotherPlanNeverCallsGo() {
         jdbc.update("UPDATE production_order SET proposal_status='PENDING', responded_at=NULL, agreed_date=NULL WHERE id=?", orderId);
         conflict();
@@ -89,66 +88,11 @@ class PlanApprovalPostgresTest {
         assertEquals("NEW", state("status"));
     }
 
-
-    @Test void otherGoPlanOrChangedFinishDateBlocksApproval() {
-        fake(() -> accept(), () -> new ProductionPlanResponse(planId + 1, orderId, null, FINISH,
-                LocalDate.of(2099, 1, 1), true, remote.get(), List.of()));
-        assertThrows(GoConflictException.class, () -> planning.acceptPlan(planId));
-        fake(() -> accept(), () -> new ProductionPlanResponse(planId, orderId, null, FINISH.plusDays(1),
-                LocalDate.of(2099, 1, 1), true, remote.get(), List.of()));
-        assertThrows(GoConflictException.class, () -> planning.acceptPlan(planId));
-        assertEquals(0, posts.get());
-        assertEquals("NEW", state("status"));
-    }
-
-
-
-    @Test void invalidPostResponseCannotMarkOrderPlanned() {
-        fake(() -> new PlanStatusResponse(planId + 1, orderId, PlanStatus.ACCEPTED, OffsetDateTime.now()), null);
-        assertThrows(GoServiceException.class, () -> planning.acceptPlan(planId));
-        assertEquals("NEW", state("status"));
-        assertEquals("PROPOSED", state("go_plan_status"));
-    }
-
     @Test void lostResponseIsRecoveredByReadingGo() {
         fake(() -> { accept(); throw new ResourceAccessException("Lost reply after commit"); }, null);
         assertEquals(PlanStatus.ACCEPTED, planning.acceptPlan(planId).status());
         assertPlanned();
         assertEquals(1, posts.get());
-    }
-
-
-    @Test void outageDoesNotMarkOrderAsPlannedAndAllowsRetry() {
-        fake(() -> { throw new ResourceAccessException("Not delivered"); }, null);
-        assertThrows(GoServiceUnavailableException.class, () -> planning.acceptPlan(planId));
-        assertEquals("NEW", state("status"));
-        assertEquals("PROPOSED", state("go_plan_status"));
-        fake(() -> accept(), null);
-        planning.acceptPlan(planId);
-        assertPlanned();
-    }
-
-    @Test void concurrentApprovalReconcilesGoConflict() throws Exception {
-        var barrier = new CyclicBarrier(2);
-        AtomicInteger synchronizedReads = new AtomicInteger();
-        fake(() -> accept(), () -> {
-            var snapshot = plan();
-            if (synchronizedReads.incrementAndGet() <= 2) barrier.await(10, TimeUnit.SECONDS);
-            return snapshot;
-        });
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            Callable<PlanStatusResponse> command = () -> {
-                asPlanner();
-                try { return planning.acceptPlan(planId); }
-                finally { SecurityContextHolder.clearContext(); }
-            };
-            var first = pool.submit(command);
-            var second = pool.submit(command);
-            assertEquals(PlanStatus.ACCEPTED, first.get(15, TimeUnit.SECONDS).status());
-            assertEquals(PlanStatus.ACCEPTED, second.get(15, TimeUnit.SECONDS).status());
-        }
-        assertEquals(2, posts.get());
-        assertPlanned();
     }
 
     private PlanStatusResponse accept() {

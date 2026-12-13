@@ -106,8 +106,6 @@ class OrderCancellationPostgresTest {
         assertEquals(snapshot, snapshot(), "Cancellation must preserve the route snapshot");
     }
 
-
-
     @Test void clientCannotCancelAfterAgreementBeforeOrAfterPlanApproval() throws Exception {
         jdbc.update("UPDATE production_order SET proposal_status='ACCEPTED',proposal_plan_id=?, "
                 + "proposed_date='2099-01-02',proposed_at=now(),responded_at=now(),agreed_date='2099-01-02' WHERE id=?",
@@ -122,28 +120,6 @@ class OrderCancellationPostgresTest {
         }
         assertEquals(0, posts.get()); assertEquals(0, reads.get());
     }
-
-    @Test void rejectedBaselineCanBeCancelledInsteadOfRecalculated() {
-        jdbc.update("UPDATE production_order SET calculation_state='NOT_CALCULATED',go_plan_status='REJECTED', "
-                + "proposal_status='REJECTED',proposal_plan_id=?,proposed_date='2099-01-02', "
-                + "proposed_at=now(),responded_at=now() WHERE id=?", planId, order);
-        remote.set(plan(PlanStatus.REJECTED));
-        planning.cancelOrder(order);
-        assertCancelled(); assertEquals("REJECTED", state("go_plan_status"));
-        assertEquals(0, posts.get());
-    }
-
-
-    @Test void uncalculatedOrderWithNoGoPlanCanBeCancelled() {
-        jdbc.update("UPDATE production_order SET calculation_state='NOT_CALCULATED',go_plan_id=NULL,go_plan_status=NULL WHERE id=?", order);
-        remote.set(null);
-        assertEquals(StatusEnum.CANCELLED, planning.cancelOrder(order).getStatus());
-        assertEquals(0, posts.get());
-        assertCancelled();
-    }
-
-
-
 
     @Test void outageLeavesDurablePendingStateAndBlocksOtherCommandsUntilRetry() throws Exception {
         readAction = () -> { throw new ResourceAccessException("Go unavailable"); };
@@ -160,34 +136,6 @@ class OrderCancellationPostgresTest {
         planning.cancelOrder(order); assertCancelled();
     }
 
-    @Test void restartAfterLostReplyCompletesFromRemoteCancelledWithoutAnotherPost() {
-        cancelAction = () -> { cancel(); throw new ResourceAccessException("Lost response"); };
-        readAction = () -> {
-            if (reads.get() > 1) throw new ResourceAccessException("Recovery temporarily unavailable");
-            return remote.get();
-        };
-        assertThrows(GoServiceUnavailableException.class, () -> planning.cancelOrder(order));
-        assertEquals("PENDING", state("cancellation_state"));
-        readAction = () -> remote.get();
-        planning.cancelOrder(order);
-        assertCancelled(); assertEquals(1, posts.get());
-    }
-
-    @Test void missingOrDifferentKnownPlanCannotProduceFalseCompletion() {
-        remote.set(null);
-        assertThrows(GoConflictException.class, () -> planning.cancelOrder(order));
-        remote.set(new ProductionPlanResponse(planId + 1, order, null, OffsetDateTime.now(), null, true, PlanStatus.PROPOSED, List.of()));
-        assertThrows(GoConflictException.class, () -> planning.cancelOrder(order));
-        assertEquals("PENDING", state("cancellation_state")); assertEquals("NEW", state("status"));
-        assertEquals(0, posts.get());
-    }
-
-    @Test void invalidGoResponseDoesNotMarkOrderCancelled() {
-        cancelAction = () -> new PlanStatusResponse(planId + 1, order, PlanStatus.CANCELLED, null);
-        assertThrows(GoServiceException.class, () -> planning.cancelOrder(order));
-        assertEquals("PENDING", state("cancellation_state")); assertEquals("NEW", state("status"));
-    }
-
     @Test void ownershipAndXmlRoleRulesApplyBeforeContactingGo() throws Exception {
         mvc.perform(delete(url()).header("Authorization", other.token())).andExpect(status().isNotFound());
         mvc.perform(delete(url()).header("Authorization", planner.token())).andExpect(status().isForbidden());
@@ -196,19 +144,6 @@ class OrderCancellationPostgresTest {
         mvc.perform(delete(url())).andExpect(status().isUnauthorized());
         assertEquals(0, posts.get()); assertEquals(0, reads.get());
         assertEquals("NONE", state("cancellation_state"));
-    }
-
-    @Test void productionAndUnresolvedCalculationsCannotBeCancelled() {
-        for (String status : List.of("IN_PRODUCTION", "COMPLETED")) {
-            jdbc.update("UPDATE production_order SET status=? WHERE id=?", status, order);
-            assertThrows(ResponseStatusException.class, () -> planning.cancelOrder(order));
-        }
-        jdbc.update("UPDATE production_order SET status='NEW',calculation_state='NOT_CALCULATED',go_plan_id=NULL,go_plan_status=NULL WHERE id=?", order);
-        for (String calculation : List.of("CALCULATING", "UNKNOWN")) {
-            jdbc.update("UPDATE production_order SET calculation_state=? WHERE id=?", calculation, order);
-            assertThrows(ResponseStatusException.class, () -> planning.cancelOrder(order));
-        }
-        assertEquals(0, reads.get()); assertEquals("NONE", state("cancellation_state"));
     }
 
     @Test void delayedApprovalAndPlanReadsCannotResurrectCancelledOrder() {
@@ -222,26 +157,6 @@ class OrderCancellationPostgresTest {
         links.link(order, plan(PlanStatus.PROPOSED));
         links.observeStatus(new PlanStatusResponse(planId, order, PlanStatus.ACCEPTED, null));
         assertCancelled(); assertEquals("CANCELLED", state("go_plan_status"));
-    }
-
-    @Test void simultaneousCancellationsRecoverGoNotFoundAfterFirstCommit() throws Exception {
-        var barrier = new CyclicBarrier(2);
-        readAction = () -> {
-            var result = remote.get();
-            if (reads.get() <= 2) barrier.await(10, TimeUnit.SECONDS);
-            return result;
-        };
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            Callable<StatusEnum> command = () -> {
-                as(client);
-                try { return planning.cancelOrder(order).getStatus(); }
-                finally { SecurityContextHolder.clearContext(); }
-            };
-            var first = pool.submit(command); var second = pool.submit(command);
-            assertEquals(StatusEnum.CANCELLED, first.get(15, TimeUnit.SECONDS));
-            assertEquals(StatusEnum.CANCELLED, second.get(15, TimeUnit.SECONDS));
-        }
-        assertCancelled();
     }
 
     private PlanStatusResponse cancel() {

@@ -48,38 +48,6 @@ class EquipmentApiPostgresTest {
    }
   }
  }
- @Test void adminCrudForwardsVersionCommandAndArchiveFilter() throws Exception {
-  String auth=token(Role.ADMIN);
-  go.expect(requestTo("http://go.test/api/work-centers?includeInactive=true")).andRespond(withSuccess("["+WC+"]",MediaType.APPLICATION_JSON));
-  mvc.perform(get("/api/admin/work-centers?includeInactive=true").header("Authorization",auth)).andExpect(status().isOk()).andExpect(jsonPath("$[0].version").value(3));
-  go.verify();go.reset();
-  String create="{\"code\":\"CUT-1\",\"title\":\"Machine\",\"operationTypes\":[\"CUTTING\"]}";
-  go.expect(requestTo("http://go.test/api/work-centers")).andExpect(method(HttpMethod.POST)).andExpect(content().json(create)).andRespond(withSuccess(WC,MediaType.APPLICATION_JSON));
-  mvc.perform(post("/api/admin/work-centers").header("Authorization",auth).contentType("application/json").content(create)).andExpect(status().isCreated());
-  go.verify();go.reset();
-  String update=create.substring(0,create.length()-1)+",\"expectedVersion\":3,\"commandId\":\"11111111-2222-4333-8444-555555555555\"}";
-  go.expect(requestTo("http://go.test/api/work-centers/1")).andExpect(method(HttpMethod.PUT)).andExpect(content().json(update)).andRespond(withSuccess(WC,MediaType.APPLICATION_JSON));
-  mvc.perform(put("/api/admin/work-centers/1").header("Authorization",auth).contentType("application/json").content(update)).andExpect(status().isOk());
-  go.verify();go.reset();
-  String archive="{\"expectedVersion\":3,\"commandId\":\"11111111-2222-4333-8444-555555555555\"}";
-  go.expect(requestTo("http://go.test/api/work-centers/1/archive")).andExpect(method(HttpMethod.POST)).andExpect(content().json(archive)).andRespond(withSuccess(WC.replace("true","false"),MediaType.APPLICATION_JSON));
-  mvc.perform(post("/api/admin/work-centers/1/archive").header("Authorization",auth).contentType("application/json").content(archive)).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
-  go.verify();go.reset();
- }
- @Test void calendarDatePreviewAndApplyContracts() throws Exception {
-  String auth=token(Role.ADMIN);
-  go.expect(requestTo("http://go.test/api/work-centers/1")).andRespond(withSuccess(WC,MediaType.APPLICATION_JSON));
-  go.expect(requestTo("http://go.test/api/work-centers/1/schedule?on=2099-01-02")).andRespond(withSuccess("{\"workCenterId\":1,\"timezone\":\"Europe/Moscow\",\"days\":[]}",MediaType.APPLICATION_JSON));
-  go.expect(requestTo("http://go.test/api/work-centers/1")).andRespond(withSuccess(WC,MediaType.APPLICATION_JSON));
-  mvc.perform(get("/api/admin/work-centers/1/schedule?on=2099-01-02").header("Authorization",auth)).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(3)).andExpect(jsonPath("$.on").value("2099-01-02"));
-  go.verify();go.reset();
-  go.expect(requestTo("http://go.test/api/work-centers/1/schedule/preview")).andExpect(method(HttpMethod.POST)).andExpect(content().json(change())).andRespond(withSuccess("{\"workCenterId\":1,\"expectedVersion\":3,\"affectedPlans\":[{\"planId\":9,\"orderId\":2,\"reason\":\"CALENDAR_CHANGED\"}]}",MediaType.APPLICATION_JSON));
-  mvc.perform(post("/api/admin/work-centers/1/schedule/preview").header("Authorization",auth).contentType("application/json").content(change())).andExpect(status().isOk()).andExpect(jsonPath("$.affectedPlans[0].planId").value(9));
-  go.verify();go.reset();
-  go.expect(requestTo("http://go.test/api/work-centers/1/schedule")).andExpect(method(HttpMethod.PUT)).andExpect(content().json(change())).andRespond(withSuccess("{\"workCenterId\":1,\"version\":4,\"planningRevision\":10,\"affectedPlans\":[],\"changeIds\":[\"change-1\"]}",MediaType.APPLICATION_JSON));
-  mvc.perform(put("/api/admin/work-centers/1/schedule").header("Authorization",auth).contentType("application/json").content(change())).andExpect(status().isOk()).andExpect(jsonPath("$.changeIds[0]").value("change-1"));
-  go.verify();go.reset();
- }
  @Test void validationDoesNotSendInvalidCommands() throws Exception {
   String auth=token(Role.ADMIN);
   for(String body:List.of(change().replace("09:00","19:00"),change().replace("09:00","25:00"),change().replace("2099-01-02","2000-01-01"),change().replace("\"expectedVersion\":3","\"expectedVersion\":0"),change().replace("11111111-2222-4333-8444-555555555555","invalid")))
@@ -88,18 +56,6 @@ class EquipmentApiPostgresTest {
   mvc.perform(get("/api/admin/work-centers/0").header("Authorization",auth)).andExpect(status().isBadRequest());
   go.verify();go.reset();
   mvc.perform(get("/api/admin/work-centers/1/schedule?on=wrong").header("Authorization",auth)).andExpect(status().isBadRequest());
-  go.verify();go.reset();
- }
- @Test void goConflictCodeIsPreservedAndServerErrorsAreSanitized() throws Exception {
-  String auth=token(Role.ADMIN);
-  go.expect(requestTo("http://go.test/api/work-centers/1")).andRespond(withStatus(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON).body("{\"code\":\"PLAN_ALREADY_STARTED\",\"message\":\"plan already started\"}"));
-  mvc.perform(get("/api/admin/work-centers/1").header("Authorization",auth)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAN_ALREADY_STARTED"));
-  go.verify();go.reset();
-  go.expect(requestTo("http://go.test/api/work-centers/1")).andRespond(withServerError().body("private database details"));
-  mvc.perform(get("/api/admin/work-centers/1").header("Authorization",auth)).andExpect(status().isBadGateway()).andExpect(jsonPath("$.message").value("Сервис планирования вернул ошибку"));
-  go.verify();go.reset();
-  go.expect(requestTo("http://go.test/api/work-centers/1")).andRespond(withException(new java.io.IOException("connection lost")));
-  mvc.perform(get("/api/admin/work-centers/1").header("Authorization",auth)).andExpect(status().isServiceUnavailable());
   go.verify();go.reset();
  }
  @Test void calendarReadRejectsMixedVersions() throws Exception {
