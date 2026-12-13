@@ -1,0 +1,66 @@
+{
+  "from": "2026-12-14T00:00:00+03:00",
+  "to": "2026-12-21T00:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "planningRevision": 15,
+  "calculatedAt": "2026-12-10T12:00:00Z",
+  "workCenterId": 1,
+  "days": [
+    {
+      "date": "2026-12-14",
+      "availableSeconds": 28800,
+      "acceptedSeconds": 28800,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": 100.0
+    },
+    {
+      "date": "2026-12-15",
+      "availableSeconds": 28800,
+      "acceptedSeconds": 28800,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": 100.0
+    },
+    {
+      "date": "2026-12-16",
+      "availableSeconds": 28800,
+      "acceptedSeconds": 28800,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": 100.0
+    },
+    {
+      "date": "2026-12-17",
+      "availableSeconds": 28800,
+      "acceptedSeconds": 14400,
+      "proposedSeconds": 14400,
+      "freeSeconds": 0,
+      "utilizationPercent": 100.0
+    },
+    {
+      "date": "2026-12-18",
+      "availableSeconds": 28800,
+      "acceptedSeconds": 0,
+      "proposedSeconds": 14400,
+      "freeSeconds": 14400,
+      "utilizationPercent": 50.0
+    },
+    {
+      "date": "2026-12-19",
+      "availableSeconds": 0,
+      "acceptedSeconds": 0,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": null
+    },
+    {
+      "date": "2026-12-20",
+      "availableSeconds": 0,
+      "acceptedSeconds": 0,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": null
+    }
+  ]
+}
