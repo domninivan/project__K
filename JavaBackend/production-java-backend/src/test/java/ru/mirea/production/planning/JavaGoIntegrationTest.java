@@ -170,6 +170,104 @@ class JavaGoIntegrationTest {
         mvc.perform(delete("/api/orders/" + order).header("Authorization", client)).andExpect(status().isOk());
     }
 
+    @Test void adminEquipmentAndFutureCalendarCommunicateWithRealGo() throws Exception {
+        String admin=adminToken();
+        String code="TEST-"+UUID.randomUUID().toString().substring(0,8);
+        var created=read(mvc.perform(post("/api/admin/work-centers").header("Authorization",admin)
+                .contentType("application/json").content(json.writeValueAsString(Map.of("code",code,"title","Equipment test","operationTypes",List.of("CUTTING")))))
+                .andExpect(status().isCreated()));
+        int id=created.get("id").asInt();long version=created.get("version").asLong();
+        mvc.perform(get("/api/admin/work-centers/"+id).header("Authorization",admin)).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(code));
+        String date="2099-01-03";
+        var change=Map.of("commandId",UUID.randomUUID().toString(),"expectedVersion",version,"effectiveFrom",date,
+                "days",List.of(Map.of("dayOfWeek",1,"startTime","10:00","endTime","16:00")));
+        mvc.perform(get("/api/admin/work-centers/"+id+"/schedule?on="+date).header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days").isEmpty());
+        mvc.perform(post("/api/admin/work-centers/"+id+"/schedule/preview").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.affectedPlans").isEmpty());
+        var applied=read(mvc.perform(put("/api/admin/work-centers/"+id+"/schedule").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isOk()));
+        version=applied.get("version").asLong();
+        var future=read(mvc.perform(get("/api/admin/work-centers/"+id+"/schedule?on="+date).header("Authorization",admin)).andExpect(status().isOk()));
+        assertEquals(1,future.get("days").size());assertEquals(version,future.get("version").asLong());
+        assertTrue(future.get("days").get(0).get("startTime").asText().startsWith("10:00"));
+        mvc.perform(get("/api/admin/work-centers/"+id+"/schedule?on=2099-01-02").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days").isEmpty());
+        // Preview did not change version; stale apply cannot silently overwrite a calendar.
+        mvc.perform(put("/api/admin/work-centers/"+id+"/schedule").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+        var updated=read(mvc.perform(put("/api/admin/work-centers/"+id).header("Authorization",admin).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("code",code,"title","Updated machine","operationTypes",List.of("CUTTING","TURNING"),"expectedVersion",version,"commandId",UUID.randomUUID().toString()))))
+                .andExpect(status().isOk()));
+        mvc.perform(post("/api/admin/work-centers/"+id+"/archive").header("Authorization",admin).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("expectedVersion",updated.get("version").asLong(),"commandId",UUID.randomUUID().toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.archivedAt").isNotEmpty());
+        mvc.perform(get("/api/admin/work-centers?includeInactive=true").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == "+id+")]").isNotEmpty());
+        mvc.perform(get("/api/admin/work-centers").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == "+id+")]").isEmpty());
+    }
+
+    @Test void changedCalendarInvalidatesAgreementAndRecalculationPreservesRouteWithRealGo() throws Exception {
+        String planner=user("PLANNER"),manager=user("MANAGER"),admin=adminToken();
+        var date=LocalDate.now(ZoneId.of("Europe/Moscow"));
+        int product=read(mvc.perform(get("/api/products").header("Authorization",manager)).andExpect(status().isOk())).get(0).get("id").asInt();
+        int order=order(manager,product,date.plusDays(30));
+        var old=read(mvc.perform(post("/api/planner/orders/"+order).header("Authorization",planner)).andExpect(status().isOk()));
+        int previous=old.get("planId").asInt();
+        var jdbc=new org.springframework.jdbc.core.JdbcTemplate(dataSource);
+        var snapshot=jdbc.queryForList("SELECT o.* FROM order_item_operation o JOIN production_order_item i ON i.id=o.order_item_id WHERE i.order_id=? ORDER BY o.id",order);
+        agree(order,previous,manager,planner);
+        int center=old.get("items").get(0).get("operations").get(0).get("workCenterId").asInt();
+        var machine=read(mvc.perform(get("/api/admin/work-centers/"+center).header("Authorization",admin)).andExpect(status().isOk()));
+        var change=Map.of("commandId",UUID.randomUUID().toString(),"expectedVersion",machine.get("version").asLong(),"effectiveFrom",date.toString(),"days",List.of());
+        mvc.perform(put("/api/admin/work-centers/"+center+"/schedule").header("Authorization",admin).contentType("application/json").content(json.writeValueAsString(change)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.affectedPlans").isNotEmpty());
+        mvc.perform(get("/api/orders/"+order).header("Authorization",manager))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planStatus").value("INVALIDATED"))
+                .andExpect(jsonPath("$.status").value("READY_FOR_PLANNING"))
+                .andExpect(jsonPath("$.proposalStatus").value("NONE")).andExpect(jsonPath("$.agreedDate").isEmpty())
+                .andExpect(jsonPath("$.invalidationReason").isNotEmpty()).andExpect(jsonPath("$.invalidatedAt").isNotEmpty())
+                .andExpect(jsonPath("$.canRecalculate").value(false));
+        mvc.perform(post("/api/planner/plans/"+previous+"/accept").header("Authorization",planner)).andExpect(status().isConflict());
+        var command=Map.of("commandId",UUID.randomUUID().toString(),"previousPlanId",previous);
+        var next=read(mvc.perform(post("/api/planner/orders/"+order+"/recalculate").header("Authorization",planner).contentType("application/json").content(json.writeValueAsString(command)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PROPOSED")));
+        int replacement=next.get("planId").asInt();assertNotEquals(previous,replacement);
+        mvc.perform(post("/api/planner/orders/"+order+"/recalculate").header("Authorization",planner).contentType("application/json").content(json.writeValueAsString(command)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planId").value(replacement));
+        var remote=org.springframework.web.client.RestClient.create(System.getenv("JAVA_GO_TEST_URL")).get().uri("/api/plans/orders/"+order).retrieve().body(JsonNode.class);
+        assertEquals(previous,remote.get("replacesPlanId").asInt());
+        assertEquals(snapshot,jdbc.queryForList("SELECT o.* FROM order_item_operation o JOIN production_order_item i ON i.id=o.order_item_id WHERE i.order_id=? ORDER BY o.id",order));
+        agree(order,replacement,manager,planner);
+        mvc.perform(get("/api/orders/"+order).header("Authorization",manager)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PLANNED")).andExpect(jsonPath("$.planId").value(replacement));
+    }
+
+    private void agree(int order,int plan,String manager,String planner) throws Exception {
+        mvc.perform(post("/api/planner/orders/"+order+"/date-proposal").header("Authorization",planner).contentType("application/json").content(json.writeValueAsString(Map.of("planId",plan)))).andExpect(status().isOk());
+        mvc.perform(post("/api/orders/"+order+"/date-response").header("Authorization",manager).contentType("application/json").content(json.writeValueAsString(Map.of("planId",plan,"accepted",true)))).andExpect(status().isOk());
+        mvc.perform(post("/api/planner/plans/"+plan+"/accept").header("Authorization",planner)).andExpect(status().isOk());
+    }
+
+    @Test void utilizationAndOneCReportCommunicateWithRealGo() throws Exception {
+        String planner=user("PLANNER"),admin=adminToken();
+        String from=LocalDate.now(ZoneId.of("Europe/Moscow"))+"T00:00:00+03:00";
+        String to=LocalDate.now(ZoneId.of("Europe/Moscow")).plusDays(7)+"T00:00:00+03:00";
+        var summary=read(mvc.perform(get("/api/planner/utilization").header("Authorization",planner).param("from",from).param("to",to)).andExpect(status().isOk()));
+        assertFalse(summary.get("workCenters").isEmpty());assertTrue(summary.hasNonNull("planningRevision"));
+        var report=read(mvc.perform(get("/api/reports/work-center-utilization").header("Authorization",admin).param("from",from).param("to",to)).andExpect(status().isOk()));
+        assertEquals(summary.get("totals"),report.get("totals"));assertEquals(summary.get("planningRevision"),report.get("planningRevision"));
+        int center=summary.get("workCenters").get(0).get("workCenterId").asInt();
+        var days=read(mvc.perform(get("/api/planner/work-centers/"+center+"/utilization/days").header("Authorization",planner).param("from",from).param("to",to)).andExpect(status().isOk()));
+        long available=0;for(var day:days.get("days")) available+=day.get("availableSeconds").asLong();
+        assertEquals(summary.get("workCenters").get(0).get("availableSeconds").asLong(),available);
+        mvc.perform(get("/api/planner/schedule").header("Authorization",planner).param("from",from).param("to",to).param("workCenterId",Integer.toString(center)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.planningRevision").exists()).andExpect(jsonPath("$.workCenters[0].workingIntervals").isArray());
+        mvc.perform(get("/api/reports/work-center-utilization").param("from",from).param("to",to)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/reports/work-center-utilization").header("Authorization",user("MANAGER")).param("from",from).param("to",to)).andExpect(status().isForbidden());
+    }
+
     private String login(String username, String password) throws Exception {
         return "Bearer " + read(mvc.perform(post("/api/auth/login").contentType("application/json")
                 .content(json.writeValueAsString(Map.of("username", username, "password", password))))

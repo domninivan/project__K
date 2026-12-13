@@ -37,6 +37,12 @@ public class PlanningController {
         return planningService.planOrder(orderId);
     }
 
+    @PostMapping("/orders/{orderId}/recalculate")
+    public ProductionPlanResponse recalculate(@PathVariable int orderId,
+            @Valid @RequestBody ru.mirea.production.planning.dto.request.RecalculateOrderRequest request) {
+        return planningService.recalculateOrder(orderId,request);
+    }
+
     @GetMapping("/orders/{orderId}")
     public ProductionPlanResponse getOrderPlan(
             @PathVariable int orderId
@@ -65,14 +71,19 @@ public class PlanningController {
         );
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ru.mirea.production.utilization.UtilizationService utilization;
+
     @GetMapping("/schedule")
-    public ProductionScheduleResponse getSchedule(
+    public ru.mirea.production.utilization.UtilizationDtos.Schedule getSchedule(
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             @RequestParam OffsetDateTime from,
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            @RequestParam OffsetDateTime to
+            @RequestParam OffsetDateTime to,
+            @RequestParam(required=false) Integer workCenterId,
+            @RequestParam(required=false) String operationType
     ) {
-        return planningService.getSchedule(from, to);
+        return utilization.schedule(from,to,workCenterId,operationType);
     }
 
     @PostMapping("/plans/{planId}/accept")

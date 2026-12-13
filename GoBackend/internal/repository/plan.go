@@ -357,6 +357,9 @@ func (r *Plan) GetOperations(ctx context.Context, planID int64) ([]model.Schedul
 // или tx (применение под lock): решение обязано приниматься в том же
 // снапшоте, в котором затем пишем.
 func (r *Plan) FindActiveOperationsForImpact(ctx context.Context, exec port.Tx, workCenterID int64, from time.Time) ([]model.ScheduledOperationView, error) {
+	if exec == nil {
+		exec = poolAdapter{pool: r.pool}
+	}
 	const q = `
 		SELECT so.id, so.production_plan_item_id, so.external_operation_id,
 		       so.sequence_number, so.operation_type, so.work_center_id,

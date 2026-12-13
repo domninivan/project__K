@@ -17,6 +17,7 @@ import (
 // ScheduleService — контракт расписаний/Ганта/загрузки глазами хендлера
 // (реализация service.Schedule).
 type ScheduleService interface {
+	WorkCenterScheduleOn(ctx context.Context, workCenterID int64, on model.Date) (*model.WorkCenterScheduleResponse, error)
 	WorkCenterSchedule(ctx context.Context, workCenterID int64) (*model.WorkCenterScheduleResponse, error)
 	PreviewCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarPreviewResponse, error)
 	ApplyCalendarChange(ctx context.Context, workCenterID int64, req model.CalendarChangeRequest) (*model.CalendarApplyResponse, error)

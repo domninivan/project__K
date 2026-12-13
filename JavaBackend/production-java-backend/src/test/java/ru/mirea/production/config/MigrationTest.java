@@ -231,6 +231,25 @@ class MigrationTest {
         });
     }
 
+    @Test void v14PreservesOrdersAndSupportsPendingInvalidatedCalculation() throws Exception {
+        inSchema((connection,schema) -> {
+            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("13").load().migrate();
+            String before;
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
+            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
+                    .locations("classpath:db/migration").target("14").load();
+            assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'invalidation_reason'-'invalidated_at'-'previous_planned_finish_at'-'recalculation_command_id'-'recalculation_previous_plan_id'-'recalculation_request' ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
+            try(var q=connection.createStatement()) {
+                q.executeUpdate("UPDATE production_order SET go_plan_id=12345678,go_plan_status='INVALIDATED',calculation_state='UNKNOWN' WHERE id=(SELECT min(id) FROM production_order)");
+                assertThrows(java.sql.SQLException.class,()->q.executeUpdate("UPDATE production_order SET go_plan_status=NULL WHERE id=(SELECT min(id) FROM production_order)"));
+                assertThrows(java.sql.SQLException.class,()->q.executeUpdate("UPDATE production_order SET recalculation_command_id='partial' WHERE id=(SELECT min(id) FROM production_order)"));
+                q.executeUpdate("UPDATE production_order SET recalculation_command_id='00000000-0000-0000-0000-000000000001',recalculation_previous_plan_id=12345678,recalculation_request='{}' WHERE id=(SELECT min(id) FROM production_order)");
+            }
+        });
+    }
+
     @Test
     void v13AddsCatalogFieldsWithoutChangingOrdersRoutesOrExistingProducts() throws Exception {
         inSchema((connection,schema) -> {
@@ -244,7 +263,7 @@ class MigrationTest {
                 try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(p) ORDER BY id)::text FROM product p")) { r.next();productsBefore=r.getString(1); }
                 try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();ordersBefore=r.getString(1); }
                 try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM order_item_operation o")) { r.next();snapshotsBefore=r.getString(1); }
-                var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+                var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("13").load();
                 assertEquals(1,f.migrate().migrationsExecuted);assertEquals(0,f.migrate().migrationsExecuted);
                 try(var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_object('id',id,'title',title,'description',description) ORDER BY id)::text FROM product")) { r.next();assertEquals(productsBefore,r.getString(1)); }
                 try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(ordersBefore,r.getString(1)); }

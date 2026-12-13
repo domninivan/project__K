@@ -159,7 +159,17 @@ func (h *WorkCenter) GetSchedule(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp, err := h.scheduleSvc.WorkCenterSchedule(c.Request.Context(), id)
+	var resp *model.WorkCenterScheduleResponse
+	var err error
+	if c.Query("on") != "" {
+		on, ok := queryDate(c, log, "on")
+		if !ok {
+			return
+		}
+		resp, err = h.scheduleSvc.WorkCenterScheduleOn(c.Request.Context(), id, on)
+	} else {
+		resp, err = h.scheduleSvc.WorkCenterSchedule(c.Request.Context(), id)
+	}
 	if err != nil {
 		respondCapacityError(c, log, "get work center schedule", err)
 		return
