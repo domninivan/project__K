@@ -63,6 +63,9 @@
 
     <http create-session="stateless" request-matcher="ant" use-expressions="true" entry-point-ref="securityErrors">
         <intercept-url pattern="/api/auth/login" method="POST" access="permitAll"/>
+        <intercept-url pattern="/api/notifications" method="GET" access="hasRole('MANAGER')"/>
+        <intercept-url pattern="/api/notifications/unread-count" method="GET" access="hasRole('MANAGER')"/>
+        <intercept-url pattern="/api/notifications/*/read" method="POST" access="hasRole('MANAGER')"/>
         <intercept-url pattern="/api/me" method="GET" access="isAuthenticated()"/>
         <intercept-url pattern="/api/admin/**" access="hasRole('ADMIN')"/>
         <intercept-url pattern="/api/users" access="hasRole('ADMIN')"/>

@@ -31,9 +31,14 @@ import ru.mirea.production.planning.service.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named="JAVA_MIGRATION_TEST_URL",matches=".+")
 class OrderInvalidationPostgresTest {
     @Autowired DataSource dataSource;
+    @Autowired org.springframework.test.web.servlet.MockMvc mvc;
+    @Autowired ru.mirea.production.security.TokenService tokens;
+    @Autowired ru.mirea.production.notification.NotificationService notifications;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
     @Autowired PlanningServiceImpl planning;
     @Autowired OrderPlanLinkService links;
     @Autowired OrderRouteService routes;
@@ -190,6 +195,63 @@ class OrderInvalidationPostgresTest {
         }
         assertEquals(2,posts.get());assertEquals("LINKED",column("calculation_state"));
         assertEquals(Integer.toString(oldPlan+1),column("go_plan_id"));
+    }
+
+    @Test void notificationsAreUniqueOwnedAndReadIdempotently() {
+        planning.synchronizeOrder(order);planning.synchronizeOrder(order);
+        var command=command();planning.recalculateOrder(order,command);
+        observation=observe(oldPlan+1,PlanStatus.PROPOSED,oldPlan);
+        planning.recalculateOrder(order,command);
+        as(Role.MANAGER,manager);
+        assertEquals(2,notifications.unreadCount());
+        var all=notifications.list(false,100,0);
+        assertEquals(Set.of("PLAN_INVALIDATED","ORDER_DATE_CHANGED"),all.stream().map(n->n.type()).collect(java.util.stream.Collectors.toSet()));
+        var changed=all.stream().filter(n->n.type().equals("ORDER_DATE_CHANGED")).findFirst().orElseThrow();
+        assertEquals(LocalDate.of(2099,1,3),changed.oldDate());assertEquals(LocalDate.of(2099,1,5),changed.newDate());
+        notifications.read(changed.id());var readAt=notifications.list(false,100,0).get(0).readAt();
+        notifications.read(changed.id());assertEquals(readAt,notifications.list(false,100,0).get(0).readAt());
+        assertEquals(1,notifications.unreadCount());assertEquals(1,notifications.list(true,100,0).size());
+        as(Role.MANAGER,manager+1000000);assertEquals(0,notifications.unreadCount());assertTrue(notifications.list(false,100,0).isEmpty());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,()->notifications.read(changed.id())).getStatusCode());
+        as(Role.PLANNER,1);assertThrows(org.springframework.security.access.AccessDeniedException.class,()->notifications.list(false,100,0));
+    }
+    @Test void notificationRollsBackTogetherWithOrder() {
+        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx->{
+            links.observeStatus(new PlanStatusResponse(oldPlan,order,PlanStatus.INVALIDATED,null));
+            assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM manager_notification WHERE order_id=?",Integer.class,order));
+            tx.setRollbackOnly();
+        });
+        assertEquals("ACCEPTED",column("go_plan_status"));
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM manager_notification WHERE order_id=?",Integer.class,order));
+    }
+
+    @Test void notificationHttpApiEnforcesRolesAndMarksOnlyOwnMessages() throws Exception {
+        planning.synchronizeOrder(order);
+        var actor=new AppPrincipal(manager,"Manager","manager","unused",Role.MANAGER,true);
+        String token="Bearer "+tokens.issue(actor).accessToken();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/notifications").header("Authorization",token))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].orderId").value(order));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/notifications/unread-count").header("Authorization",token))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.count").value(1));
+        long id=jdbc.queryForObject("SELECT id FROM manager_notification WHERE order_id=?",Long.class,order);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/notifications/"+id+"/read").header("Authorization",token))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNoContent());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/notifications?limit=101").header("Authorization",token))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/notifications"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized());
+        long planner=jdbc.queryForObject("INSERT INTO app_user(full_name,username,password_hash,role) VALUES ('Planner',?,'test-only','PLANNER') RETURNING id",Long.class,"notify-role-"+UUID.randomUUID());
+        String plannerToken="Bearer "+tokens.issue(new AppPrincipal(planner,"Planner","planner","unused",Role.PLANNER,true)).accessToken();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/notifications").header("Authorization",plannerToken))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+    }
+    @Test void unchangedForecastDateDoesNotCreateDateChangeNotification() {
+        var state=planning.synchronizeOrder(order);
+        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx->notifications.recalculated(state,oldPlan+1,FINISH.plusHours(1)));
+        as(Role.MANAGER,manager);
+        assertEquals(1,notifications.unreadCount());
+        assertEquals("PLAN_INVALIDATED",notifications.list(false,100,0).get(0).type());
     }
 
     private RecalculateOrderRequest command() { return new RecalculateOrderRequest(oldPlan,UUID.randomUUID().toString()); }

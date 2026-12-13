@@ -36,6 +36,8 @@ public class OrderPlanLinkService {
     private final OrderRouteDAO orders;
     @Autowired
     private ObjectMapper json;
+    @Autowired
+    private ru.mirea.production.notification.NotificationService notifications;
 
     public OrderPlanLinkService(OrderRouteDAO orders) {
         this.orders = orders;
@@ -247,14 +249,14 @@ public class OrderPlanLinkService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Новый расчёт не запущен или Go вернул устаревший план");
             }
             state.linkPlan(plan.planId(), plan.status()==PlanStatus.INVALIDATED?PlanStatus.PROPOSED:plan.status(), plan.plannedFinishAt());
-            if(plan.status()==PlanStatus.INVALIDATED) state.invalidatePlan("PLAN_INVALIDATED",null);
+            if(plan.status()==PlanStatus.INVALIDATED) invalidate(state,"PLAN_INVALIDATED",null);
             return;
         }
         if (state.getPlanId() != null && !state.getPlanId().equals(plan.planId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Go вернул другой план для уже связанного заказа");
         }
         state.linkPlan(plan.planId(), plan.status()==PlanStatus.INVALIDATED?PlanStatus.PROPOSED:plan.status(), plan.plannedFinishAt());
-        if(plan.status()==PlanStatus.INVALIDATED) state.invalidatePlan("PLAN_INVALIDATED",null);
+        if(plan.status()==PlanStatus.INVALIDATED) invalidate(state,"PLAN_INVALIDATED",null);
     }
 
     @Transactional
@@ -268,7 +270,7 @@ public class OrderPlanLinkService {
         if (response.planId().equals(state.getPlanId())) {
             if (state.getPlanStatus() == PlanStatus.REJECTED && state.getProposalStatus() == DateProposalStatus.REJECTED
                     && state.getCalculationState() != CalculationState.LINKED) return;
-            if(response.status()==PlanStatus.INVALIDATED) state.invalidatePlan("PLAN_INVALIDATED",null);
+            if(response.status()==PlanStatus.INVALIDATED) invalidate(state,"PLAN_INVALIDATED",null);
             else if(state.getPlanStatus()!=PlanStatus.INVALIDATED) state.linkPlan(response.planId(), response.status(), state.getPlannedFinishAt());
         }
     }
@@ -292,6 +294,7 @@ public class OrderPlanLinkService {
                 throw new GoConflictException("Go вернул несвязанный новый план");
             if(order.getStatus()==StatusEnum.IN_PRODUCTION || order.getStatus()==StatusEnum.COMPLETED)
                 throw new ResponseStatusException(HttpStatus.CONFLICT,"Замена недоступна после начала производства");
+            if(remote.status()!=PlanStatus.INVALIDATED) notifications.recalculated(order,remote.planId(),remote.plannedFinishAt());
             order.clearAgreement();order.setStatus(StatusEnum.READY_FOR_PLANNING);
             order.linkPlan(remote.planId(),remote.status()==PlanStatus.INVALIDATED?PlanStatus.PROPOSED:remote.status(),remote.plannedFinishAt());
         }
@@ -302,7 +305,7 @@ public class OrderPlanLinkService {
                     throw new IllegalStateException("Go returned a foreign plan change");
                 reason=change.changeType();at=change.createdAt();
             }
-            order.invalidatePlan(reason,at);
+            invalidate(order,reason,at);
         }
     }
 
@@ -367,9 +370,15 @@ public class OrderPlanLinkService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Заказ больше недоступен для пересчёта");
         if(result.status()!=PlanStatus.PROPOSED && result.status()!=PlanStatus.INVALIDATED)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Go вернул недоступную замену плана");
+        if(result.status()!=PlanStatus.INVALIDATED) notifications.recalculated(order,result.planId(),result.plannedFinishAt());
         order.clearAgreement();order.setStatus(StatusEnum.READY_FOR_PLANNING);
         order.linkPlan(result.planId(),result.status()==PlanStatus.INVALIDATED?PlanStatus.PROPOSED:result.status(),result.plannedFinishAt());
-        if(result.status()==PlanStatus.INVALIDATED) order.invalidatePlan("PLAN_INVALIDATED",null);
+        if(result.status()==PlanStatus.INVALIDATED) invalidate(order,"PLAN_INVALIDATED",null);
+    }
+
+    private void invalidate(ProductionOrder order,String reason,OffsetDateTime at) {
+        notifications.invalidated(order);
+        order.invalidatePlan(reason,at);
     }
 
     private ProductionOrder locked(int orderId) {
