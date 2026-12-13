@@ -105,6 +105,17 @@ export function toOperationForms(operations) {
     .map((operation, index) => ({ ...operation, sequenceNumber: index + 1 }));
 }
 
+// В списке показываем первое предложение, полное описание остаётся в карточке.
+export function shortProductDescription(description) {
+  const text = (description ?? "").replace(/\s+/gu, " ").trim();
+  if (!text) return "Описание не указано";
+  const sentence = text.match(/^.*?[.!?](?=\s|$)/u)?.[0] ?? text;
+  if (sentence.length <= 120) return sentence;
+  const prefix = sentence.slice(0, 119);
+  const space = prefix.lastIndexOf(" ");
+  return `${prefix.slice(0, space > 60 ? space : 119)}…`;
+}
+
 // Java может вернуть operations[0].timePerUnitSeconds; компоненты ожидают
 // operations.0.timePerUnitSeconds.
 export function normalizeFieldErrors(fieldErrors) {

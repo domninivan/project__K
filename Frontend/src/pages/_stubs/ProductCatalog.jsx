@@ -1,3 +1,5 @@
+import { shortProductDescription } from "../../utils/productData";
+
 // Временная заглушка компонента #65 ProductCatalog.
 // Контракт: Frontend/docs/components-contract.md, раздел ProductCatalog.
 
@@ -72,7 +74,7 @@ export default function ProductCatalog({
               </div>
               <h3>{product.title || "Без названия"}</h3>
               <p className="product-description">
-                {product.description || "Описание не указано"}
+                {shortProductDescription(product.description)}
               </p>
               <dl className="product-card-meta">
                 <div>
