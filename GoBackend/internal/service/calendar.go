@@ -48,7 +48,8 @@ func ExpandCalendar(versions []model.CalendarVersion, from, to time.Time, tz *ti
 func activeVersion(versions []model.CalendarVersion, day time.Time) *model.CalendarVersion {
 	var found *model.CalendarVersion
 	for i := range versions {
-		eff := dateIn(versions[i].EffectiveFrom.Time(), tzOf(day))
+		raw := versions[i].EffectiveFrom.Time()
+		eff := time.Date(raw.Year(), raw.Month(), raw.Day(), 0, 0, 0, 0, day.Location())
 		if !eff.After(day) {
 			found = &versions[i]
 		} else {

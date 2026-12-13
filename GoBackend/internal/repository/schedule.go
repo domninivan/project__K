@@ -242,3 +242,8 @@ func (r *Schedule) LoadUtilizationInput(ctx context.Context, tx port.Tx, from, t
 	}
 	return in, nil
 }
+
+// GetPlanningCalendarVersions reads the entire relevant calendar in the write transaction.
+func (r *Schedule) GetPlanningCalendarVersions(ctx context.Context, tx port.Tx, id int64, from model.Date) ([]model.CalendarVersion, error) {
+	return r.calendar.GetPlanningCalendarVersions(ctx, tx, id, from)
+}

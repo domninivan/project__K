@@ -103,11 +103,20 @@ func endTimes(days []model.ScheduleDay) []string {
 // последняя с effective_from <= D, а не последняя вообще: будущая версия
 // не меняет доступность сегодня. exec — пул или tx (чтение в снапшоте).
 func (r *Calendar) GetCalendarVersions(ctx context.Context, exec port.Tx, workCenterID int64, from, to model.Date) ([]model.CalendarVersion, error) {
+	return r.getCalendarVersions(ctx, exec, workCenterID, from, to.Time())
+}
+
+// GetPlanningCalendarVersions includes every future change without a planning horizon.
+func (r *Calendar) GetPlanningCalendarVersions(ctx context.Context, exec port.Tx, workCenterID int64, from model.Date) ([]model.CalendarVersion, error) {
+	return r.getCalendarVersions(ctx, exec, workCenterID, from, nil)
+}
+
+func (r *Calendar) getCalendarVersions(ctx context.Context, exec port.Tx, workCenterID int64, from model.Date, until any) ([]model.CalendarVersion, error) {
 	const q = `
 		SELECT id, work_center_id, effective_from
 		  FROM work_center_calendar_version
 		 WHERE work_center_id = $1
-		   AND effective_from <= $3::date
+		   AND ($3::date IS NULL OR effective_from <= $3::date)
 		   AND (effective_from >= $2::date
 		        OR effective_from = (SELECT max(effective_from)
 		                               FROM work_center_calendar_version
@@ -115,7 +124,7 @@ func (r *Calendar) GetCalendarVersions(ctx context.Context, exec port.Tx, workCe
 		                                AND effective_from < $2::date))
 		 ORDER BY effective_from
 	`
-	rows, err := exec.Query(ctx, q, workCenterID, from.Time(), to.Time())
+	rows, err := exec.Query(ctx, q, workCenterID, from.Time(), until)
 	if err != nil {
 		return nil, fmt.Errorf("query work_center_calendar_version: %w", err)
 	}

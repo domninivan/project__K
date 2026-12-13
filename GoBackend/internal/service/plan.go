@@ -39,11 +39,9 @@ type WorkCenterSourceForPlan interface {
 	List(ctx context.Context) ([]model.WorkCenter, error)
 }
 
-// ScheduleSourceForPlan — дни версии календаря станка для PlannerInput.
-// Версия берётся действующей на дату начала расчёта (последняя с
-// effective_from <= даты): будущая версия не меняет доступность сегодня.
+// ScheduleSourceForPlan supplies the active calendar and all future versions under the planning lock.
 type ScheduleSourceForPlan interface {
-	GetWorkCenterDays(ctx context.Context, workCenterID int64, onDate model.Date) ([]model.ScheduleDay, error)
+	GetPlanningCalendarVersions(ctx context.Context, tx port.Tx, workCenterID int64, from model.Date) ([]model.CalendarVersion, error)
 }
 
 // PlanChangeSource — журнал plan_change глазами сервиса плана
@@ -97,9 +95,16 @@ func (s *Plan) Create(ctx context.Context, req model.PlanningRequest) (*model.Pr
 
 	var saved *model.ProductionPlan
 	err := s.db.WithTx(ctx, func(tx port.Tx) error {
+		if err := s.planning.LockPlanningState(ctx, tx); err != nil {
+			return err
+		}
 		var err error
 		// replacesPlanID = nil: обычный план, ничто не заменяет.
 		saved, err = s.buildAndSavePlan(ctx, tx, req, nil)
+		if err != nil {
+			return err
+		}
+		_, err = s.planning.IncrementPlanningRevision(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -124,23 +129,20 @@ func (s *Plan) buildAndSavePlan(ctx context.Context, tx port.Tx, req model.Plann
 	}
 
 	in := PlannerInput{
-		Request:        req,
-		WorkCenters:    wcs,
-		WeeklySchedule: make(map[int64][]model.ScheduleDay, len(wcs)),
-		Busy:           make(map[int64][]model.ScheduledOperation, len(wcs)),
-		Timezone:       s.cfg.Timezone,
+		Request:     req,
+		WorkCenters: wcs,
+		Calendars:   make(map[int64][]model.CalendarVersion, len(wcs)),
+		Busy:        make(map[int64][]model.ScheduledOperation, len(wcs)),
+		Timezone:    s.cfg.Timezone,
 	}
-	// Версии календаря берутся на дату начала расчёта. Чтения справочника и
-	// календарей идут через пул, но это безопасно: записывающие команды
-	// держат тот же lock planning_state, что и эта транзакция, поэтому
-	// между снимком и COMMIT никто не изменит мощности.
-	startDate := model.NewDateFromTime(req.EarliestStartAt)
+	// Read every calendar version in this transaction; future changes apply on their date.
+	startDate := model.NewDateFromTime(req.EarliestStartAt.In(s.cfg.Timezone))
 	for _, wc := range wcs {
-		days, err := s.sched.GetWorkCenterDays(ctx, wc.ID, startDate)
+		versions, err := s.sched.GetPlanningCalendarVersions(ctx, tx, wc.ID, startDate)
 		if err != nil {
 			return nil, fmt.Errorf("load schedule of wc %d: %w", wc.ID, err)
 		}
-		in.WeeklySchedule[wc.ID] = days
+		in.Calendars[wc.ID] = versions
 
 		// Занятость читается через tx: свои будущие куски ещё не вставлены,
 		// чужие активные видны в снапшоте транзакции.
