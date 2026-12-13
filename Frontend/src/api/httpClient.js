@@ -7,6 +7,11 @@
 // Клиент не показывает alert и не выполняет переходы между страницами.
 // Повторные POST-запросы не выполняются.
 //
+// options передаются в fetch как есть, поэтому поддерживается AbortSignal:
+// requestJson(path, { signal }). Отменённый запрос не превращается в
+// NETWORK_ERROR — вызывающий код получает исходную ошибку с name="AbortError"
+// и может просто игнорировать устаревший ответ.
+//
 // Если в sessionStorage есть токен доступа, он добавляется к запросу как
 // Authorization: Bearer … (кроме POST /api/auth/login — вход выполняется без
 // старого токена). При ответе 401 защищённого запроса клиент вызывает
@@ -104,7 +109,12 @@ export async function requestJson(path, options = {}) {
   let response;
   try {
     response = await fetch(path, { ...options, headers });
-  } catch {
+  } catch (failure) {
+    // Отмена запроса (AbortController) — не сетевая ошибка. Пробрасываем
+    // исходную ошибку, чтобы контейнер мог отличить её по name="AbortError".
+    if (failure?.name === "AbortError") {
+      throw failure;
+    }
     const error = new Error(CONNECTION_ERROR_MESSAGE);
     error.status = null;
     error.code = "NETWORK_ERROR";
