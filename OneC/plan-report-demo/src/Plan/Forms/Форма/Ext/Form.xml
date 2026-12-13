@@ -8,114 +8,419 @@
 			<Title>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>Получение плана из Java</v8:content>
+					<v8:content>Подключение к Java</v8:content>
 				</v8:item>
 			</Title>
 			<Group>Vertical</Group>
+			<Behavior>Collapsible</Behavior>
 			<ShowTitle>true</ShowTitle>
+			<ExtendedTooltip name="ПодключениеJavaРасширеннаяПодсказка" id="201"/>
 			<ChildItems>
 				<InputField name="АдресJava" id="101">
 					<DataPath>АдресJava</DataPath>
+					<Width>40</Width>
+					<HorizontalStretch>false</HorizontalStretch>
 					<ContextMenu name="АдресJavaКонтекстноеМеню" id="102"/>
 					<ExtendedTooltip name="АдресJavaРасширеннаяПодсказка" id="103"/>
 				</InputField>
-				<InputField name="НомерЗаказаJava" id="104">
-					<DataPath>НомерЗаказаJava</DataPath>
-					<ContextMenu name="НомерЗаказаJavaКонтекстноеМеню" id="105"/>
-					<ExtendedTooltip name="НомерЗаказаJavaРасширеннаяПодсказка" id="106"/>
-				</InputField>
 				<InputField name="ТокенJava" id="107">
 					<DataPath>ТокенJava</DataPath>
+					<Width>40</Width>
+					<HorizontalStretch>false</HorizontalStretch>
 					<PasswordMode>true</PasswordMode>
 					<ContextMenu name="ТокенJavaКонтекстноеМеню" id="108"/>
 					<ExtendedTooltip name="ТокенJavaРасширеннаяПодсказка" id="109"/>
 				</InputField>
-				<Button name="КнопкаПолучитьПланИзJava" id="110">
-					<Type>UsualButton</Type>
-					<CommandName>Form.Command.ПолучитьПланИзJava</CommandName>
-					<ExtendedTooltip name="КнопкаПолучитьПланИзJavaРасширеннаяПодсказка" id="111"/>
-				</Button>
 			</ChildItems>
 		</UsualGroup>
-		<InputField name="ЗаказID" id="1">
-			<DataPath>ЗаказID</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ЗаказIDКонтекстноеМеню" id="2"/>
-			<ExtendedTooltip name="ЗаказIDРасширеннаяПодсказка" id="3"/>
-		</InputField>
-		<InputField name="ИмяФайла" id="5">
-			<DataPath>ИмяФайла</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ИмяФайлаКонтекстноеМеню" id="6"/>
-			<ExtendedTooltip name="ИмяФайлаРасширеннаяПодсказка" id="7"/>
-		</InputField>
-		<InputField name="ПланID" id="9">
-			<DataPath>ПланID</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ПланIDКонтекстноеМеню" id="10"/>
-			<ExtendedTooltip name="ПланIDРасширеннаяПодсказка" id="11"/>
-		</InputField>
-		<InputField name="ПутьКФайлу" id="13">
-			<DataPath>ПутьКФайлу</DataPath>
-			<ChoiceButton>true</ChoiceButton>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ПутьКФайлуКонтекстноеМеню" id="14"/>
-			<ExtendedTooltip name="ПутьКФайлуРасширеннаяПодсказка" id="15"/>
-			<Events>
-				<Event name="StartChoice">ПутьКФайлуНачалоВыбора</Event>
-			</Events>
-		</InputField>
-		<SpreadSheetDocumentField name="РезультатОтчета" id="17">
-			<DataPath>РезультатОтчета</DataPath>
-			<ContextMenu name="РезультатОтчетаКонтекстноеМеню" id="18"/>
-			<ExtendedTooltip name="РезультатОтчетаРасширеннаяПодсказка" id="19"/>
-		</SpreadSheetDocumentField>
-		<InputField name="СтатусПлана" id="21">
-			<DataPath>СтатусПлана</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="СтатусПланаКонтекстноеМеню" id="22"/>
-			<ExtendedTooltip name="СтатусПланаРасширеннаяПодсказка" id="23"/>
-		</InputField>
-		<InputField name="ЧислоИнтервалов" id="25">
-			<DataPath>ЧислоИнтервалов</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ЧислоИнтерваловКонтекстноеМеню" id="26"/>
-			<ExtendedTooltip name="ЧислоИнтерваловРасширеннаяПодсказка" id="27"/>
-		</InputField>
-		<InputField name="ЧислоПозиций" id="29">
-			<DataPath>ЧислоПозиций</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ЧислоПозицийКонтекстноеМеню" id="30"/>
-			<ExtendedTooltip name="ЧислоПозицийРасширеннаяПодсказка" id="31"/>
-		</InputField>
-		<InputField name="ВремяЗагрузки" id="33">
-			<DataPath>ВремяЗагрузки</DataPath>
-			<ReadOnly>true</ReadOnly>
-			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
-			<ContextMenu name="ВремяЗагрузкиКонтекстноеМеню" id="34"/>
-			<ExtendedTooltip name="ВремяЗагрузкиРасширеннаяПодсказка" id="35"/>
-		</InputField>
-		<Button name="КнопкаПечать" id="46">
-			<Type>UsualButton</Type>
-			<CommandName>Form.Command.Печать</CommandName>
-			<ExtendedTooltip name="КнопкаПечатьРасширеннаяПодсказка" id="47"/>
-		</Button>
-		<Button name="КнопкаСформировать" id="48">
-			<Type>UsualButton</Type>
-			<CommandName>Form.Command.СформироватьОтчет</CommandName>
-			<ExtendedTooltip name="КнопкаСформироватьРасширеннаяПодсказка" id="49"/>
-		</Button>
-		<Button name="КнопкаЗагрузить" id="50">
-			<Type>UsualButton</Type>
-			<CommandName>Form.Command.ЗагрузитьJSON</CommandName>
-			<ExtendedTooltip name="КнопкаЗагрузитьРасширеннаяПодсказка" id="51"/>
-		</Button>
+		<Pages name="Вкладки" id="278">
+			<PagesRepresentation>TabsOnTop</PagesRepresentation>
+			<ExtendedTooltip name="ВкладкиРасширеннаяПодсказка" id="280"/>
+			<ChildItems>
+			<Page name="ВкладкаЗагрузка" id="281">
+				<Title>
+					<v8:item>
+						<v8:lang>ru</v8:lang>
+						<v8:content>Загрузка оборудования</v8:content>
+					</v8:item>
+				</Title>
+				<ExtendedTooltip name="ВкладкаЗагрузкаРасширеннаяПодсказка" id="282"/>
+				<ChildItems>
+						<UsualGroup name="ГруппаПараметров" id="213">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Параметры отчёта (время: МСК)</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Horizontal</Group>
+							<ShowTitle>true</ShowTitle>
+							<ExtendedTooltip name="ГруппаПараметровРасширеннаяПодсказка" id="214"/>
+							<ChildItems>
+							<InputField name="ДатаНачала" id="202">
+								<DataPath>ДатаНачала</DataPath>
+								<Width>12</Width>
+								<HorizontalStretch>false</HorizontalStretch>
+								<ContextMenu name="ДатаНачалаКонтекстноеМеню" id="203"/>
+								<ExtendedTooltip name="ДатаНачалаРасширеннаяПодсказка" id="204"/>
+								<Events>
+									<Event name="OnChange">ДатаНачалаПриИзменении</Event>
+								</Events>
+							</InputField>
+							<InputField name="ДатаОкончания" id="205">
+								<DataPath>ДатаОкончания</DataPath>
+								<Width>12</Width>
+								<HorizontalStretch>false</HorizontalStretch>
+								<ContextMenu name="ДатаОкончанияКонтекстноеМеню" id="206"/>
+								<ExtendedTooltip name="ДатаОкончанияРасширеннаяПодсказка" id="207"/>
+								<Events>
+									<Event name="OnChange">ДатаОкончанияПриИзменении</Event>
+								</Events>
+							</InputField>
+							<InputField name="СтанокПредставление" id="208">
+								<DataPath>СтанокПредставление</DataPath>
+								<Width>34</Width>
+								<HorizontalStretch>false</HorizontalStretch>
+								<ChoiceButton>true</ChoiceButton>
+								<TextEdit>false</TextEdit>
+								<ContextMenu name="СтанокПредставлениеКонтекстноеМеню" id="209"/>
+								<ExtendedTooltip name="СтанокПредставлениеРасширеннаяПодсказка" id="210"/>
+								<Events>
+									<Event name="StartChoice">СтанокПредставлениеНачалоВыбора</Event>
+								</Events>
+							</InputField>
+							<Button name="КнопкаОбновитьСтанки" id="211">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.ОбновитьСписокСтанков</CommandName>
+								<ExtendedTooltip name="КнопкаОбновитьСтанкиРасширеннаяПодсказка" id="212"/>
+							</Button>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаКоманд" id="221">
+							<Group>Horizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаКомандРасширеннаяПодсказка" id="222"/>
+							<ChildItems>
+							<Button name="КнопкаСформироватьЗагрузку" id="215">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.СформироватьОтчетПоЗагрузке</CommandName>
+								<ExtendedTooltip name="КнопкаСформироватьЗагрузкуРасширеннаяПодсказка" id="216"/>
+							</Button>
+							<Button name="КнопкаСохранитьЗагрузку" id="217">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.СохранитьОтчетПоЗагрузке</CommandName>
+								<ExtendedTooltip name="КнопкаСохранитьЗагрузкуРасширеннаяПодсказка" id="218"/>
+							</Button>
+							<Button name="КнопкаПечатьЗагрузки" id="219">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.ПечатьОтчетаПоЗагрузке</CommandName>
+								<ExtendedTooltip name="КнопкаПечатьЗагрузкиРасширеннаяПодсказка" id="220"/>
+							</Button>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаСтатуса" id="237">
+							<Group>Vertical</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаСтатусаРасширеннаяПодсказка" id="238"/>
+							<ChildItems>
+							<LabelField name="СтатусЗагрузки" id="232">
+								<DataPath>СтатусЗагрузки</DataPath>
+								<ContextMenu name="СтатусЗагрузкиКонтекстноеМеню" id="233"/>
+								<ExtendedTooltip name="СтатусЗагрузкиРасширеннаяПодсказка" id="234"/>
+							</LabelField>
+							<UsualGroup name="ГруппаСведений" id="235">
+								<Group>Horizontal</Group>
+								<Representation>None</Representation>
+								<ShowTitle>false</ShowTitle>
+								<ExtendedTooltip name="ГруппаСведенийРасширеннаяПодсказка" id="236"/>
+								<ChildItems>
+							<LabelField name="МоментРасчета" id="223">
+								<DataPath>МоментРасчета</DataPath>
+								<ContextMenu name="МоментРасчетаКонтекстноеМеню" id="224"/>
+								<ExtendedTooltip name="МоментРасчетаРасширеннаяПодсказка" id="225"/>
+							</LabelField>
+							<LabelField name="ПериодЗагруженныхДанных" id="226">
+								<DataPath>ПериодЗагруженныхДанных</DataPath>
+								<ContextMenu name="ПериодЗагруженныхДанныхКонтекстноеМеню" id="227"/>
+								<ExtendedTooltip name="ПериодЗагруженныхДанныхРасширеннаяПодсказка" id="228"/>
+							</LabelField>
+							<LabelField name="РевизияПланирования" id="229">
+								<DataPath>РевизияПланирования</DataPath>
+								<ContextMenu name="РевизияПланированияКонтекстноеМеню" id="230"/>
+								<ExtendedTooltip name="РевизияПланированияРасширеннаяПодсказка" id="231"/>
+							</LabelField>
+								</ChildItems>
+							</UsualGroup>
+							</ChildItems>
+						</UsualGroup>
+						<SpreadSheetDocumentField name="РезультатЗагрузкиОтчет" id="267">
+							<DataPath>РезультатЗагрузкиОтчет</DataPath>
+							<ContextMenu name="РезультатЗагрузкиОтчетКонтекстноеМеню" id="268"/>
+							<ExtendedTooltip name="РезультатЗагрузкиОтчетРасширеннаяПодсказка" id="269"/>
+						</SpreadSheetDocumentField>
+						<UsualGroup name="ГруппаДетализации" id="249">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Детализация станка по дням</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Vertical</Group>
+							<Behavior>Collapsible</Behavior>
+							<ShowTitle>true</ShowTitle>
+							<ExtendedTooltip name="ГруппаДетализацииРасширеннаяПодсказка" id="250"/>
+							<ChildItems>
+								<UsualGroup name="ГруппаВыбораСтанка" id="244">
+									<Group>Horizontal</Group>
+									<Representation>None</Representation>
+									<ShowTitle>false</ShowTitle>
+									<ExtendedTooltip name="ГруппаВыбораСтанкаРасширеннаяПодсказка" id="245"/>
+									<ChildItems>
+									<InputField name="СтанокДетализации" id="239">
+										<DataPath>СтанокДетализации</DataPath>
+										<Width>34</Width>
+										<HorizontalStretch>false</HorizontalStretch>
+										<ChoiceButton>true</ChoiceButton>
+										<TextEdit>false</TextEdit>
+										<ContextMenu name="СтанокДетализацииКонтекстноеМеню" id="240"/>
+										<ExtendedTooltip name="СтанокДетализацииРасширеннаяПодсказка" id="241"/>
+										<Events>
+											<Event name="StartChoice">СтанокДетализацииНачалоВыбора</Event>
+										</Events>
+									</InputField>
+									<Button name="КнопкаПоказатьПоДням" id="242">
+										<Type>UsualButton</Type>
+										<CommandName>Form.Command.ПоказатьПоДням</CommandName>
+										<ExtendedTooltip name="КнопкаПоказатьПоДнямРасширеннаяПодсказка" id="243"/>
+									</Button>
+									</ChildItems>
+								</UsualGroup>
+								<SpreadSheetDocumentField name="РезультатДетализации" id="246">
+									<DataPath>РезультатДетализации</DataPath>
+									<ContextMenu name="РезультатДетализацииКонтекстноеМеню" id="247"/>
+									<ExtendedTooltip name="РезультатДетализацииРасширеннаяПодсказка" id="248"/>
+								</SpreadSheetDocumentField>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаФайлаОтчета" id="265">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Дополнительно: загрузка JSON из файла (без Java)</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Vertical</Group>
+							<Behavior>Collapsible</Behavior>
+							<ShowTitle>true</ShowTitle>
+							<ExtendedTooltip name="ГруппаФайлаОтчетаРасширеннаяПодсказка" id="266"/>
+							<ChildItems>
+								<UsualGroup name="ГруппаФайлаСводки" id="256">
+									<Group>Horizontal</Group>
+									<Representation>None</Representation>
+									<ShowTitle>false</ShowTitle>
+									<ExtendedTooltip name="ГруппаФайлаСводкиРасширеннаяПодсказка" id="257"/>
+									<ChildItems>
+									<InputField name="ПутьКФайлуСводки" id="251">
+										<DataPath>ПутьКФайлуСводки</DataPath>
+										<Width>50</Width>
+										<HorizontalStretch>false</HorizontalStretch>
+										<ChoiceButton>true</ChoiceButton>
+										<ContextMenu name="ПутьКФайлуСводкиКонтекстноеМеню" id="252"/>
+										<ExtendedTooltip name="ПутьКФайлуСводкиРасширеннаяПодсказка" id="253"/>
+										<Events>
+											<Event name="StartChoice">ПутьКФайлуСводкиНачалоВыбора</Event>
+										</Events>
+									</InputField>
+									<Button name="КнопкаЗагрузитьСводку" id="254">
+										<Type>UsualButton</Type>
+										<CommandName>Form.Command.ЗагрузитьСводкуИзФайла</CommandName>
+										<ExtendedTooltip name="КнопкаЗагрузитьСводкуРасширеннаяПодсказка" id="255"/>
+									</Button>
+									</ChildItems>
+								</UsualGroup>
+								<UsualGroup name="ГруппаФайлаДетализации" id="263">
+									<Group>Horizontal</Group>
+									<Representation>None</Representation>
+									<ShowTitle>false</ShowTitle>
+									<ExtendedTooltip name="ГруппаФайлаДетализацииРасширеннаяПодсказка" id="264"/>
+									<ChildItems>
+									<InputField name="ПутьКФайлуДетализации" id="258">
+										<DataPath>ПутьКФайлуДетализации</DataPath>
+										<Width>50</Width>
+										<HorizontalStretch>false</HorizontalStretch>
+										<ChoiceButton>true</ChoiceButton>
+										<ContextMenu name="ПутьКФайлуДетализацииКонтекстноеМеню" id="259"/>
+										<ExtendedTooltip name="ПутьКФайлуДетализацииРасширеннаяПодсказка" id="260"/>
+										<Events>
+											<Event name="StartChoice">ПутьКФайлуДетализацииНачалоВыбора</Event>
+										</Events>
+									</InputField>
+									<Button name="КнопкаЗагрузитьДетализацию" id="261">
+										<Type>UsualButton</Type>
+										<CommandName>Form.Command.ЗагрузитьДетализациюИзФайла</CommandName>
+										<ExtendedTooltip name="КнопкаЗагрузитьДетализациюРасширеннаяПодсказка" id="262"/>
+									</Button>
+									</ChildItems>
+								</UsualGroup>
+							</ChildItems>
+						</UsualGroup>
+				</ChildItems>
+			</Page>
+			<Page name="ВкладкаПлан" id="283">
+				<Title>
+					<v8:item>
+						<v8:lang>ru</v8:lang>
+						<v8:content>План заказа</v8:content>
+					</v8:item>
+				</Title>
+				<ExtendedTooltip name="ВкладкаПланРасширеннаяПодсказка" id="284"/>
+				<ChildItems>
+						<UsualGroup name="ГруппаПланJava" id="270">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Получение плана из Java</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Horizontal</Group>
+							<ShowTitle>true</ShowTitle>
+							<ExtendedTooltip name="ГруппаПланJavaРасширеннаяПодсказка" id="271"/>
+							<ChildItems>
+							<InputField name="НомерЗаказаJava" id="104">
+								<DataPath>НомерЗаказаJava</DataPath>
+								<Width>14</Width>
+								<HorizontalStretch>false</HorizontalStretch>
+								<ContextMenu name="НомерЗаказаJavaКонтекстноеМеню" id="105"/>
+								<ExtendedTooltip name="НомерЗаказаJavaРасширеннаяПодсказка" id="106"/>
+							</InputField>
+							<Button name="КнопкаПолучитьПланИзJava" id="110">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.ПолучитьПланИзJava</CommandName>
+								<ExtendedTooltip name="КнопкаПолучитьПланИзJavaРасширеннаяПодсказка" id="111"/>
+							</Button>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаПланФайл" id="272">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Загрузка плана из файла</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Horizontal</Group>
+							<ShowTitle>true</ShowTitle>
+							<ExtendedTooltip name="ГруппаПланФайлРасширеннаяПодсказка" id="273"/>
+							<ChildItems>
+							<InputField name="ПутьКФайлу" id="13">
+								<DataPath>ПутьКФайлу</DataPath>
+								<Width>50</Width>
+								<HorizontalStretch>false</HorizontalStretch>
+								<ChoiceButton>true</ChoiceButton>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ПутьКФайлуКонтекстноеМеню" id="14"/>
+								<ExtendedTooltip name="ПутьКФайлуРасширеннаяПодсказка" id="15"/>
+								<Events>
+									<Event name="StartChoice">ПутьКФайлуНачалоВыбора</Event>
+								</Events>
+							</InputField>
+							<Button name="КнопкаЗагрузить" id="50">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.ЗагрузитьJSON</CommandName>
+								<ExtendedTooltip name="КнопкаЗагрузитьРасширеннаяПодсказка" id="51"/>
+							</Button>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаПланРезультат" id="274">
+							<Title>
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>Результат загрузки</v8:content>
+								</v8:item>
+							</Title>
+							<Group>Vertical</Group>
+							<ShowTitle>true</ShowTitle>
+							<ExtendedTooltip name="ГруппаПланРезультатРасширеннаяПодсказка" id="275"/>
+							<ChildItems>
+							<InputField name="ИмяФайла" id="5">
+								<DataPath>ИмяФайла</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ИмяФайлаКонтекстноеМеню" id="6"/>
+								<ExtendedTooltip name="ИмяФайлаРасширеннаяПодсказка" id="7"/>
+							</InputField>
+							<InputField name="ВремяЗагрузки" id="33">
+								<DataPath>ВремяЗагрузки</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ВремяЗагрузкиКонтекстноеМеню" id="34"/>
+								<ExtendedTooltip name="ВремяЗагрузкиРасширеннаяПодсказка" id="35"/>
+							</InputField>
+							<InputField name="ЗаказID" id="1">
+								<DataPath>ЗаказID</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ЗаказIDКонтекстноеМеню" id="2"/>
+								<ExtendedTooltip name="ЗаказIDРасширеннаяПодсказка" id="3"/>
+							</InputField>
+							<InputField name="ПланID" id="9">
+								<DataPath>ПланID</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ПланIDКонтекстноеМеню" id="10"/>
+								<ExtendedTooltip name="ПланIDРасширеннаяПодсказка" id="11"/>
+							</InputField>
+							<InputField name="СтатусПлана" id="21">
+								<DataPath>СтатусПлана</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="СтатусПланаКонтекстноеМеню" id="22"/>
+								<ExtendedTooltip name="СтатусПланаРасширеннаяПодсказка" id="23"/>
+							</InputField>
+							<InputField name="ЧислоПозиций" id="29">
+								<DataPath>ЧислоПозиций</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ЧислоПозицийКонтекстноеМеню" id="30"/>
+								<ExtendedTooltip name="ЧислоПозицийРасширеннаяПодсказка" id="31"/>
+							</InputField>
+							<InputField name="ЧислоИнтервалов" id="25">
+								<DataPath>ЧислоИнтервалов</DataPath>
+								<ReadOnly>true</ReadOnly>
+								<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
+								<ContextMenu name="ЧислоИнтерваловКонтекстноеМеню" id="26"/>
+								<ExtendedTooltip name="ЧислоИнтерваловРасширеннаяПодсказка" id="27"/>
+							</InputField>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаПланКоманды" id="276">
+							<Group>Horizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаПланКомандыРасширеннаяПодсказка" id="277"/>
+							<ChildItems>
+							<Button name="КнопкаСформировать" id="48">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.СформироватьОтчет</CommandName>
+								<ExtendedTooltip name="КнопкаСформироватьРасширеннаяПодсказка" id="49"/>
+							</Button>
+							<Button name="КнопкаПечать" id="46">
+								<Type>UsualButton</Type>
+								<CommandName>Form.Command.Печать</CommandName>
+								<ExtendedTooltip name="КнопкаПечатьРасширеннаяПодсказка" id="47"/>
+							</Button>
+							</ChildItems>
+						</UsualGroup>
+						<SpreadSheetDocumentField name="РезультатОтчета" id="17">
+							<DataPath>РезультатОтчета</DataPath>
+							<ContextMenu name="РезультатОтчетаКонтекстноеМеню" id="18"/>
+							<ExtendedTooltip name="РезультатОтчетаРасширеннаяПодсказка" id="19"/>
+						</SpreadSheetDocumentField>
+				</ChildItems>
+			</Page>
+			</ChildItems>
+		</Pages>
 	</ChildItems>
 	<Attributes>
 		<Attribute name="Объект" id="1">
@@ -319,6 +624,282 @@
 				</v8:StringQualifiers>
 			</Type>
 		</Attribute>
+		<Attribute name="ДатаНачала" id="20">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Период с</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:dateTime</v8:Type>
+				<v8:DateQualifiers>
+					<v8:DateFractions>Date</v8:DateFractions>
+				</v8:DateQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ДатаОкончания" id="21">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>по</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:dateTime</v8:Type>
+				<v8:DateQualifiers>
+					<v8:DateFractions>Date</v8:DateFractions>
+				</v8:DateQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СтанокID" id="22">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Станок ID</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:decimal</v8:Type>
+				<v8:NumberQualifiers>
+					<v8:Digits>19</v8:Digits>
+					<v8:FractionDigits>0</v8:FractionDigits>
+					<v8:AllowedSign>Any</v8:AllowedSign>
+				</v8:NumberQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СтанокПредставление" id="23">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Станок</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>255</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СписокСтанков" id="24">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Список станков</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueListType</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ДанныеЗагрузки" id="25">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Данные загрузки</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>100</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ДанныеПоДням" id="26">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Данные по дням</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>100</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ПериодЗагруженныхДанных" id="27">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Период данных</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>100</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="РевизияПланирования" id="28">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Ревизия</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:decimal</v8:Type>
+				<v8:NumberQualifiers>
+					<v8:Digits>19</v8:Digits>
+					<v8:FractionDigits>0</v8:FractionDigits>
+					<v8:AllowedSign>Any</v8:AllowedSign>
+				</v8:NumberQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="МоментРасчета" id="29">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Рассчитано (МСК)</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:dateTime</v8:Type>
+				<v8:DateQualifiers>
+					<v8:DateFractions>DateTime</v8:DateFractions>
+				</v8:DateQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СтатусЗагрузки" id="30">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Статус</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>1000</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ВыполняетсяЗагрузка" id="31">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выполняется загрузка</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="РезультатЗагрузкиОтчет" id="32">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Использование производственных мощностей за период</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="РезультатДетализации" id="33">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Детализация по дням</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type xmlns:mxl="http://v8.1c.ru/8.2/data/spreadsheet">mxl:SpreadsheetDocument</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ПутьКФайлуСводки" id="34">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Файл сводки</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>500</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ПутьКФайлуДетализации" id="35">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Файл детализации</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>500</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ПараметрыИзменены" id="36">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Параметры изменены</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="СтанокДетализации" id="37">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выбранный станок</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>255</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СтанокДетализацииID" id="38">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Станок детализации ID</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:decimal</v8:Type>
+				<v8:NumberQualifiers>
+					<v8:Digits>19</v8:Digits>
+					<v8:FractionDigits>0</v8:FractionDigits>
+					<v8:AllowedSign>Any</v8:AllowedSign>
+				</v8:NumberQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="СписокСтанковДетализации" id="39">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Станки детализации</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueListType</v8:Type>
+			</Type>
+		</Attribute>
 	</Attributes>
 	<Commands>
 		<Command name="ЗагрузитьJSON" id="1">
@@ -374,6 +955,111 @@
 				</v8:item>
 			</Title>
 			<Action>ПолучитьПланИзJava</Action>
+		</Command>
+		<Command name="СформироватьОтчетПоЗагрузке" id="10">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сформировать отчёт</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сформировать отчёт</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>СформироватьОтчетПоЗагрузке</Action>
+		</Command>
+		<Command name="СохранитьОтчетПоЗагрузке" id="11">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сохранить в файл</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сохранить в файл</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>СохранитьОтчетПоЗагрузке</Action>
+		</Command>
+		<Command name="ПечатьОтчетаПоЗагрузке" id="12">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Печать</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Печать</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ПечатьОтчетаПоЗагрузке</Action>
+		</Command>
+		<Command name="ПоказатьПоДням" id="13">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Показать по дням</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Показать по дням</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ПоказатьПоДням</Action>
+		</Command>
+		<Command name="ЗагрузитьСводкуИзФайла" id="14">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить сводку</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить сводку</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗагрузитьСводкуИзФайла</Action>
+		</Command>
+		<Command name="ЗагрузитьДетализациюИзФайла" id="15">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить детализацию</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Загрузить детализацию</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ЗагрузитьДетализациюИзФайла</Action>
+		</Command>
+		<Command name="ОбновитьСписокСтанков" id="16">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Обновить список</v8:content>
+				</v8:item>
+			</Title>
+			<ToolTip>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Обновить список</v8:content>
+				</v8:item>
+			</ToolTip>
+			<Action>ОбновитьСписокСтанков</Action>
 		</Command>
 	</Commands>
 </Form>
