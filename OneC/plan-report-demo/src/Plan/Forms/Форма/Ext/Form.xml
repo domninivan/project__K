@@ -169,6 +169,7 @@
 							</Title>
 							<Group>Vertical</Group>
 							<Behavior>Collapsible</Behavior>
+							<Collapsed>true</Collapsed>
 							<ShowTitle>true</ShowTitle>
 							<ExtendedTooltip name="ГруппаДетализацииРасширеннаяПодсказка" id="250"/>
 							<ChildItems>
@@ -213,6 +214,7 @@
 							</Title>
 							<Group>Vertical</Group>
 							<Behavior>Collapsible</Behavior>
+							<Collapsed>true</Collapsed>
 							<ShowTitle>true</ShowTitle>
 							<ExtendedTooltip name="ГруппаФайлаОтчетаРасширеннаяПодсказка" id="266"/>
 							<ChildItems>
