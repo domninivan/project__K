@@ -54,6 +54,24 @@ export function toCalendarForm(dto, fallbackDate) {
   };
 }
 
+export function toNotification(dto) {
+  if (!dto || typeof dto !== "object") return null;
+  return {
+    id: dto.id,
+    orderId: dto.orderId,
+    type: dto.type ?? "ORDER_DATE_CHANGED",
+    reason: dto.reason ?? "",
+    oldFinishAt: dto.oldFinishAt ?? null,
+    newFinishAt: dto.newFinishAt ?? null,
+    createdAt: dto.createdAt ?? null,
+    readAt: dto.readAt ?? null,
+  };
+}
+
+export function toNotificationList(data) {
+  return (Array.isArray(data) ? data : []).map(toNotification).filter(Boolean);
+}
+
 // Планы, затронутые изменением календаря/архивацией. Формат может прийти
 // в успешном ответе или в details ошибки 409.
 export function toAffectedPlans(value) {

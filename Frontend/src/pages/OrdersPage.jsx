@@ -36,6 +36,13 @@ function OrdersPage() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [loadOrders]);
 
+  // Возврат с карточки заказа: перечитываем список, не полагаясь только на
+  // visibilitychange (при SPA-переходе вкладка остаётся видимой).
+  useEffect(() => {
+    if (!isApi) return;
+    loadOrders();
+  }, [isApi, loadOrders, location.key]);
+
   async function handleCancel(order) {
     if (!window.confirm(`Отменить заказ № ${order.id}?`)) return;
 
@@ -164,6 +171,7 @@ function OrdersPage() {
                           order.proposalStatus === "ACCEPTED" ||
                           Boolean(order.agreedDate) ||
                           order.planStatus === "ACCEPTED" ||
+                          order.planStatus === "INVALIDATED" ||
                           ["CALCULATING", "UNKNOWN"].includes(order.calculationState) ||
                           cancellingId === order.id
                         }

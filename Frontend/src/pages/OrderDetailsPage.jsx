@@ -6,6 +6,7 @@ import { isApi } from "../config/dataMode";
 import { getOrderStatus, formatAgreedDate } from "../utils/orderDisplay";
 import { getPlanningActions } from "../mocks/orderPlanning";
 import { agreementError, clientCommands } from "../utils/dateAgreement";
+import { formatMoscowDateTime } from "../utils/equipmentFormat";
 import ServerDateProposal from "../components/orders/ServerDateProposal";
 
 function DateProposal({ order, onRespond }) {
@@ -192,6 +193,43 @@ function OrderDetails({ orderId }) {
               </div>
             </dl>
           </div>
+
+          {isApi && current.planStatus === "INVALIDATED" && (
+            <section className="card order-details" role="alert">
+              <h3>План недействителен</h3>
+              <p>
+                {current.planInvalidationReason ||
+                  "Причина не указана сервером."}
+              </p>
+              <p>
+                Прежний срок:{" "}
+                {formatMoscowDateTime(
+                  current.plannedFinishAt ?? current.plan?.plannedFinishAt
+                )}{" "}
+                <span className="badge status-archive">устарел</span>
+              </p>
+              <p>
+                Новый срок:{" "}
+                {current.newPlannedFinishAt
+                  ? formatMoscowDateTime(current.newPlannedFinishAt)
+                  : "Новый срок ещё не рассчитан."}
+              </p>
+              {current.planInvalidatedAt && (
+                <p className="field-hint">
+                  Недействителен с{" "}
+                  {formatMoscowDateTime(current.planInvalidatedAt)}
+                </p>
+              )}
+            </section>
+          )}
+
+          {isApi && current.requiresDateReagreement && (
+            <p className="error" role="alert">
+              Требуется повторное согласование срока: прежнее согласие не
+              относится к новому плану.
+            </p>
+          )}
+
           {isApi ? (
             <>
               <ServerDateProposal order={current}>
