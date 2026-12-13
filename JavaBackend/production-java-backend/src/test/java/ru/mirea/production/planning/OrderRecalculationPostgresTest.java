@@ -82,6 +82,8 @@ class OrderRecalculationPostgresTest {
                 (proxy, method, args) -> {
                     assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
                     return switch (method.getName()) {
+                        case "getPlanObservation" -> observation(remote.get());
+                        case "getPlanChanges" -> List.of();
                         case "getOrderPlan" -> remote.get();
                         case "rejectPlan" -> { rejects.incrementAndGet(); yield rejectAction.call(); }
                         case "createPlan" -> {
@@ -94,6 +96,10 @@ class OrderRecalculationPostgresTest {
                 });
         ReflectionTestUtils.setField(planning, "goPlanningClient", fake);
         as(Role.MANAGER);
+    }
+
+    private ru.mirea.production.planning.dto.response.PlanObservation observation(ProductionPlanResponse p) {
+        return new ru.mirea.production.planning.dto.response.PlanObservation(p.planId(),p.orderId(),p.status(),p.plannedFinishAt(),null);
     }
 
     @AfterEach void cleanup() {

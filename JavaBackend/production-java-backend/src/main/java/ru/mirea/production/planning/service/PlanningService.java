@@ -1,5 +1,7 @@
 package ru.mirea.production.planning.service;
 
+import ru.mirea.production.planning.dto.request.RecalculateOrderRequest;
+
 import ru.mirea.production.planning.dto.response.*;
 import ru.mirea.production.order.entity.ProductionOrder;
 import ru.mirea.production.order.dto.DateProposalRequest;
@@ -10,6 +12,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public interface PlanningService {
+    ProductionOrder synchronizeOrder(int orderId);
+    List<ProductionOrder> synchronizedOrders();
+    ProductionPlanResponse recalculateOrder(int orderId,RecalculateOrderRequest request);
+
     ProductionOrder cancelOrder(int orderId);
 
     ProductionOrder respondToDate(int orderId, DateResponseRequest request);

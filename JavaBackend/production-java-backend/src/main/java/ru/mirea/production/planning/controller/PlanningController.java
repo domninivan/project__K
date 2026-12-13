@@ -37,6 +37,12 @@ public class PlanningController {
         return planningService.planOrder(orderId);
     }
 
+    @PostMapping("/orders/{orderId}/recalculate")
+    public ProductionPlanResponse recalculate(@PathVariable int orderId,
+            @Valid @RequestBody ru.mirea.production.planning.dto.request.RecalculateOrderRequest request) {
+        return planningService.recalculateOrder(orderId,request);
+    }
+
     @GetMapping("/orders/{orderId}")
     public ProductionPlanResponse getOrderPlan(
             @PathVariable int orderId

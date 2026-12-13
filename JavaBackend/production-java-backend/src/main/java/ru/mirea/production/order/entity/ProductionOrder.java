@@ -143,6 +143,38 @@ public class ProductionOrder {
         calculationState = CalculationState.LINKED;
     }
 
+
+    @Column(name="invalidation_reason",length=100) private String invalidationReason;
+    @Column(name="invalidated_at") private OffsetDateTime invalidatedAt;
+    @Column(name="previous_planned_finish_at") private OffsetDateTime previousPlannedFinishAt;
+    @Column(name="recalculation_command_id",length=36) private String recalculationCommandId;
+    @Column(name="recalculation_previous_plan_id") private Integer recalculationPreviousPlanId;
+    @Column(name="recalculation_request",columnDefinition="text") private String recalculationRequest;
+    public String getInvalidationReason() { return invalidationReason; }
+    public OffsetDateTime getInvalidatedAt() { return invalidatedAt; }
+    public OffsetDateTime getPreviousPlannedFinishAt() { return previousPlannedFinishAt; }
+    public String getRecalculationCommandId() { return recalculationCommandId; }
+    public Integer getRecalculationPreviousPlanId() { return recalculationPreviousPlanId; }
+    public String getRecalculationRequest() { return recalculationRequest; }
+    public void rememberRecalculation(String id,Integer previous,String request) {
+        recalculationCommandId=id;recalculationPreviousPlanId=previous;recalculationRequest=request;
+    }
+    public void clearAgreement() {
+        proposalPlanId=null;proposedDate=null;proposalStatus=DateProposalStatus.NONE;
+        proposalComment=null;clientResponse=null;proposedAt=null;respondedAt=null;agreedDate=null;
+    }
+    public void invalidatePlan(String reason,OffsetDateTime at) {
+        if(planStatus!=PlanStatus.INVALIDATED) {
+            previousPlannedFinishAt=plannedFinishAt;invalidationReason=reason;invalidatedAt=at;
+            clearAgreement();
+            if(status==StatusEnum.PLANNED || status==StatusEnum.PLAN_PROPOSED) status=StatusEnum.READY_FOR_PLANNING;
+        } else if(invalidatedAt==null && at!=null) {
+            invalidationReason=reason;invalidatedAt=at;
+        }
+        planStatus=PlanStatus.INVALIDATED;
+        if(calculationState==CalculationState.LINKED) calculationState=CalculationState.NOT_CALCULATED;
+    }
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

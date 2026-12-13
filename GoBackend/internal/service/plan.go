@@ -573,6 +573,7 @@ func (s *Plan) buildPlanResponse(ctx context.Context, plan *model.ProductionPlan
 
 	onTime := plan.OnTime != nil && *plan.OnTime
 	resp := &model.ProductionPlanResponse{
+		ReplacesPlanID:  plan.ReplacesPlanID,
 		PlanID:          plan.ID,
 		OrderID:         plan.ExternalOrderID,
 		PlannedStartAt:  plan.PlannedStartAt,
