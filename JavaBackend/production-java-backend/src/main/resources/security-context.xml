@@ -74,6 +74,7 @@
         <intercept-url pattern="/api/orders/*/date-response" method="POST" access="hasRole('MANAGER')"/>
         <intercept-url pattern="/api/orders/**" method="GET" access="hasAnyRole('MANAGER','PLANNER')"/>
         <intercept-url pattern="/api/orders/*" method="DELETE" access="hasRole('MANAGER')"/>
+        <intercept-url pattern="/api/reports/work-center-utilization" method="GET" access="hasAnyRole('PLANNER','ADMIN')"/>
         <intercept-url pattern="/api/planner/**" access="hasRole('PLANNER')"/>
         <intercept-url pattern="/error" access="permitAll"/>
         <intercept-url pattern="/**" access="denyAll"/>
