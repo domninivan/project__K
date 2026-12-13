@@ -27,6 +27,11 @@ func (a txAdapter) Query(ctx context.Context, sql string, args ...any) (port.Row
 	return rows, nil
 }
 
+func (a txAdapter) Exec(ctx context.Context, sql string, args ...any) error {
+	_, err := a.tx.Exec(ctx, sql, args...)
+	return err
+}
+
 // NewTx — оборачивает pgx.Tx в контракт port.Tx. Для тестов и сценариев,
 // где транзакция открыта вручную (repository-интеграционные тесты пишут
 // в БД через Begin/Rollback напрямую, без TxManager).
@@ -49,6 +54,11 @@ func (p poolAdapter) Query(ctx context.Context, sql string, args ...any) (port.R
 		return nil, err
 	}
 	return rows, nil
+}
+
+func (p poolAdapter) Exec(ctx context.Context, sql string, args ...any) error {
+	_, err := p.pool.Exec(ctx, sql, args...)
+	return err
 }
 
 // TxManager — реализация контракта транзакций сервиса поверх pgxpool.Pool.
@@ -75,6 +85,29 @@ func (m *TxManager) WithTx(ctx context.Context, fn func(tx port.Tx) error) error
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
+}
+
+// WithReadTx — READ ONLY REPEATABLE READ транзакция для согласованных
+// снимков чтения (#63): станки, календари, операции и planning_state.revision
+// читаются одним снапшотом, старый календарь не смешивается с новыми
+// планами. Записи в такой транзакции невозможны по построению (READ ONLY),
+// при ошибке из fn — откат, при nil — закрытие.
+func (m *TxManager) WithReadTx(ctx context.Context, fn func(tx port.Tx) error) error {
+	tx, err := m.pool.BeginTx(ctx, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	})
+	if err != nil {
+		return fmt.Errorf("begin read tx: %w", err)
+	}
+	if err := fn(txAdapter{tx: tx}); err != nil {
+		_ = tx.Rollback(ctx)
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit read tx: %w", err)
 	}
 	return nil
 }

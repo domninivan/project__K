@@ -11,6 +11,8 @@ import (
 // PlannerInput — всё, что нужно чистому планировщику. Никакой БД внутри:
 // данные поставляет оркестрация (service/plan.go).
 type PlannerInput struct {
+	Calendars map[int64][]model.CalendarVersion // active and future calendars; overrides WeeklySchedule
+
 	Request        model.PlanningRequest                // запрос Java
 	WorkCenters    []model.WorkCenter                   // активные станки (с operationTypes)
 	WeeklySchedule map[int64][]model.ScheduleDay        // workCenterID -> недельный шаблон
@@ -39,6 +41,8 @@ type timeWindow struct {
 
 // plannerState — рабочие индексы, собранные один раз на вызов BuildPlan.
 type plannerState struct {
+	calendars map[int64][]model.CalendarVersion
+
 	tz       *time.Location
 	wcByType map[model.OperationType][]model.WorkCenter // только активные, отсортированы по ID
 	sched    map[int64]map[int][][2]int                 // wc -> день недели (Пн=1) -> окна [startMin,endMin]
@@ -53,7 +57,7 @@ type plannerState struct {
 //     (работа переносится в следующий слот); каждый кусок = отдельная запись
 //     scheduled_operation (одинаковые ExternalOperationID/SequenceNumber);
 //  3. горизонта нет: окна раскрываются день за днём, пока работа не набрана;
-//  4. свободный слот = рабочее окно шаблона − занятость активных планов;
+//  4. свободный слот = окно календаря на дату − занятость активных планов;
 //  5. операции позиции идут по sequenceNumber, earliestStart следующей =
 //     finish последнего куска предыдущей; позиции НЕ зависят друг от друга
 //     (конкурируют только через занятость станков);
@@ -143,10 +147,11 @@ func BuildPlan(in PlannerInput) (*PlanDraft, error) {
 
 func newPlannerState(in PlannerInput) *plannerState {
 	st := &plannerState{
-		tz:       in.Timezone,
-		wcByType: make(map[model.OperationType][]model.WorkCenter),
-		sched:    make(map[int64]map[int][][2]int, len(in.WeeklySchedule)),
-		busy:     make(map[int64][]timeWindow, len(in.Busy)),
+		tz:        in.Timezone,
+		calendars: in.Calendars,
+		wcByType:  make(map[model.OperationType][]model.WorkCenter),
+		sched:     make(map[int64]map[int][][2]int, len(in.WeeklySchedule)),
+		busy:      make(map[int64][]timeWindow, len(in.Busy)),
 	}
 	for _, wc := range in.WorkCenters {
 		if !wc.Active {
@@ -197,9 +202,6 @@ func (st *plannerState) pickCandidate(candidates []model.WorkCenter, need, unit 
 	found := false
 	var best allocation
 	for _, wc := range candidates {
-		if len(st.sched[wc.ID]) == 0 {
-			continue // шаблон пуст: все дни выходные
-		}
 		segs, err := st.allocateOn(wc.ID, need, unit, earliest)
 		if err != nil {
 			continue // ни одно окно не вмещает даже одной детали
@@ -219,18 +221,20 @@ func (st *plannerState) pickCandidate(candidates []model.WorkCenter, need, unit 
 // allocateOn — заполняет свободные слоты станка кусками, пока не наберётся
 // need. Кусок кратен времени одной детали (unit): деталь неделима, поэтому
 // хвост слота короче unit не используется, работа переносится дальше. Дни
-// идут от даты earliest без ограничения горизонта: при непустом шаблоне, где
-// хотя бы одно окно длиннее unit, оставшаяся работа каждый рабочий день
-// строго уменьшается, поэтому цикл терминируется.
+// идут от earliest без ограничения горизонта. Версия календаря выбирается
+// заново на каждый день; после окончательного закрытия возвращается ошибка.
 func (st *plannerState) allocateOn(wcID int64, need, unit time.Duration, earliest time.Time) ([]timeWindow, error) {
 	// Защита от зацикливания: если ни одно окно шаблона не длиннее одной
 	// детали, работа не поместится никогда.
-	if st.maxWindowMinutes(wcID) < unit {
+	if !st.hasFutureWindow(wcID, dateIn(earliest, st.tz), unit) {
 		return nil, model.ErrNoFreeWindow
 	}
 	segs := make([]timeWindow, 0, 1)
 	remaining := need
 	for day := dateIn(earliest, st.tz); remaining > 0; day = day.AddDate(0, 0, 1) {
+		if !st.hasFutureWindow(wcID, day, unit) {
+			return nil, model.ErrNoFreeWindow
+		}
 		for _, w := range st.workWindows(day, wcID) {
 			for _, free := range subtractBusy([]timeWindow{w}, st.busy[wcID]) {
 				s := free.start
@@ -285,6 +289,9 @@ func (st *plannerState) occupy(wcID int64, segs []timeWindow) {
 
 // workWindows — рабочие окна станка на конкретную локальную дату.
 func (st *plannerState) workWindows(day time.Time, wcID int64) []timeWindow {
+	if versions, ok := st.calendars[wcID]; ok {
+		return ExpandCalendar(versions, day, day, st.tz)
+	}
 	dow := ((int(day.Weekday()) + 6) % 7) + 1 // Пн=1 ... Вс=7
 	ws := make([]timeWindow, 0, len(st.sched[wcID][dow]))
 	for _, iv := range st.sched[wcID][dow] {
@@ -376,4 +383,25 @@ func subtractBusy(windows, busy []timeWindow) []timeWindow {
 		out = append(out, cur...)
 	}
 	return out
+}
+
+// Once the last usable version expires, stop rather than looping forever after shutdown.
+func (st *plannerState) hasFutureWindow(id int64, day time.Time, unit time.Duration) bool {
+	versions, versioned := st.calendars[id]
+	if !versioned {
+		return st.maxWindowMinutes(id) >= unit
+	}
+	current := activeVersion(versions, day)
+	for i := range versions {
+		v := &versions[i]
+		if v != current && v.EffectiveFrom.String() <= day.Format("2006-01-02") {
+			continue
+		}
+		for _, d := range v.Days {
+			if time.Duration(d.EndTime.Minutes()-d.StartTime.Minutes())*time.Minute >= unit {
+				return true
+			}
+		}
+	}
+	return false
 }
