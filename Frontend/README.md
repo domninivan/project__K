@@ -53,7 +53,11 @@ npm run dev
 
 Запросы `/api/*` проксируются на `JAVA_API_TARGET` (настройка в `vite.config.js`, префикс `/api` сохраняется). HTTP-клиент — `src/api/httpClient.js`; функции каталога, заказов и администрирования — в `src/api/productsApi.js`, `src/api/ordersApi.js`, `src/api/adminProductsApi.js` и `src/api/adminUsersApi.js`. Станки и календарь — `src/api/adminEquipmentApi.js`, загрузка — `src/api/equipmentApi.js`, уведомления — `src/api/notificationsApi.js`, пересчёт — `src/api/planningApi.js`. Подробнее — в `docs/api.md`.
 
-Контракты компонентов для параллельной работы: [docs/components-contract.md](docs/components-contract.md) (#65) и [docs/components-contract-66.md](docs/components-contract-66.md) (#66). Пока компоненты #66 не переданы, контейнеры используют заглушки из `src/pages/_stubs/`. Статус реализации и ручной сценарий #68 — в [docs/issue-68-verification.md](docs/issue-68-verification.md).
+Интерфейсы компонентов: [каталог и сотрудники](docs/components-contract.md),
+[станки, календари, загрузка и уведомления](docs/components-contract-66.md).
+Реализация находится в `src/components/`, страницы и подключение API — в
+`src/pages/` и `src/api/`. Общий порядок проверок — в
+[tests/README.md](../tests/README.md).
 
 ### Проверка согласования срока
 
