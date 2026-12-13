@@ -238,7 +238,7 @@ class MigrationTest {
             String before;
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
             var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").load();
+                    .locations("classpath:db/migration").target("14").load();
             assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
             try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'invalidation_reason'-'invalidated_at'-'previous_planned_finish_at'-'recalculation_command_id'-'recalculation_previous_plan_id'-'recalculation_request' ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
             try(var q=connection.createStatement()) {
