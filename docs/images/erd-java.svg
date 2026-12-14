@@ -1,0 +1,807 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2190" height="2521.5" viewBox="0 0 2190 2521.5"><rect width="100%" height="100%" fill="white"/><style>text{font-family:Arial,sans-serif}</style><text x="70" y="44" font-size="32" font-weight="bold" fill="#142a40">Java — postgres — ERD</text><text x="70" y="78" font-size="19" fill="#455a70">8 таблиц / 79 полей · PostgreSQL 17 · V1–V15</text><text x="70" y="109" font-size="17" fill="#455a70">PK — первичный ключ; FK — SQL-связь; UK — уникальное поле; U1/U2 — составной UNIQUE; U* — условный индекс; REF — API-ссылка.</text><text x="70" y="137" font-size="17" fill="#455a70">Кратности: 1 — обязательно один; 0..1 — необязательно один; 0..N — любое число дочерних строк. Белый фон, прямоугольные соединения.</text><g><title>FK: production_order.manager_id → app_user</title><polyline points="298.5,514.5 298.5,744.5" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="307.5" y1="523.5" x2="289.5" y2="523.5" stroke="#62778d" stroke-width="2.3"/><circle cx="298.5" cy="539.5" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="280.5" y="569.5" text-anchor="middle" font-size="16" fill="#34506c">0..1</text><line x1="298.5" y1="724.5" x2="307.5" y2="744.5" stroke="#62778d" stroke-width="2.3"/><line x1="298.5" y1="724.5" x2="289.5" y2="744.5" stroke="#62778d" stroke-width="2.3"/><circle cx="298.5" cy="712.5" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="316.5" y="689.5" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: manager_notification.manager_id → app_user</title><polyline points="507,327.18 928,327.18" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="516" y1="318.18" x2="516" y2="336.18" stroke="#62778d" stroke-width="2.3"/><line x1="523" y1="318.18" x2="523" y2="336.18" stroke="#62778d" stroke-width="2.3"/><text x="562" y="345.18" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="908" y1="327.18" x2="928" y2="318.18" stroke="#62778d" stroke-width="2.3"/><line x1="908" y1="327.18" x2="928" y2="336.18" stroke="#62778d" stroke-width="2.3"/><circle cx="896" cy="327.18" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="873" y="309.18" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: manager_notification.order_id → production_order</title><polyline points="678,839.5 803,839.5 803,594 928,594" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="687" y1="830.5" x2="687" y2="848.5" stroke="#62778d" stroke-width="2.3"/><line x1="694" y1="830.5" x2="694" y2="848.5" stroke="#62778d" stroke-width="2.3"/><text x="733" y="857.5" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="908" y1="594" x2="928" y2="585" stroke="#62778d" stroke-width="2.3"/><line x1="908" y1="594" x2="928" y2="603" stroke="#62778d" stroke-width="2.3"/><circle cx="896" cy="594" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="873" y="576" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: production_order_item.order_id → production_order</title><polyline points="678,1108.5 928,1108.5" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="687" y1="1099.5" x2="687" y2="1117.5" stroke="#62778d" stroke-width="2.3"/><line x1="694" y1="1099.5" x2="694" y2="1117.5" stroke="#62778d" stroke-width="2.3"/><text x="733" y="1126.5" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="908" y1="1108.5" x2="928" y2="1099.5" stroke="#62778d" stroke-width="2.3"/><line x1="908" y1="1108.5" x2="928" y2="1117.5" stroke="#62778d" stroke-width="2.3"/><circle cx="896" cy="1108.5" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="873" y="1090.5" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: production_order_item.product_id → product</title><polyline points="1120.75,1482.5 1120.75,1252.5" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="1111.75" y1="1473.5" x2="1129.75" y2="1473.5" stroke="#62778d" stroke-width="2.3"/><line x1="1111.75" y1="1466.5" x2="1129.75" y2="1466.5" stroke="#62778d" stroke-width="2.3"/><text x="1138.75" y="1427.5" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="1120.75" y1="1272.5" x2="1111.75" y2="1252.5" stroke="#62778d" stroke-width="2.3"/><line x1="1120.75" y1="1272.5" x2="1129.75" y2="1252.5" stroke="#62778d" stroke-width="2.3"/><circle cx="1120.75" cy="1284.5" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="1102.75" y="1307.5" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: order_item_operation.order_item_id → production_order_item</title><polyline points="1313.5,1108.5 1567.5,1108.5" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="1322.5" y1="1099.5" x2="1322.5" y2="1117.5" stroke="#62778d" stroke-width="2.3"/><line x1="1329.5" y1="1099.5" x2="1329.5" y2="1117.5" stroke="#62778d" stroke-width="2.3"/><text x="1368.5" y="1126.5" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="1547.5" y1="1108.5" x2="1567.5" y2="1099.5" stroke="#62778d" stroke-width="2.3"/><line x1="1547.5" y1="1108.5" x2="1567.5" y2="1117.5" stroke="#62778d" stroke-width="2.3"/><circle cx="1535.5" cy="1108.5" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="1512.5" y="1090.5" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: product_operation.product_id → product</title><polyline points="1336,1646 1567.5,1646" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="1345" y1="1637" x2="1345" y2="1655" stroke="#62778d" stroke-width="2.3"/><line x1="1352" y1="1637" x2="1352" y2="1655" stroke="#62778d" stroke-width="2.3"/><text x="1391" y="1664" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="1547.5" y1="1646" x2="1567.5" y2="1637" stroke="#62778d" stroke-width="2.3"/><line x1="1547.5" y1="1646" x2="1567.5" y2="1655" stroke="#62778d" stroke-width="2.3"/><circle cx="1535.5" cy="1646" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="1512.5" y="1628" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g><title>FK: product_material_requirement.product_id → product</title><polyline points="1336,2059 1436,2059 1436,2088 1567.5,2088" fill="none" stroke="#62778d" stroke-width="2.3" stroke-linejoin="miter"/><line x1="1345" y1="2050" x2="1345" y2="2068" stroke="#62778d" stroke-width="2.3"/><line x1="1352" y1="2050" x2="1352" y2="2068" stroke="#62778d" stroke-width="2.3"/><text x="1391" y="2077" text-anchor="middle" font-size="16" fill="#34506c">1</text><line x1="1547.5" y1="2088" x2="1567.5" y2="2079" stroke="#62778d" stroke-width="2.3"/><line x1="1547.5" y1="2088" x2="1567.5" y2="2097" stroke="#62778d" stroke-width="2.3"/><circle cx="1535.5" cy="2088" r="5" fill="white" stroke="#62778d" stroke-width="2"/><text x="1512.5" y="2070" text-anchor="middle" font-size="16" fill="#34506c">0..N</text></g><g transform="translate(90,180) scale(1.5)">
+<g id="j_app_user_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 223.2)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-223.2 278.43,-223.2 278.43,0 0,0"/>
+<!-- j_app_user -->
+<g id="j_app_user_node1" class="node">
+<title>j_app_user</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-223.2 278.43,-223.2 278.43,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-183.8 1,-222.2 277.43,-222.2 277.43,-183.8 1,-183.8"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-198.9" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">app_user</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-161.8 1,-183.8 31.01,-183.8 31.01,-161.8 1,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-168.8" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="31.01,-161.8 31.01,-183.8 139.07,-183.8 139.07,-161.8 31.01,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-168.8" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="139.07,-161.8 139.07,-183.8 217.98,-183.8 217.98,-161.8 139.07,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-168.8" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="217.98,-161.8 217.98,-183.8 277.43,-183.8 277.43,-161.8 217.98,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="234.92" y="-168.8" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-135 1,-161.8 31.01,-161.8 31.01,-135 1,-135"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-144.4" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="31.01,-135 31.01,-161.8 139.07,-161.8 139.07,-135 31.01,-135"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-145.2" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="139.07,-135 139.07,-161.8 217.98,-161.8 217.98,-135 139.07,-135"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-143.6" font-family="Arial" font-size="12.00">int8 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="217.98,-135 217.98,-161.8 277.43,-161.8 277.43,-135 217.98,-135"/>
+<text xml:space="preserve" text-anchor="start" x="222.98" y="-144.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-108.2 1,-135 31.01,-135 31.01,-108.2 1,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-117.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-108.2 31.01,-135 139.07,-135 139.07,-108.2 31.01,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-116" font-family="Arial" font-size="14.00">full_name</text>
+<polygon fill="#ffffff" stroke="none" points="139.07,-108.2 139.07,-135 217.98,-135 217.98,-108.2 139.07,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-116.8" font-family="Arial" font-size="12.00">varchar(200)</text>
+<polygon fill="#ffffff" stroke="none" points="217.98,-108.2 217.98,-135 277.43,-135 277.43,-108.2 217.98,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="222.98" y="-117.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-81.4 1,-108.2 31.01,-108.2 31.01,-81.4 1,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-90.8" font-family="Arial" font-size="10.00" fill="#455a70">UK</text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-81.4 31.01,-108.2 139.07,-108.2 139.07,-81.4 31.01,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-89.2" font-family="Arial" font-size="14.00">username</text>
+<polygon fill="#f8fafc" stroke="none" points="139.07,-81.4 139.07,-108.2 217.98,-108.2 217.98,-81.4 139.07,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-90" font-family="Arial" font-size="12.00">varchar(100)</text>
+<polygon fill="#f8fafc" stroke="none" points="217.98,-81.4 217.98,-108.2 277.43,-108.2 277.43,-81.4 217.98,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="222.98" y="-90.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-54.6 1,-81.4 31.01,-81.4 31.01,-54.6 1,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-64" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-54.6 31.01,-81.4 139.07,-81.4 139.07,-54.6 31.01,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-62.4" font-family="Arial" font-size="14.00">password_hash</text>
+<polygon fill="#ffffff" stroke="none" points="139.07,-54.6 139.07,-81.4 217.98,-81.4 217.98,-54.6 139.07,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-63.2" font-family="Arial" font-size="12.00">varchar(255)</text>
+<polygon fill="#ffffff" stroke="none" points="217.98,-54.6 217.98,-81.4 277.43,-81.4 277.43,-54.6 217.98,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="222.98" y="-64" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-27.8 1,-54.6 31.01,-54.6 31.01,-27.8 1,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-37.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-27.8 31.01,-54.6 139.07,-54.6 139.07,-27.8 31.01,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-35.6" font-family="Arial" font-size="14.00">role</text>
+<polygon fill="#f8fafc" stroke="none" points="139.07,-27.8 139.07,-54.6 217.98,-54.6 217.98,-27.8 139.07,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-36.4" font-family="Arial" font-size="12.00">varchar(30)</text>
+<polygon fill="#f8fafc" stroke="none" points="217.98,-27.8 217.98,-54.6 277.43,-54.6 277.43,-27.8 217.98,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="222.98" y="-37.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-1 1,-27.8 31.01,-27.8 31.01,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-10.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-1 31.01,-27.8 139.07,-27.8 139.07,-1 31.01,-1"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-8.8" font-family="Arial" font-size="14.00">active</text>
+<polygon fill="#ffffff" stroke="none" points="139.07,-1 139.07,-27.8 217.98,-27.8 217.98,-1 139.07,-1"/>
+<text xml:space="preserve" text-anchor="start" x="144.07" y="-9.6" font-family="Arial" font-size="12.00">bool</text>
+<polygon fill="#ffffff" stroke="none" points="217.98,-1 217.98,-27.8 277.43,-27.8 277.43,-1 217.98,-1"/>
+<text xml:space="preserve" text-anchor="start" x="222.98" y="-10.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+</g>
+</g>
+</g><g transform="translate(928,180) scale(1.5)">
+<g id="j_manager_notification_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 325.6)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-325.6 272.64,-325.6 272.64,0 0,0"/>
+<!-- j_manager_notification -->
+<g id="j_manager_notification_node1" class="node">
+<title>j_manager_notification</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-325.6 272.64,-325.6 272.64,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-286.2 1,-324.6 271.64,-324.6 271.64,-286.2 1,-286.2"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-301.3" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">manager_notification</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-264.2 1,-286.2 49.34,-286.2 49.34,-264.2 1,-264.2"/>
+<text xml:space="preserve" text-anchor="start" x="15.17" y="-271.2" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="49.34,-264.2 49.34,-286.2 133.28,-286.2 133.28,-264.2 49.34,-264.2"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-271.2" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="133.28,-264.2 133.28,-286.2 212.18,-286.2 212.18,-264.2 133.28,-264.2"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-271.2" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="212.18,-264.2 212.18,-286.2 271.64,-286.2 271.64,-264.2 212.18,-264.2"/>
+<text xml:space="preserve" text-anchor="start" x="229.13" y="-271.2" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-237.4 1,-264.2 49.34,-264.2 49.34,-237.4 1,-237.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-246.8" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="49.34,-237.4 49.34,-264.2 133.28,-264.2 133.28,-237.4 49.34,-237.4"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-247.6" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="133.28,-237.4 133.28,-264.2 212.18,-264.2 212.18,-237.4 133.28,-237.4"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-246" font-family="Arial" font-size="12.00">int8</text>
+<polygon fill="#edf5ff" stroke="none" points="212.18,-237.4 212.18,-264.2 271.64,-264.2 271.64,-237.4 212.18,-237.4"/>
+<text xml:space="preserve" text-anchor="start" x="217.18" y="-246.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-210.6 1,-237.4 49.34,-237.4 49.34,-210.6 1,-210.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-220" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1</text>
+<polygon fill="#ffffff" stroke="none" points="49.34,-210.6 49.34,-237.4 133.28,-237.4 133.28,-210.6 49.34,-210.6"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-218.4" font-family="Arial" font-size="14.00">manager_id</text>
+<polygon fill="#ffffff" stroke="none" points="133.28,-210.6 133.28,-237.4 212.18,-237.4 212.18,-210.6 133.28,-210.6"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-219.2" font-family="Arial" font-size="12.00">int8</text>
+<polygon fill="#ffffff" stroke="none" points="212.18,-210.6 212.18,-237.4 271.64,-237.4 271.64,-210.6 212.18,-210.6"/>
+<text xml:space="preserve" text-anchor="start" x="217.18" y="-220" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-183.8 1,-210.6 49.34,-210.6 49.34,-183.8 1,-183.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-193.2" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1</text>
+<polygon fill="#f8fafc" stroke="none" points="49.34,-183.8 49.34,-210.6 133.28,-210.6 133.28,-183.8 49.34,-183.8"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-191.6" font-family="Arial" font-size="14.00">order_id</text>
+<polygon fill="#f8fafc" stroke="none" points="133.28,-183.8 133.28,-210.6 212.18,-210.6 212.18,-183.8 133.28,-183.8"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-192.4" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f8fafc" stroke="none" points="212.18,-183.8 212.18,-210.6 271.64,-210.6 271.64,-183.8 212.18,-183.8"/>
+<text xml:space="preserve" text-anchor="start" x="217.18" y="-193.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f7f2ff" stroke="none" points="1,-157 1,-183.8 49.34,-183.8 49.34,-157 1,-157"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-166.4" font-family="Arial" font-size="10.00" fill="#455a70">U1, REF</text>
+<polygon fill="#f7f2ff" stroke="none" points="49.34,-157 49.34,-183.8 133.28,-183.8 133.28,-157 49.34,-157"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-164.8" font-family="Arial" font-size="14.00">plan_id</text>
+<polygon fill="#f7f2ff" stroke="none" points="133.28,-157 133.28,-183.8 212.18,-183.8 212.18,-157 133.28,-157"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-165.6" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f7f2ff" stroke="none" points="212.18,-157 212.18,-183.8 271.64,-183.8 271.64,-157 212.18,-157"/>
+<text xml:space="preserve" text-anchor="start" x="217.18" y="-166.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-130.2 1,-157 49.34,-157 49.34,-130.2 1,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-139.6" font-family="Arial" font-size="10.00" fill="#455a70">U1</text>
+<polygon fill="#f8fafc" stroke="none" points="49.34,-130.2 49.34,-157 133.28,-157 133.28,-130.2 49.34,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-138" font-family="Arial" font-size="14.00">type</text>
+<polygon fill="#f8fafc" stroke="none" points="133.28,-130.2 133.28,-157 212.18,-157 212.18,-130.2 133.28,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-138.8" font-family="Arial" font-size="12.00">varchar(32)</text>
+<polygon fill="#f8fafc" stroke="none" points="212.18,-130.2 212.18,-157 271.64,-157 271.64,-130.2 212.18,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="217.18" y="-139.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-103.4 1,-130.2 49.34,-130.2 49.34,-103.4 1,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-112.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="49.34,-103.4 49.34,-130.2 133.28,-130.2 133.28,-103.4 49.34,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-111.2" font-family="Arial" font-size="14.00">old_date</text>
+<polygon fill="#ffffff" stroke="none" points="133.28,-103.4 133.28,-130.2 212.18,-130.2 212.18,-103.4 133.28,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-112" font-family="Arial" font-size="12.00">date</text>
+<polygon fill="#ffffff" stroke="none" points="212.18,-103.4 212.18,-130.2 271.64,-130.2 271.64,-103.4 212.18,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="229.13" y="-112.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-76.6 1,-103.4 49.34,-103.4 49.34,-76.6 1,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-86" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="49.34,-76.6 49.34,-103.4 133.28,-103.4 133.28,-76.6 49.34,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-84.4" font-family="Arial" font-size="14.00">new_date</text>
+<polygon fill="#f8fafc" stroke="none" points="133.28,-76.6 133.28,-103.4 212.18,-103.4 212.18,-76.6 133.28,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-85.2" font-family="Arial" font-size="12.00">date</text>
+<polygon fill="#f8fafc" stroke="none" points="212.18,-76.6 212.18,-103.4 271.64,-103.4 271.64,-76.6 212.18,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="229.13" y="-86" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-49.8 1,-76.6 49.34,-76.6 49.34,-49.8 1,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-59.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="49.34,-49.8 49.34,-76.6 133.28,-76.6 133.28,-49.8 49.34,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-57.6" font-family="Arial" font-size="14.00">created_at</text>
+<polygon fill="#ffffff" stroke="none" points="133.28,-49.8 133.28,-76.6 212.18,-76.6 212.18,-49.8 133.28,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-58.4" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#ffffff" stroke="none" points="212.18,-49.8 212.18,-76.6 271.64,-76.6 271.64,-49.8 212.18,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="217.18" y="-59.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-23 1,-49.8 49.34,-49.8 49.34,-23 1,-23"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-32.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="49.34,-23 49.34,-49.8 133.28,-49.8 133.28,-23 49.34,-23"/>
+<text xml:space="preserve" text-anchor="start" x="54.34" y="-30.8" font-family="Arial" font-size="14.00">read_at</text>
+<polygon fill="#f8fafc" stroke="none" points="133.28,-23 133.28,-49.8 212.18,-49.8 212.18,-23 133.28,-23"/>
+<text xml:space="preserve" text-anchor="start" x="138.28" y="-31.6" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#f8fafc" stroke="none" points="212.18,-23 212.18,-49.8 271.64,-49.8 271.64,-23 212.18,-23"/>
+<text xml:space="preserve" text-anchor="start" x="229.13" y="-32.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f1f5f9" stroke="none" points="1,-1 1,-23 271.64,-23 271.64,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-8" font-family="Arial" font-size="10.00">U1: manager_id, order_id, plan_id, type</text>
+</g>
+</g>
+</g><g transform="translate(1567.5,964.5) scale(1.5)">
+<g id="j_order_item_operation_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 316)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-316 354.58,-316 354.58,0 0,0"/>
+<!-- j_order_item_operation -->
+<g id="j_order_item_operation_node1" class="node">
+<title>j_order_item_operation</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-316 354.58,-316 354.58,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-276.6 1,-315 353.58,-315 353.58,-276.6 1,-276.6"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-291.7" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">order_item_operation</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-254.6 1,-276.6 60.46,-276.6 60.46,-254.6 1,-254.6"/>
+<text xml:space="preserve" text-anchor="start" x="20.72" y="-261.6" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="60.46,-254.6 60.46,-276.6 215.22,-276.6 215.22,-254.6 60.46,-254.6"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-261.6" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="215.22,-254.6 215.22,-276.6 294.12,-276.6 294.12,-254.6 215.22,-254.6"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-261.6" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="294.12,-254.6 294.12,-276.6 353.58,-276.6 353.58,-254.6 294.12,-254.6"/>
+<text xml:space="preserve" text-anchor="start" x="311.07" y="-261.6" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-227.8 1,-254.6 60.46,-254.6 60.46,-227.8 1,-227.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-237.2" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="60.46,-227.8 60.46,-254.6 215.22,-254.6 215.22,-227.8 60.46,-227.8"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-238" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="215.22,-227.8 215.22,-254.6 294.12,-254.6 294.12,-227.8 215.22,-227.8"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-236.4" font-family="Arial" font-size="12.00">int8 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="294.12,-227.8 294.12,-254.6 353.58,-254.6 353.58,-227.8 294.12,-227.8"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-237.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-201 1,-227.8 60.46,-227.8 60.46,-201 1,-201"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-210.4" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1, U2</text>
+<polygon fill="#ffffff" stroke="none" points="60.46,-201 60.46,-227.8 215.22,-227.8 215.22,-201 60.46,-201"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-208.8" font-family="Arial" font-size="14.00">order_item_id</text>
+<polygon fill="#ffffff" stroke="none" points="215.22,-201 215.22,-227.8 294.12,-227.8 294.12,-201 215.22,-201"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-209.6" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#ffffff" stroke="none" points="294.12,-201 294.12,-227.8 353.58,-227.8 353.58,-201 294.12,-201"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-210.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-174.2 1,-201 60.46,-201 60.46,-174.2 1,-174.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-183.6" font-family="Arial" font-size="10.00" fill="#455a70">U1</text>
+<polygon fill="#f8fafc" stroke="none" points="60.46,-174.2 60.46,-201 215.22,-201 215.22,-174.2 60.46,-174.2"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-182" font-family="Arial" font-size="14.00">source_operation_id</text>
+<polygon fill="#f8fafc" stroke="none" points="215.22,-174.2 215.22,-201 294.12,-201 294.12,-174.2 215.22,-174.2"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-182.8" font-family="Arial" font-size="12.00">int8</text>
+<polygon fill="#f8fafc" stroke="none" points="294.12,-174.2 294.12,-201 353.58,-201 353.58,-174.2 294.12,-174.2"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-183.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-147.4 1,-174.2 60.46,-174.2 60.46,-147.4 1,-147.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-156.8" font-family="Arial" font-size="10.00" fill="#455a70">U2</text>
+<polygon fill="#ffffff" stroke="none" points="60.46,-147.4 60.46,-174.2 215.22,-174.2 215.22,-147.4 60.46,-147.4"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-155.2" font-family="Arial" font-size="14.00">sequence_number</text>
+<polygon fill="#ffffff" stroke="none" points="215.22,-147.4 215.22,-174.2 294.12,-174.2 294.12,-147.4 215.22,-147.4"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-156" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#ffffff" stroke="none" points="294.12,-147.4 294.12,-174.2 353.58,-174.2 353.58,-147.4 294.12,-147.4"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-156.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-120.6 1,-147.4 60.46,-147.4 60.46,-120.6 1,-120.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-130" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="60.46,-120.6 60.46,-147.4 215.22,-147.4 215.22,-120.6 60.46,-120.6"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-128.4" font-family="Arial" font-size="14.00">operation_type</text>
+<polygon fill="#f8fafc" stroke="none" points="215.22,-120.6 215.22,-147.4 294.12,-147.4 294.12,-120.6 215.22,-120.6"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-129.2" font-family="Arial" font-size="12.00">varchar(20)</text>
+<polygon fill="#f8fafc" stroke="none" points="294.12,-120.6 294.12,-147.4 353.58,-147.4 353.58,-120.6 294.12,-120.6"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-130" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-93.8 1,-120.6 60.46,-120.6 60.46,-93.8 1,-93.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-103.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="60.46,-93.8 60.46,-120.6 215.22,-120.6 215.22,-93.8 60.46,-93.8"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-101.6" font-family="Arial" font-size="14.00">title</text>
+<polygon fill="#ffffff" stroke="none" points="215.22,-93.8 215.22,-120.6 294.12,-120.6 294.12,-93.8 215.22,-93.8"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-102.4" font-family="Arial" font-size="12.00">varchar(200)</text>
+<polygon fill="#ffffff" stroke="none" points="294.12,-93.8 294.12,-120.6 353.58,-120.6 353.58,-93.8 294.12,-93.8"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-103.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-67 1,-93.8 60.46,-93.8 60.46,-67 1,-67"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-76.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="60.46,-67 60.46,-93.8 215.22,-93.8 215.22,-67 60.46,-67"/>
+<text xml:space="preserve" text-anchor="start" x="65.46" y="-74.8" font-family="Arial" font-size="14.00">time_per_unit_seconds</text>
+<polygon fill="#f8fafc" stroke="none" points="215.22,-67 215.22,-93.8 294.12,-93.8 294.12,-67 215.22,-67"/>
+<text xml:space="preserve" text-anchor="start" x="220.22" y="-75.6" font-family="Arial" font-size="12.00">int8</text>
+<polygon fill="#f8fafc" stroke="none" points="294.12,-67 294.12,-93.8 353.58,-93.8 353.58,-67 294.12,-67"/>
+<text xml:space="preserve" text-anchor="start" x="299.12" y="-76.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f1f5f9" stroke="none" points="1,-45 1,-67 353.58,-67 353.58,-45 1,-45"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-52" font-family="Arial" font-size="10.00">U1: order_item_id, source_operation_id</text>
+<polygon fill="#f1f5f9" stroke="none" points="1,-23 1,-45 353.58,-45 353.58,-23 1,-23"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-30" font-family="Arial" font-size="10.00">U2: order_item_id, sequence_number</text>
+<polygon fill="#fff9e9" stroke="none" points="1,-1 1,-23 353.58,-23 353.58,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-8" font-family="Arial" font-size="10.00">source_operation_id: frozen catalog ID, not FK</text>
+</g>
+</g>
+</g><g transform="translate(928,1482.5) scale(1.5)">
+<g id="j_product_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 410.8)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-410.8 271.74,-410.8 271.74,0 0,0"/>
+<!-- j_product -->
+<g id="j_product_node1" class="node">
+<title>j_product</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-410.8 271.74,-410.8 271.74,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-371.4 1,-409.8 270.74,-409.8 270.74,-371.4 1,-371.4"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-386.5" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">product</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-349.4 1,-371.4 31.01,-371.4 31.01,-349.4 1,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-356.4" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="31.01,-349.4 31.01,-371.4 126.59,-371.4 126.59,-349.4 31.01,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-356.4" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="126.59,-349.4 126.59,-371.4 211.29,-371.4 211.29,-349.4 126.59,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-356.4" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="211.29,-349.4 211.29,-371.4 270.74,-371.4 270.74,-349.4 211.29,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-356.4" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-322.6 1,-349.4 31.01,-349.4 31.01,-322.6 1,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-332" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="31.01,-322.6 31.01,-349.4 126.59,-349.4 126.59,-322.6 31.01,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-332.8" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="126.59,-322.6 126.59,-349.4 211.29,-349.4 211.29,-322.6 126.59,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-331.2" font-family="Arial" font-size="12.00">int4 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="211.29,-322.6 211.29,-349.4 270.74,-349.4 270.74,-322.6 211.29,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="216.29" y="-332" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-295.8 1,-322.6 31.01,-322.6 31.01,-295.8 1,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-305.2" font-family="Arial" font-size="10.00" fill="#455a70">UK</text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-295.8 31.01,-322.6 126.59,-322.6 126.59,-295.8 31.01,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-303.6" font-family="Arial" font-size="14.00">title</text>
+<polygon fill="#ffffff" stroke="none" points="126.59,-295.8 126.59,-322.6 211.29,-322.6 211.29,-295.8 126.59,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-304.4" font-family="Arial" font-size="12.00">varchar(100)</text>
+<polygon fill="#ffffff" stroke="none" points="211.29,-295.8 211.29,-322.6 270.74,-322.6 270.74,-295.8 211.29,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="216.29" y="-305.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-269 1,-295.8 31.01,-295.8 31.01,-269 1,-269"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-278.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-269 31.01,-295.8 126.59,-295.8 126.59,-269 31.01,-269"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-276.8" font-family="Arial" font-size="14.00">description</text>
+<polygon fill="#f8fafc" stroke="none" points="126.59,-269 126.59,-295.8 211.29,-295.8 211.29,-269 126.59,-269"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-277.6" font-family="Arial" font-size="12.00">varchar(4000)</text>
+<polygon fill="#f8fafc" stroke="none" points="211.29,-269 211.29,-295.8 270.74,-295.8 270.74,-269 211.29,-269"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-278.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-242.2 1,-269 31.01,-269 31.01,-242.2 1,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-251.6" font-family="Arial" font-size="10.00" fill="#455a70">UK</text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-242.2 31.01,-269 126.59,-269 126.59,-242.2 31.01,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-250" font-family="Arial" font-size="14.00">article</text>
+<polygon fill="#ffffff" stroke="none" points="126.59,-242.2 126.59,-269 211.29,-269 211.29,-242.2 126.59,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-250.8" font-family="Arial" font-size="12.00">varchar(64)</text>
+<polygon fill="#ffffff" stroke="none" points="211.29,-242.2 211.29,-269 270.74,-269 270.74,-242.2 211.29,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="216.29" y="-251.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-215.4 1,-242.2 31.01,-242.2 31.01,-215.4 1,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-224.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-215.4 31.01,-242.2 126.59,-242.2 126.59,-215.4 31.01,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-223.2" font-family="Arial" font-size="14.00">unit</text>
+<polygon fill="#f8fafc" stroke="none" points="126.59,-215.4 126.59,-242.2 211.29,-242.2 211.29,-215.4 126.59,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-224" font-family="Arial" font-size="12.00">varchar(10)</text>
+<polygon fill="#f8fafc" stroke="none" points="211.29,-215.4 211.29,-242.2 270.74,-242.2 270.74,-215.4 211.29,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="216.29" y="-224.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-188.6 1,-215.4 31.01,-215.4 31.01,-188.6 1,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-198" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-188.6 31.01,-215.4 126.59,-215.4 126.59,-188.6 31.01,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-196.4" font-family="Arial" font-size="14.00">material</text>
+<polygon fill="#ffffff" stroke="none" points="126.59,-188.6 126.59,-215.4 211.29,-215.4 211.29,-188.6 126.59,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-197.2" font-family="Arial" font-size="12.00">varchar(200)</text>
+<polygon fill="#ffffff" stroke="none" points="211.29,-188.6 211.29,-215.4 270.74,-215.4 270.74,-188.6 211.29,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-198" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-161.8 1,-188.6 31.01,-188.6 31.01,-161.8 1,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-171.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-161.8 31.01,-188.6 126.59,-188.6 126.59,-161.8 31.01,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-169.6" font-family="Arial" font-size="14.00">length_mm</text>
+<polygon fill="#f8fafc" stroke="none" points="126.59,-161.8 126.59,-188.6 211.29,-188.6 211.29,-161.8 126.59,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-170.4" font-family="Arial" font-size="12.00">numeric(12,3)</text>
+<polygon fill="#f8fafc" stroke="none" points="211.29,-161.8 211.29,-188.6 270.74,-188.6 270.74,-161.8 211.29,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-171.2" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-135 1,-161.8 31.01,-161.8 31.01,-135 1,-135"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-144.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-135 31.01,-161.8 126.59,-161.8 126.59,-135 31.01,-135"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-142.8" font-family="Arial" font-size="14.00">width_mm</text>
+<polygon fill="#ffffff" stroke="none" points="126.59,-135 126.59,-161.8 211.29,-161.8 211.29,-135 126.59,-135"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-143.6" font-family="Arial" font-size="12.00">numeric(12,3)</text>
+<polygon fill="#ffffff" stroke="none" points="211.29,-135 211.29,-161.8 270.74,-161.8 270.74,-135 211.29,-135"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-144.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-108.2 1,-135 31.01,-135 31.01,-108.2 1,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-117.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-108.2 31.01,-135 126.59,-135 126.59,-108.2 31.01,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-116" font-family="Arial" font-size="14.00">height_mm</text>
+<polygon fill="#f8fafc" stroke="none" points="126.59,-108.2 126.59,-135 211.29,-135 211.29,-108.2 126.59,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-116.8" font-family="Arial" font-size="12.00">numeric(12,3)</text>
+<polygon fill="#f8fafc" stroke="none" points="211.29,-108.2 211.29,-135 270.74,-135 270.74,-108.2 211.29,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-117.6" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-81.4 1,-108.2 31.01,-108.2 31.01,-81.4 1,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-90.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-81.4 31.01,-108.2 126.59,-108.2 126.59,-81.4 31.01,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-89.2" font-family="Arial" font-size="14.00">diameter_mm</text>
+<polygon fill="#ffffff" stroke="none" points="126.59,-81.4 126.59,-108.2 211.29,-108.2 211.29,-81.4 126.59,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-90" font-family="Arial" font-size="12.00">numeric(12,3)</text>
+<polygon fill="#ffffff" stroke="none" points="211.29,-81.4 211.29,-108.2 270.74,-108.2 270.74,-81.4 211.29,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-90.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-54.6 1,-81.4 31.01,-81.4 31.01,-54.6 1,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-64" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-54.6 31.01,-81.4 126.59,-81.4 126.59,-54.6 31.01,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-62.4" font-family="Arial" font-size="14.00">image_url</text>
+<polygon fill="#f8fafc" stroke="none" points="126.59,-54.6 126.59,-81.4 211.29,-81.4 211.29,-54.6 126.59,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-63.2" font-family="Arial" font-size="12.00">varchar(1000)</text>
+<polygon fill="#f8fafc" stroke="none" points="211.29,-54.6 211.29,-81.4 270.74,-81.4 270.74,-54.6 211.29,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="228.23" y="-64" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-27.8 1,-54.6 31.01,-54.6 31.01,-27.8 1,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-37.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="31.01,-27.8 31.01,-54.6 126.59,-54.6 126.59,-27.8 31.01,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-35.6" font-family="Arial" font-size="14.00">active</text>
+<polygon fill="#ffffff" stroke="none" points="126.59,-27.8 126.59,-54.6 211.29,-54.6 211.29,-27.8 126.59,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-36.4" font-family="Arial" font-size="12.00">bool</text>
+<polygon fill="#ffffff" stroke="none" points="211.29,-27.8 211.29,-54.6 270.74,-54.6 270.74,-27.8 211.29,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="216.29" y="-37.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-1 1,-27.8 31.01,-27.8 31.01,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-10.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="31.01,-1 31.01,-27.8 126.59,-27.8 126.59,-1 31.01,-1"/>
+<text xml:space="preserve" text-anchor="start" x="36.01" y="-8.8" font-family="Arial" font-size="14.00">version</text>
+<polygon fill="#f8fafc" stroke="none" points="126.59,-1 126.59,-27.8 211.29,-27.8 211.29,-1 126.59,-1"/>
+<text xml:space="preserve" text-anchor="start" x="131.59" y="-9.6" font-family="Arial" font-size="12.00">int8</text>
+<polygon fill="#f8fafc" stroke="none" points="211.29,-1 211.29,-27.8 270.74,-27.8 270.74,-1 211.29,-1"/>
+<text xml:space="preserve" text-anchor="start" x="216.29" y="-10.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+</g>
+</g>
+</g><g transform="translate(1567.5,1924.5) scale(1.5)">
+<g id="j_product_material_requirement_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 218.4)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-218.4 304.01,-218.4 304.01,0 0,0"/>
+<!-- j_product_material_requirement -->
+<g id="j_product_material_requirement_node1" class="node">
+<title>j_product_material_requirement</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-218.4 304.01,-218.4 304.01,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-179 1,-217.4 303.01,-217.4 303.01,-179 1,-179"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-194.1" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">product_material_requirement</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-157 1,-179 42.12,-179 42.12,-157 1,-157"/>
+<text xml:space="preserve" text-anchor="start" x="11.55" y="-164" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="42.12,-157 42.12,-179 159.53,-179 159.53,-157 42.12,-157"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-164" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="159.53,-157 159.53,-179 243.56,-179 243.56,-157 159.53,-157"/>
+<text xml:space="preserve" text-anchor="start" x="164.53" y="-164" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="243.56,-157 243.56,-179 303.01,-179 303.01,-157 243.56,-157"/>
+<text xml:space="preserve" text-anchor="start" x="260.5" y="-164" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-130.2 1,-157 42.12,-157 42.12,-130.2 1,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-139.6" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="42.12,-130.2 42.12,-157 159.53,-157 159.53,-130.2 42.12,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-140.4" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="159.53,-130.2 159.53,-157 243.56,-157 243.56,-130.2 159.53,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="164.53" y="-138.8" font-family="Arial" font-size="12.00">int4 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="243.56,-130.2 243.56,-157 303.01,-157 303.01,-130.2 243.56,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="248.56" y="-139.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-103.4 1,-130.2 42.12,-130.2 42.12,-103.4 1,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-112.8" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1</text>
+<polygon fill="#ffffff" stroke="none" points="42.12,-103.4 42.12,-130.2 159.53,-130.2 159.53,-103.4 42.12,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-111.2" font-family="Arial" font-size="14.00">product_id</text>
+<polygon fill="#ffffff" stroke="none" points="159.53,-103.4 159.53,-130.2 243.56,-130.2 243.56,-103.4 159.53,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="164.53" y="-112" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#ffffff" stroke="none" points="243.56,-103.4 243.56,-130.2 303.01,-130.2 303.01,-103.4 243.56,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="248.56" y="-112.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-76.6 1,-103.4 42.12,-103.4 42.12,-76.6 1,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-86" font-family="Arial" font-size="10.00" fill="#455a70">U1</text>
+<polygon fill="#f8fafc" stroke="none" points="42.12,-76.6 42.12,-103.4 159.53,-103.4 159.53,-76.6 42.12,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-84.4" font-family="Arial" font-size="14.00">material_code</text>
+<polygon fill="#f8fafc" stroke="none" points="159.53,-76.6 159.53,-103.4 243.56,-103.4 243.56,-76.6 159.53,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="164.53" y="-85.2" font-family="Arial" font-size="12.00">varchar(50)</text>
+<polygon fill="#f8fafc" stroke="none" points="243.56,-76.6 243.56,-103.4 303.01,-103.4 303.01,-76.6 243.56,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="248.56" y="-86" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-49.8 1,-76.6 42.12,-76.6 42.12,-49.8 1,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-59.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="42.12,-49.8 42.12,-76.6 159.53,-76.6 159.53,-49.8 42.12,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-57.6" font-family="Arial" font-size="14.00">quantity_per_unit</text>
+<polygon fill="#ffffff" stroke="none" points="159.53,-49.8 159.53,-76.6 243.56,-76.6 243.56,-49.8 159.53,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="164.53" y="-58.4" font-family="Arial" font-size="12.00">numeric(12,3)</text>
+<polygon fill="#ffffff" stroke="none" points="243.56,-49.8 243.56,-76.6 303.01,-76.6 303.01,-49.8 243.56,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="248.56" y="-59.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-23 1,-49.8 42.12,-49.8 42.12,-23 1,-23"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-32.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="42.12,-23 42.12,-49.8 159.53,-49.8 159.53,-23 42.12,-23"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-30.8" font-family="Arial" font-size="14.00">unit_code</text>
+<polygon fill="#f8fafc" stroke="none" points="159.53,-23 159.53,-49.8 243.56,-49.8 243.56,-23 159.53,-23"/>
+<text xml:space="preserve" text-anchor="start" x="164.53" y="-31.6" font-family="Arial" font-size="12.00">varchar(10)</text>
+<polygon fill="#f8fafc" stroke="none" points="243.56,-23 243.56,-49.8 303.01,-49.8 303.01,-23 243.56,-23"/>
+<text xml:space="preserve" text-anchor="start" x="248.56" y="-32.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f1f5f9" stroke="none" points="1,-1 1,-23 303.01,-23 303.01,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-8" font-family="Arial" font-size="10.00">U1: product_id, material_code</text>
+</g>
+</g>
+</g><g transform="translate(1567.5,1482.5) scale(1.5)">
+<g id="j_product_operation_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 218.4)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-218.4 336.24,-218.4 336.24,0 0,0"/>
+<!-- j_product_operation -->
+<g id="j_product_operation_node1" class="node">
+<title>j_product_operation</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-218.4 336.24,-218.4 336.24,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-179 1,-217.4 335.24,-217.4 335.24,-179 1,-179"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-194.1" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">product_operation</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-157 1,-179 42.12,-179 42.12,-157 1,-157"/>
+<text xml:space="preserve" text-anchor="start" x="11.55" y="-164" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="42.12,-157 42.12,-179 196.88,-179 196.88,-157 42.12,-157"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-164" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="196.88,-157 196.88,-179 275.78,-179 275.78,-157 196.88,-157"/>
+<text xml:space="preserve" text-anchor="start" x="201.88" y="-164" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="275.78,-157 275.78,-179 335.24,-179 335.24,-157 275.78,-157"/>
+<text xml:space="preserve" text-anchor="start" x="292.73" y="-164" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-130.2 1,-157 42.12,-157 42.12,-130.2 1,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-139.6" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="42.12,-130.2 42.12,-157 196.88,-157 196.88,-130.2 42.12,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-140.4" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="196.88,-130.2 196.88,-157 275.78,-157 275.78,-130.2 196.88,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="201.88" y="-138.8" font-family="Arial" font-size="12.00">int4 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="275.78,-130.2 275.78,-157 335.24,-157 335.24,-130.2 275.78,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="280.78" y="-139.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-103.4 1,-130.2 42.12,-130.2 42.12,-103.4 1,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-112.8" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1</text>
+<polygon fill="#ffffff" stroke="none" points="42.12,-103.4 42.12,-130.2 196.88,-130.2 196.88,-103.4 42.12,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-111.2" font-family="Arial" font-size="14.00">product_id</text>
+<polygon fill="#ffffff" stroke="none" points="196.88,-103.4 196.88,-130.2 275.78,-130.2 275.78,-103.4 196.88,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="201.88" y="-112" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#ffffff" stroke="none" points="275.78,-103.4 275.78,-130.2 335.24,-130.2 335.24,-103.4 275.78,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="280.78" y="-112.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-76.6 1,-103.4 42.12,-103.4 42.12,-76.6 1,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-86" font-family="Arial" font-size="10.00" fill="#455a70">U1</text>
+<polygon fill="#f8fafc" stroke="none" points="42.12,-76.6 42.12,-103.4 196.88,-103.4 196.88,-76.6 42.12,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-84.4" font-family="Arial" font-size="14.00">sequence_number</text>
+<polygon fill="#f8fafc" stroke="none" points="196.88,-76.6 196.88,-103.4 275.78,-103.4 275.78,-76.6 196.88,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="201.88" y="-85.2" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f8fafc" stroke="none" points="275.78,-76.6 275.78,-103.4 335.24,-103.4 335.24,-76.6 275.78,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="280.78" y="-86" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-49.8 1,-76.6 42.12,-76.6 42.12,-49.8 1,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-59.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="42.12,-49.8 42.12,-76.6 196.88,-76.6 196.88,-49.8 42.12,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-57.6" font-family="Arial" font-size="14.00">operation_type</text>
+<polygon fill="#ffffff" stroke="none" points="196.88,-49.8 196.88,-76.6 275.78,-76.6 275.78,-49.8 196.88,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="201.88" y="-58.4" font-family="Arial" font-size="12.00">varchar(20)</text>
+<polygon fill="#ffffff" stroke="none" points="275.78,-49.8 275.78,-76.6 335.24,-76.6 335.24,-49.8 275.78,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="280.78" y="-59.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-23 1,-49.8 42.12,-49.8 42.12,-23 1,-23"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-32.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="42.12,-23 42.12,-49.8 196.88,-49.8 196.88,-23 42.12,-23"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-30.8" font-family="Arial" font-size="14.00">time_per_unit_seconds</text>
+<polygon fill="#f8fafc" stroke="none" points="196.88,-23 196.88,-49.8 275.78,-49.8 275.78,-23 196.88,-23"/>
+<text xml:space="preserve" text-anchor="start" x="201.88" y="-31.6" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f8fafc" stroke="none" points="275.78,-23 275.78,-49.8 335.24,-49.8 335.24,-23 275.78,-23"/>
+<text xml:space="preserve" text-anchor="start" x="280.78" y="-32.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f1f5f9" stroke="none" points="1,-1 1,-23 335.24,-23 335.24,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-8" font-family="Arial" font-size="10.00">U1: product_id, sequence_number</text>
+</g>
+</g>
+</g><g transform="translate(90,744.5) scale(1.5)">
+<g id="j_production_order_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 866.4)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-866.4 392.05,-866.4 392.05,0 0,0"/>
+<!-- j_production_order -->
+<g id="j_production_order_node1" class="node">
+<title>j_production_order</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-866.4 392.05,-866.4 392.05,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-827 1,-865.4 391.05,-865.4 391.05,-827 1,-827"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-842.1" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">production_order</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-805 1,-827 50.45,-827 50.45,-805 1,-805"/>
+<text xml:space="preserve" text-anchor="start" x="15.72" y="-812" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="50.45,-805 50.45,-827 252.69,-827 252.69,-805 50.45,-805"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-812" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="252.69,-805 252.69,-827 331.59,-827 331.59,-805 252.69,-805"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-812" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="331.59,-805 331.59,-827 391.05,-827 391.05,-805 331.59,-805"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-812" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-778.2 1,-805 50.45,-805 50.45,-778.2 1,-778.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-787.6" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="50.45,-778.2 50.45,-805 252.69,-805 252.69,-778.2 50.45,-778.2"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-788.4" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="252.69,-778.2 252.69,-805 331.59,-805 331.59,-778.2 252.69,-778.2"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-786.8" font-family="Arial" font-size="12.00">int4 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="331.59,-778.2 331.59,-805 391.05,-805 391.05,-778.2 331.59,-778.2"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-787.6" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-751.4 1,-778.2 50.45,-778.2 50.45,-751.4 1,-751.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-760.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-751.4 50.45,-778.2 252.69,-778.2 252.69,-751.4 50.45,-751.4"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-759.2" font-family="Arial" font-size="14.00">due_date</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-751.4 252.69,-778.2 331.59,-778.2 331.59,-751.4 252.69,-751.4"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-760" font-family="Arial" font-size="12.00">date</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-751.4 331.59,-778.2 391.05,-778.2 391.05,-751.4 331.59,-751.4"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-760.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-724.6 1,-751.4 50.45,-751.4 50.45,-724.6 1,-724.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-734" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-724.6 50.45,-751.4 252.69,-751.4 252.69,-724.6 50.45,-724.6"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-732.4" font-family="Arial" font-size="14.00">priority</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-724.6 252.69,-751.4 331.59,-751.4 331.59,-724.6 252.69,-724.6"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-733.2" font-family="Arial" font-size="12.00">varchar(15)</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-724.6 331.59,-751.4 391.05,-751.4 391.05,-724.6 331.59,-724.6"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-734" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-697.8 1,-724.6 50.45,-724.6 50.45,-697.8 1,-697.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-707.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-697.8 50.45,-724.6 252.69,-724.6 252.69,-697.8 50.45,-697.8"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-705.6" font-family="Arial" font-size="14.00">status</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-697.8 252.69,-724.6 331.59,-724.6 331.59,-697.8 252.69,-697.8"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-706.4" font-family="Arial" font-size="12.00">varchar(30)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-697.8 331.59,-724.6 391.05,-724.6 391.05,-697.8 331.59,-697.8"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-707.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-671 1,-697.8 50.45,-697.8 50.45,-671 1,-671"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-680.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-671 50.45,-697.8 252.69,-697.8 252.69,-671 50.45,-671"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-678.8" font-family="Arial" font-size="14.00">created_at</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-671 252.69,-697.8 331.59,-697.8 331.59,-671 252.69,-671"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-679.6" font-family="Arial" font-size="12.00">timestamp</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-671 331.59,-697.8 391.05,-697.8 391.05,-671 331.59,-671"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-680.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-644.2 1,-671 50.45,-671 50.45,-644.2 1,-644.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-653.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-644.2 50.45,-671 252.69,-671 252.69,-644.2 50.45,-644.2"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-652" font-family="Arial" font-size="14.00">comment</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-644.2 252.69,-671 331.59,-671 331.59,-644.2 252.69,-644.2"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-652.8" font-family="Arial" font-size="12.00">varchar(200)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-644.2 331.59,-671 391.05,-671 391.05,-644.2 331.59,-644.2"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-653.6" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-617.4 1,-644.2 50.45,-644.2 50.45,-617.4 1,-617.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-626.8" font-family="Arial" font-size="10.00" fill="#455a70">FK</text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-617.4 50.45,-644.2 252.69,-644.2 252.69,-617.4 50.45,-617.4"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-625.2" font-family="Arial" font-size="14.00">manager_id</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-617.4 252.69,-644.2 331.59,-644.2 331.59,-617.4 252.69,-617.4"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-626" font-family="Arial" font-size="12.00">int8</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-617.4 331.59,-644.2 391.05,-644.2 391.05,-617.4 331.59,-617.4"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-626.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-590.6 1,-617.4 50.45,-617.4 50.45,-590.6 1,-590.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-600" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-590.6 50.45,-617.4 252.69,-617.4 252.69,-590.6 50.45,-590.6"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-598.4" font-family="Arial" font-size="14.00">calculation_state</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-590.6 252.69,-617.4 331.59,-617.4 331.59,-590.6 252.69,-590.6"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-599.2" font-family="Arial" font-size="12.00">varchar(20)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-590.6 331.59,-617.4 391.05,-617.4 391.05,-590.6 331.59,-590.6"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-600" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f7f2ff" stroke="none" points="1,-563.8 1,-590.6 50.45,-590.6 50.45,-563.8 1,-563.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-573.2" font-family="Arial" font-size="10.00" fill="#455a70">UK, REF</text>
+<polygon fill="#f7f2ff" stroke="none" points="50.45,-563.8 50.45,-590.6 252.69,-590.6 252.69,-563.8 50.45,-563.8"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-571.6" font-family="Arial" font-size="14.00">go_plan_id</text>
+<polygon fill="#f7f2ff" stroke="none" points="252.69,-563.8 252.69,-590.6 331.59,-590.6 331.59,-563.8 252.69,-563.8"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-572.4" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f7f2ff" stroke="none" points="331.59,-563.8 331.59,-590.6 391.05,-590.6 391.05,-563.8 331.59,-563.8"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-573.2" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-537 1,-563.8 50.45,-563.8 50.45,-537 1,-537"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-546.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-537 50.45,-563.8 252.69,-563.8 252.69,-537 50.45,-537"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-544.8" font-family="Arial" font-size="14.00">go_plan_status</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-537 252.69,-563.8 331.59,-563.8 331.59,-537 252.69,-537"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-545.6" font-family="Arial" font-size="12.00">varchar(20)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-537 331.59,-563.8 391.05,-563.8 391.05,-537 331.59,-537"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-546.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-510.2 1,-537 50.45,-537 50.45,-510.2 1,-510.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-519.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-510.2 50.45,-537 252.69,-537 252.69,-510.2 50.45,-510.2"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-518" font-family="Arial" font-size="14.00">planned_finish_at</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-510.2 252.69,-537 331.59,-537 331.59,-510.2 252.69,-510.2"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-518.8" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-510.2 331.59,-537 391.05,-537 391.05,-510.2 331.59,-510.2"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-519.6" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f7f2ff" stroke="none" points="1,-483.4 1,-510.2 50.45,-510.2 50.45,-483.4 1,-483.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-492.8" font-family="Arial" font-size="10.00" fill="#455a70">REF</text>
+<polygon fill="#f7f2ff" stroke="none" points="50.45,-483.4 50.45,-510.2 252.69,-510.2 252.69,-483.4 50.45,-483.4"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-491.2" font-family="Arial" font-size="14.00">proposal_plan_id</text>
+<polygon fill="#f7f2ff" stroke="none" points="252.69,-483.4 252.69,-510.2 331.59,-510.2 331.59,-483.4 252.69,-483.4"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-492" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f7f2ff" stroke="none" points="331.59,-483.4 331.59,-510.2 391.05,-510.2 391.05,-483.4 331.59,-483.4"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-492.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-456.6 1,-483.4 50.45,-483.4 50.45,-456.6 1,-456.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-466" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-456.6 50.45,-483.4 252.69,-483.4 252.69,-456.6 50.45,-456.6"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-464.4" font-family="Arial" font-size="14.00">proposed_date</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-456.6 252.69,-483.4 331.59,-483.4 331.59,-456.6 252.69,-456.6"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-465.2" font-family="Arial" font-size="12.00">date</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-456.6 331.59,-483.4 391.05,-483.4 391.05,-456.6 331.59,-456.6"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-466" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-429.8 1,-456.6 50.45,-456.6 50.45,-429.8 1,-429.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-439.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-429.8 50.45,-456.6 252.69,-456.6 252.69,-429.8 50.45,-429.8"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-437.6" font-family="Arial" font-size="14.00">proposal_status</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-429.8 252.69,-456.6 331.59,-456.6 331.59,-429.8 252.69,-429.8"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-438.4" font-family="Arial" font-size="12.00">varchar(16)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-429.8 331.59,-456.6 391.05,-456.6 391.05,-429.8 331.59,-429.8"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-439.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-403 1,-429.8 50.45,-429.8 50.45,-403 1,-403"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-412.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-403 50.45,-429.8 252.69,-429.8 252.69,-403 50.45,-403"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-410.8" font-family="Arial" font-size="14.00">proposal_comment</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-403 252.69,-429.8 331.59,-429.8 331.59,-403 252.69,-403"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-411.6" font-family="Arial" font-size="12.00">varchar(500)</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-403 331.59,-429.8 391.05,-429.8 391.05,-403 331.59,-403"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-412.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-376.2 1,-403 50.45,-403 50.45,-376.2 1,-376.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-385.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-376.2 50.45,-403 252.69,-403 252.69,-376.2 50.45,-376.2"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-384" font-family="Arial" font-size="14.00">client_response</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-376.2 252.69,-403 331.59,-403 331.59,-376.2 252.69,-376.2"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-384.8" font-family="Arial" font-size="12.00">varchar(500)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-376.2 331.59,-403 391.05,-403 391.05,-376.2 331.59,-376.2"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-385.6" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-349.4 1,-376.2 50.45,-376.2 50.45,-349.4 1,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-358.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-349.4 50.45,-376.2 252.69,-376.2 252.69,-349.4 50.45,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-357.2" font-family="Arial" font-size="14.00">proposed_at</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-349.4 252.69,-376.2 331.59,-376.2 331.59,-349.4 252.69,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-358" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-349.4 331.59,-376.2 391.05,-376.2 391.05,-349.4 331.59,-349.4"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-358.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-322.6 1,-349.4 50.45,-349.4 50.45,-322.6 1,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-332" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-322.6 50.45,-349.4 252.69,-349.4 252.69,-322.6 50.45,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-330.4" font-family="Arial" font-size="14.00">responded_at</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-322.6 252.69,-349.4 331.59,-349.4 331.59,-322.6 252.69,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-331.2" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-322.6 331.59,-349.4 391.05,-349.4 391.05,-322.6 331.59,-322.6"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-332" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-295.8 1,-322.6 50.45,-322.6 50.45,-295.8 1,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-305.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-295.8 50.45,-322.6 252.69,-322.6 252.69,-295.8 50.45,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-303.6" font-family="Arial" font-size="14.00">agreed_date</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-295.8 252.69,-322.6 331.59,-322.6 331.59,-295.8 252.69,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-304.4" font-family="Arial" font-size="12.00">date</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-295.8 331.59,-322.6 391.05,-322.6 391.05,-295.8 331.59,-295.8"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-305.2" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-269 1,-295.8 50.45,-295.8 50.45,-269 1,-269"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-278.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-269 50.45,-295.8 252.69,-295.8 252.69,-269 50.45,-269"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-276.8" font-family="Arial" font-size="14.00">cancellation_state</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-269 252.69,-295.8 331.59,-295.8 331.59,-269 252.69,-269"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-277.6" font-family="Arial" font-size="12.00">varchar(16)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-269 331.59,-295.8 391.05,-295.8 391.05,-269 331.59,-269"/>
+<text xml:space="preserve" text-anchor="start" x="336.59" y="-278.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-242.2 1,-269 50.45,-269 50.45,-242.2 1,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-251.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-242.2 50.45,-269 252.69,-269 252.69,-242.2 50.45,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-250" font-family="Arial" font-size="14.00">customer_name</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-242.2 252.69,-269 331.59,-269 331.59,-242.2 252.69,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-250.8" font-family="Arial" font-size="12.00">varchar(200)</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-242.2 331.59,-269 391.05,-269 391.05,-242.2 331.59,-242.2"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-251.6" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-215.4 1,-242.2 50.45,-242.2 50.45,-215.4 1,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-224.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-215.4 50.45,-242.2 252.69,-242.2 252.69,-215.4 50.45,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-223.2" font-family="Arial" font-size="14.00">contact_person</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-215.4 252.69,-242.2 331.59,-242.2 331.59,-215.4 252.69,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-224" font-family="Arial" font-size="12.00">varchar(200)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-215.4 331.59,-242.2 391.05,-242.2 391.05,-215.4 331.59,-215.4"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-224.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-188.6 1,-215.4 50.45,-215.4 50.45,-188.6 1,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-198" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-188.6 50.45,-215.4 252.69,-215.4 252.69,-188.6 50.45,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-196.4" font-family="Arial" font-size="14.00">customer_phone</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-188.6 252.69,-215.4 331.59,-215.4 331.59,-188.6 252.69,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-197.2" font-family="Arial" font-size="12.00">varchar(50)</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-188.6 331.59,-215.4 391.05,-215.4 391.05,-188.6 331.59,-188.6"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-198" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-161.8 1,-188.6 50.45,-188.6 50.45,-161.8 1,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-171.2" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-161.8 50.45,-188.6 252.69,-188.6 252.69,-161.8 50.45,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-169.6" font-family="Arial" font-size="14.00">customer_email</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-161.8 252.69,-188.6 331.59,-188.6 331.59,-161.8 252.69,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-170.4" font-family="Arial" font-size="12.00">varchar(254)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-161.8 331.59,-188.6 391.05,-188.6 391.05,-161.8 331.59,-161.8"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-171.2" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-135 1,-161.8 50.45,-161.8 50.45,-135 1,-135"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-144.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-135 50.45,-161.8 252.69,-161.8 252.69,-135 50.45,-135"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-142.8" font-family="Arial" font-size="14.00">invalidation_reason</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-135 252.69,-161.8 331.59,-161.8 331.59,-135 252.69,-135"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-143.6" font-family="Arial" font-size="12.00">varchar(100)</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-135 331.59,-161.8 391.05,-161.8 391.05,-135 331.59,-135"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-144.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-108.2 1,-135 50.45,-135 50.45,-108.2 1,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-117.6" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-108.2 50.45,-135 252.69,-135 252.69,-108.2 50.45,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-116" font-family="Arial" font-size="14.00">invalidated_at</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-108.2 252.69,-135 331.59,-135 331.59,-108.2 252.69,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-116.8" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-108.2 331.59,-135 391.05,-135 391.05,-108.2 331.59,-108.2"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-117.6" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-81.4 1,-108.2 50.45,-108.2 50.45,-81.4 1,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-90.8" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#f8fafc" stroke="none" points="50.45,-81.4 50.45,-108.2 252.69,-108.2 252.69,-81.4 50.45,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-89.2" font-family="Arial" font-size="14.00">previous_planned_finish_at</text>
+<polygon fill="#f8fafc" stroke="none" points="252.69,-81.4 252.69,-108.2 331.59,-108.2 331.59,-81.4 252.69,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-90" font-family="Arial" font-size="12.00">timestamptz</text>
+<polygon fill="#f8fafc" stroke="none" points="331.59,-81.4 331.59,-108.2 391.05,-108.2 391.05,-81.4 331.59,-81.4"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-90.8" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-54.6 1,-81.4 50.45,-81.4 50.45,-54.6 1,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-64" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-54.6 50.45,-81.4 252.69,-81.4 252.69,-54.6 50.45,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-62.4" font-family="Arial" font-size="14.00">recalculation_command_id</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-54.6 252.69,-81.4 331.59,-81.4 331.59,-54.6 252.69,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-63.2" font-family="Arial" font-size="12.00">varchar(36)</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-54.6 331.59,-81.4 391.05,-81.4 391.05,-54.6 331.59,-54.6"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-64" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#f7f2ff" stroke="none" points="1,-27.8 1,-54.6 50.45,-54.6 50.45,-27.8 1,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-37.2" font-family="Arial" font-size="10.00" fill="#455a70">REF</text>
+<polygon fill="#f7f2ff" stroke="none" points="50.45,-27.8 50.45,-54.6 252.69,-54.6 252.69,-27.8 50.45,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-35.6" font-family="Arial" font-size="14.00">recalculation_previous_plan_id</text>
+<polygon fill="#f7f2ff" stroke="none" points="252.69,-27.8 252.69,-54.6 331.59,-54.6 331.59,-27.8 252.69,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-36.4" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f7f2ff" stroke="none" points="331.59,-27.8 331.59,-54.6 391.05,-54.6 391.05,-27.8 331.59,-27.8"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-37.2" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-1 1,-27.8 50.45,-27.8 50.45,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-10.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="50.45,-1 50.45,-27.8 252.69,-27.8 252.69,-1 50.45,-1"/>
+<text xml:space="preserve" text-anchor="start" x="55.45" y="-8.8" font-family="Arial" font-size="14.00">recalculation_request</text>
+<polygon fill="#ffffff" stroke="none" points="252.69,-1 252.69,-27.8 331.59,-27.8 331.59,-1 252.69,-1"/>
+<text xml:space="preserve" text-anchor="start" x="257.69" y="-9.6" font-family="Arial" font-size="12.00">text</text>
+<polygon fill="#ffffff" stroke="none" points="331.59,-1 331.59,-27.8 391.05,-27.8 391.05,-1 331.59,-1"/>
+<text xml:space="preserve" text-anchor="start" x="348.54" y="-10.4" font-family="Arial" font-size="10.00" fill="#8a5d00">NULL</text>
+</g>
+</g>
+</g><g transform="translate(928,964.5) scale(1.5)">
+<g id="j_production_order_item_graph0" class="graph" transform="scale(1 1) rotate(0) translate(0 191.6)">
+<title>ERD</title>
+<polygon fill="white" stroke="none" points="0,0 0,-191.6 256.86,-191.6 256.86,0 0,0"/>
+<!-- j_production_order_item -->
+<g id="j_production_order_item_node1" class="node">
+<title>j_production_order_item</title>
+<polygon fill="none" stroke="#a5b4c3" points="0,0 0,-191.6 256.86,-191.6 256.86,0 0,0"/>
+<polygon fill="#24588d" stroke="none" points="1,-152.2 1,-190.6 255.86,-190.6 255.86,-152.2 1,-152.2"/>
+<text xml:space="preserve" text-anchor="start" x="10" y="-167.3" font-family="Arial" font-weight="bold" font-size="17.00" fill="#ffffff">production_order_item</text>
+<polygon fill="#edf1f5" stroke="none" points="1,-130.2 1,-152.2 42.12,-152.2 42.12,-130.2 1,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="11.55" y="-137.2" font-family="Arial" font-size="10.00">KEY</text>
+<polygon fill="#edf1f5" stroke="none" points="42.12,-130.2 42.12,-152.2 117.5,-152.2 117.5,-130.2 42.12,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-137.2" font-family="Arial" font-size="10.00">COLUMN</text>
+<polygon fill="#edf1f5" stroke="none" points="117.5,-130.2 117.5,-152.2 196.4,-152.2 196.4,-130.2 117.5,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="122.5" y="-137.2" font-family="Arial" font-size="10.00">POSTGRESQL</text>
+<polygon fill="#edf1f5" stroke="none" points="196.4,-130.2 196.4,-152.2 255.86,-152.2 255.86,-130.2 196.4,-130.2"/>
+<text xml:space="preserve" text-anchor="start" x="213.35" y="-137.2" font-family="Arial" font-size="10.00">NULL</text>
+<polygon fill="#edf5ff" stroke="none" points="1,-103.4 1,-130.2 42.12,-130.2 42.12,-103.4 1,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-112.8" font-family="Arial" font-size="10.00" fill="#455a70">PK</text>
+<polygon fill="#edf5ff" stroke="none" points="42.12,-103.4 42.12,-130.2 117.5,-130.2 117.5,-103.4 42.12,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-113.6" font-family="Arial" font-weight="bold" font-size="14.00">id</text>
+<polygon fill="#edf5ff" stroke="none" points="117.5,-103.4 117.5,-130.2 196.4,-130.2 196.4,-103.4 117.5,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="122.5" y="-112" font-family="Arial" font-size="12.00">int4 [ID]</text>
+<polygon fill="#edf5ff" stroke="none" points="196.4,-103.4 196.4,-130.2 255.86,-130.2 255.86,-103.4 196.4,-103.4"/>
+<text xml:space="preserve" text-anchor="start" x="201.4" y="-112.8" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-76.6 1,-103.4 42.12,-103.4 42.12,-76.6 1,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-86" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1</text>
+<polygon fill="#ffffff" stroke="none" points="42.12,-76.6 42.12,-103.4 117.5,-103.4 117.5,-76.6 42.12,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-84.4" font-family="Arial" font-size="14.00">order_id</text>
+<polygon fill="#ffffff" stroke="none" points="117.5,-76.6 117.5,-103.4 196.4,-103.4 196.4,-76.6 117.5,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="122.5" y="-85.2" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#ffffff" stroke="none" points="196.4,-76.6 196.4,-103.4 255.86,-103.4 255.86,-76.6 196.4,-76.6"/>
+<text xml:space="preserve" text-anchor="start" x="201.4" y="-86" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f8fafc" stroke="none" points="1,-49.8 1,-76.6 42.12,-76.6 42.12,-49.8 1,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-59.2" font-family="Arial" font-size="10.00" fill="#455a70">FK, U1</text>
+<polygon fill="#f8fafc" stroke="none" points="42.12,-49.8 42.12,-76.6 117.5,-76.6 117.5,-49.8 42.12,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-57.6" font-family="Arial" font-size="14.00">product_id</text>
+<polygon fill="#f8fafc" stroke="none" points="117.5,-49.8 117.5,-76.6 196.4,-76.6 196.4,-49.8 117.5,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="122.5" y="-58.4" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#f8fafc" stroke="none" points="196.4,-49.8 196.4,-76.6 255.86,-76.6 255.86,-49.8 196.4,-49.8"/>
+<text xml:space="preserve" text-anchor="start" x="201.4" y="-59.2" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#ffffff" stroke="none" points="1,-23 1,-49.8 42.12,-49.8 42.12,-23 1,-23"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-32.4" font-family="Arial" font-size="10.00" fill="#455a70"> </text>
+<polygon fill="#ffffff" stroke="none" points="42.12,-23 42.12,-49.8 117.5,-49.8 117.5,-23 42.12,-23"/>
+<text xml:space="preserve" text-anchor="start" x="47.12" y="-30.8" font-family="Arial" font-size="14.00">quantity</text>
+<polygon fill="#ffffff" stroke="none" points="117.5,-23 117.5,-49.8 196.4,-49.8 196.4,-23 117.5,-23"/>
+<text xml:space="preserve" text-anchor="start" x="122.5" y="-31.6" font-family="Arial" font-size="12.00">int4</text>
+<polygon fill="#ffffff" stroke="none" points="196.4,-23 196.4,-49.8 255.86,-49.8 255.86,-23 196.4,-23"/>
+<text xml:space="preserve" text-anchor="start" x="201.4" y="-32.4" font-family="Arial" font-size="10.00" fill="#526479">NOT NULL</text>
+<polygon fill="#f1f5f9" stroke="none" points="1,-1 1,-23 255.86,-23 255.86,-1 1,-1"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-8" font-family="Arial" font-size="10.00">U1: order_id, product_id</text>
+</g>
+</g>
+</g><rect x="70" y="2291.5" width="2050" height="175" rx="8" fill="#f5f1fc" stroke="#c6b8df"/><text x="90" y="2318.5" font-size="20" fill="#624583" font-weight="bold">REF — логические ссылки, не FOREIGN KEY между базами</text><text x="90" y="2351.5" font-size="17" fill="#453652">production_order.go_plan_id / proposal_plan_id / recalculation_previous_plan_id → Go production_plan.id</text><text x="90" y="2378.5" font-size="17" fill="#453652">manager_notification.plan_id → Go production_plan.id. Связи в этой схеме относятся только к Java-БД.</text><text x="90" y="2405.5" font-size="17" fill="#453652">order_item_operation.source_operation_id хранит исходный ID операции маршрута и намеренно не является FK к каталогу.</text></svg>

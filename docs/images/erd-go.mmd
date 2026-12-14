@@ -1,0 +1,97 @@
+%%{init: {"theme":"neutral","er":{"layoutDirection":"LR"}}}%%
+erDiagram
+    plan_change {
+        int8 id PK "int8; NOT NULL"
+        int4 plan_id FK "int4; NOT NULL; U1(command_id,plan_id)"
+        uuid command_id "uuid; NOT NULL; U1(command_id,plan_id)"
+        varchar change_type "varchar(30); NOT NULL"
+        varchar old_status "varchar(20); NOT NULL"
+        varchar new_status "varchar(20); NOT NULL"
+        timestamptz old_planned_start_at "timestamptz; NULL"
+        timestamptz old_planned_finish_at "timestamptz; NULL"
+        int4 work_center_id FK "int4; NULL"
+        int8 calendar_version_id FK "int8; NULL"
+        timestamptz created_at "timestamptz; NOT NULL"
+    }
+    planning_command {
+        int8 id PK "int8; NOT NULL"
+        uuid command_id UK "uuid; NOT NULL"
+        varchar command_type "varchar(30); NOT NULL"
+        int4 external_order_id "int4; NOT NULL"
+        varchar request_hash "varchar(64); NOT NULL"
+        int4 result_plan_id FK "int4; NULL"
+        timestamptz created_at "timestamptz; NOT NULL"
+    }
+    planning_state {
+        int2 id PK "int2; NOT NULL"
+        int8 revision "int8; NOT NULL"
+    }
+    production_plan {
+        int4 id PK "int4; NOT NULL"
+        int4 external_order_id "int4; NOT NULL; UNIQUE only PROPOSED/ACCEPTED"
+        date due_date "date; NOT NULL"
+        varchar priority "varchar(20); NOT NULL"
+        timestamptz planned_start_at "timestamptz; NULL"
+        timestamptz planned_finish_at "timestamptz; NULL"
+        bool on_time "bool; NULL"
+        varchar status "varchar(20); NOT NULL"
+        timestamptz created_at "timestamptz; NOT NULL"
+        timestamptz updated_at "timestamptz; NOT NULL"
+        int4 replaces_plan_id FK, UK "int4; NULL"
+    }
+    production_plan_item {
+        int4 id PK "int4; NOT NULL"
+        int4 production_plan_id FK "int4; NOT NULL; U1(production_plan_id,external_order_item_id)"
+        int4 external_order_item_id "int4; NOT NULL; U1(production_plan_id,external_order_item_id)"
+        int4 external_product_id "int4; NOT NULL"
+        int4 quantity "int4; NOT NULL"
+        timestamptz planned_start_at "timestamptz; NULL"
+        timestamptz planned_finish_at "timestamptz; NULL"
+    }
+    scheduled_operation {
+        int4 id PK "int4; NOT NULL"
+        int4 production_plan_item_id FK "int4; NOT NULL"
+        int4 external_operation_id "int4; NOT NULL"
+        int4 sequence_number "int4; NOT NULL"
+        varchar operation_type "varchar(20); NOT NULL"
+        int4 work_center_id FK "int4; NOT NULL"
+        timestamptz start_at "timestamptz; NOT NULL"
+        timestamptz finish_at "timestamptz; NOT NULL"
+    }
+    work_center {
+        int4 id PK "int4; NOT NULL"
+        varchar code UK "varchar(32); NOT NULL"
+        varchar title "varchar(100); NOT NULL"
+        bool active "bool; NOT NULL"
+        int8 version "int8; NOT NULL"
+        timestamptz archived_at "timestamptz; NULL"
+    }
+    work_center_calendar_day {
+        int8 calendar_version_id PK, FK "int8; NOT NULL"
+        int2 day_of_week PK "int2; NOT NULL"
+        time start_time "time; NOT NULL"
+        time end_time "time; NOT NULL"
+    }
+    work_center_calendar_version {
+        int8 id PK "int8; NOT NULL"
+        int4 work_center_id FK "int4; NOT NULL; U1(work_center_id,effective_from)"
+        date effective_from "date; NOT NULL; U1(work_center_id,effective_from)"
+        timestamptz created_at "timestamptz; NOT NULL"
+    }
+    work_center_operation_type {
+        int4 work_center_id PK, FK "int4; NOT NULL"
+        varchar operation_type PK "varchar(20); NOT NULL"
+    }
+    production_plan ||--o{ plan_change : "plan_id"
+    work_center |o--o{ plan_change : "work_center_id"
+    work_center_calendar_version |o--o{ plan_change : "calendar_version_id"
+    production_plan |o--o{ planning_command : "result_plan_id"
+    production_plan |o--o| production_plan : "replaces_plan_id"
+    production_plan ||--o{ production_plan_item : "production_plan_id"
+    production_plan_item ||--o{ scheduled_operation : "production_plan_item_id"
+    work_center ||--o{ scheduled_operation : "work_center_id"
+    work_center_calendar_version ||--o{ work_center_calendar_day : "calendar_version_id"
+    work_center ||--o{ work_center_calendar_version : "work_center_id"
+    work_center ||--o{ work_center_operation_type : "work_center_id"
+    %% This source defines fields/keys/relations; the PNG/SVG uses a manually arranged orthogonal layout.
+    %% REF links between databases are documented separately and are NOT foreign keys.
