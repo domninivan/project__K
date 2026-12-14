@@ -7,14 +7,13 @@
   "workCenters": [
     {
       "workCenterId": 1,
-      "code": "TURN-001",
-      "title": "Токарный №1",
-      "active": true,
       "availableSeconds": 144000,
       "acceptedSeconds": -3600,
       "proposedSeconds": 28800,
       "freeSeconds": 14400,
-      "utilizationPercent": 90.0
+      "utilizationPercent": 90.0,
+      "workCenterCode": "TURN-001",
+      "workCenterTitle": "Токарный №1"
     }
   ],
   "totals": {

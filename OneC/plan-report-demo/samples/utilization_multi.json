@@ -7,58 +7,53 @@
   "workCenters": [
     {
       "workCenterId": 3,
-      "code": "MILL-001",
-      "title": "Фрезерный",
-      "active": true,
       "availableSeconds": 144000,
       "acceptedSeconds": 28800,
       "proposedSeconds": 0,
       "freeSeconds": 115200,
-      "utilizationPercent": 20.0
+      "utilizationPercent": 20.0,
+      "workCenterCode": "MILL-001",
+      "workCenterTitle": "Фрезерный"
     },
     {
       "workCenterId": 1,
-      "code": "TURN-001",
-      "title": "Токарный №1",
-      "active": true,
       "availableSeconds": 144000,
       "acceptedSeconds": 100800,
       "proposedSeconds": 28800,
       "freeSeconds": 14400,
-      "utilizationPercent": 90.0
+      "utilizationPercent": 90.0,
+      "workCenterCode": "TURN-001",
+      "workCenterTitle": "Токарный №1"
     },
     {
       "workCenterId": 4,
-      "code": "OLD-001",
-      "title": "Старый станок",
-      "active": false,
       "availableSeconds": 28800,
       "acceptedSeconds": 14400,
       "proposedSeconds": 0,
       "freeSeconds": 14400,
-      "utilizationPercent": 50.0
+      "utilizationPercent": 50.0,
+      "workCenterCode": "OLD-001",
+      "workCenterTitle": "Старый станок"
     },
     {
       "workCenterId": 5,
-      "code": "OFF-001",
-      "title": "Без фонда",
-      "active": true,
       "availableSeconds": 0,
       "acceptedSeconds": 0,
       "proposedSeconds": 0,
       "freeSeconds": 0,
-      "utilizationPercent": null
+      "utilizationPercent": null,
+      "workCenterCode": "OFF-001",
+      "workCenterTitle": "Без фонда"
     },
     {
       "workCenterId": 2,
-      "code": "GRND-001",
-      "title": "Шлифовальный",
-      "active": true,
       "availableSeconds": 144000,
       "acceptedSeconds": 72000,
       "proposedSeconds": 0,
       "freeSeconds": 72000,
-      "utilizationPercent": 50.0
+      "utilizationPercent": 50.0,
+      "workCenterCode": "GRND-001",
+      "workCenterTitle": "Шлифовальный"
     }
   ],
   "totals": {

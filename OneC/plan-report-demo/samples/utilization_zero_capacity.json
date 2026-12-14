@@ -7,14 +7,13 @@
   "workCenters": [
     {
       "workCenterId": 1,
-      "code": "OFF-001",
-      "title": "Станок без фонда",
-      "active": true,
       "availableSeconds": 0,
       "acceptedSeconds": 0,
       "proposedSeconds": 0,
       "freeSeconds": 0,
-      "utilizationPercent": null
+      "utilizationPercent": null,
+      "workCenterCode": "OFF-001",
+      "workCenterTitle": "Станок без фонда"
     }
   ],
   "totals": {
