@@ -53,8 +53,7 @@ npm run dev
 
 Запросы `/api/*` проксируются на `JAVA_API_TARGET` (настройка в `vite.config.js`, префикс `/api` сохраняется). HTTP-клиент — `src/api/httpClient.js`; функции каталога, заказов и администрирования — в `src/api/productsApi.js`, `src/api/ordersApi.js`, `src/api/adminProductsApi.js` и `src/api/adminUsersApi.js`. Станки и календарь — `src/api/adminEquipmentApi.js`, загрузка — `src/api/equipmentApi.js`, уведомления — `src/api/notificationsApi.js`, пересчёт — `src/api/planningApi.js`. Подробнее — в `docs/api.md`.
 
-Интерфейсы компонентов: [каталог и сотрудники](docs/components-contract.md),
-[станки, календари, загрузка и уведомления](docs/components-contract-66.md).
+Контракт интерфейса с сервером: [API](docs/api.md).
 Реализация находится в `src/components/`, страницы и подключение API — в
 `src/pages/` и `src/api/`. Общий порядок проверок — в
 [tests/README.md](../tests/README.md).
@@ -68,7 +67,7 @@ npm run dev
 3. Для другого заказа клиент отклоняет срок. После подтверждения отказа в Go появляется «Пересчитать план». Планировщик рассчитывает новый план и отправляет новое предложение. Старое предложение больше нельзя принять.
 4. При конфликте состояния карточка перечитывается. Ошибка Go или сети отображается в карточке. Если отказ сохранён, а Go ещё не подтвердил отклонение, клиент может повторить отказ с теми же данными.
 
-Контракт команд описан в [docs/order-date-agreement.md](../docs/order-date-agreement.md). Проверки доступности действий и формата запросов запускаются командой `node --test tests/dateAgreement.test.js` из папки `Frontend`.
+Контракт команд описан в [API](docs/api.md). Проверки доступности действий и формата запросов запускаются командой `node --test tests/dateAgreement.test.js` из папки `Frontend`.
 
 ## OrdersProvider и useOrders
 

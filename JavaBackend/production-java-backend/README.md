@@ -51,7 +51,7 @@ bash Scripts/app-start.sh
 | `POST /api/orders/{id}/date-response` | Ответ клиента на предложение |
 | `POST /api/planner/plans/{planId}/accept` | Утверждение после согласия клиента |
 
-`orderId` — ID заказа Java; `planId` — ID плана Go. В защищённых запросах передавайте `Authorization: Bearer <accessToken>`. DTO и переходы: [согласование](../../docs/order-date-agreement.md), [отмена](../../docs/order-plan-cancellation.md), [авторизация](src/main/java/ru/mirea/production/security/AUTH.md).
+`orderId` — ID заказа Java; `planId` — ID плана Go. В защищённых запросах передавайте `Authorization: Bearer <accessToken>`. DTO и переходы: [согласование](../../Frontend/docs/api.md), [отмена](../../Frontend/docs/api.md), [авторизация](src/main/java/ru/mirea/production/security/AUTH.md).
 
 ## Миграции и проверки
 
@@ -62,7 +62,7 @@ Flyway применяет новые версии из `src/main/resources/db/mi
 ./mvnw package
 ```
 
-Без переменных тестового окружения часть проверок PostgreSQL/Go пропускается. Для них нужны отдельные БД: [tests/README.md](../../tests/README.md). [Миграции](src/main/resources/db/migration/MIGRATIONS.md) · [Демоданные](../../docs/DEMO_DATA.md).
+Без переменных тестового окружения часть проверок PostgreSQL/Go пропускается. Для них нужны отдельные БД: [tests/README.md](../../tests/README.md). [Миграции](src/main/resources/db/migration/MIGRATIONS.md) · [Демоданные](../../data/sample/README.md).
 
 ## Каталог деталей и нормативы (V13)
 
