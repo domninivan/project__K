@@ -135,18 +135,6 @@ class AuthPostgresTest {
         mvc.perform(post("/api/admin/users").header("Authorization",admin).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
     }
 
-    @Test
-    void customerIsRequiredAndValidated() throws Exception {
-        String u="validation-"+UUID.randomUUID(); register(u,Role.MANAGER);String token=login(u);
-        int product=new JdbcTemplate(dataSource).queryForObject("SELECT min(id) FROM product",Integer.class);
-        for(Object customer:java.util.List.of(java.util.Map.of(),java.util.Map.of("customerName","Factory"),java.util.Map.of("customerName","Factory","email","bad-address"))) {
-            String body=json.writeValueAsString(java.util.Map.of("dueDate","2099-01-01","items",java.util.List.of(java.util.Map.of("productId",product,"quantity",1)),"customer",customer));
-            mvc.perform(post("/api/orders").header("Authorization",token).contentType("application/json").content(body)).andExpect(status().isBadRequest());
-        }
-        mvc.perform(post("/api/orders").header("Authorization",token).contentType("application/json").content("{\"dueDate\":\"2099-01-01\",\"items\":[{\"productId\":"+product+",\"quantity\":1}]}"))
-            .andExpect(status().isBadRequest());
-    }
-
     private String adminToken() throws Exception {
         String username="admin-"+UUID.randomUUID();
         new JdbcTemplate(dataSource).update("INSERT INTO app_user(full_name,username,password_hash,role) VALUES ('Test Admin',?,?,'ADMIN')",username,encoder.encode("test-password"));

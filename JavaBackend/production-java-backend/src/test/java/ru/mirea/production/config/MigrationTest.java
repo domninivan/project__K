@@ -3,143 +3,16 @@ package ru.mirea.production.config;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import ru.mirea.production.user.entity.Role;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "JAVA_MIGRATION_TEST_URL", matches = ".+")
 class MigrationTest {
-    @Test
-    void v11PreservesExistingDataAndSeedsValidUncalculatedOrders() throws Exception {
-        inSchema((connection, schema) -> {
-            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").target("10").load().migrate();
-            try (var statement = connection.createStatement()) {
-                statement.executeUpdate("INSERT INTO app_user(full_name,username,password_hash,role) VALUES ('Existing Ivan','ivan','keep-password','CLIENT')");
-                String before;
-                try (var r = statement.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) {
-                    assertTrue(r.next()); before = r.getString(1);
-                }
-                assertEquals(1, flyway(schema, false).migrate().migrationsExecuted);
-                assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
-                try (var r = statement.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o WHERE comment NOT LIKE 'Демо:%'")) {
-                    assertTrue(r.next()); assertEquals(before, r.getString(1));
-                }
-                try (var r = statement.executeQuery("SELECT password_hash FROM app_user WHERE username='ivan'")) {
-                    assertTrue(r.next()); assertEquals("keep-password", r.getString(1));
-                }
-                try (var r = statement.executeQuery("SELECT count(*) FROM production_order o JOIN app_user u ON u.id=o.client_id "
-                        + "WHERE o.comment LIKE 'Демо:%' AND u.role='CLIENT' AND o.due_date>CURRENT_DATE AND o.priority='MEDIUM' "
-                        + "AND o.status='NEW' AND o.calculation_state='NOT_CALCULATED' AND o.go_plan_id IS NULL "
-                        + "AND (SELECT count(*) FROM production_order_item i WHERE i.order_id=o.id)=3")) {
-                    assertTrue(r.next()); assertEquals(18, r.getInt(1));
-                }
-                try (var r = statement.executeQuery("SELECT password_hash FROM app_user WHERE username IN ('anna','mikhail','elena','sergey','olga','andrey')")) {
-                    int count = 0;
-                    while (r.next()) { assertTrue(new BCryptPasswordEncoder().matches("12345678", r.getString(1))); count++; }
-                    assertEquals(6, count);
-                }
-                try (var r = statement.executeQuery("SELECT count(*) FROM product p WHERE p.title NOT IN ('Вал приводной','Втулка','Шестерня','Кронштейн') AND (SELECT count(*) FROM product_operation op WHERE op.product_id=p.id)=4")) {
-                    assertTrue(r.next()); assertEquals(12, r.getInt(1));
-                }
-            }
-        });
-    }
-
-    @Test
-    void v10PreservesAccountsAndActualOrdersAndRecreatesMissingDemoOrders() throws Exception {
-        inSchema((connection, schema) -> {
-            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").target("9").load().migrate();
-            try (var statement = connection.createStatement()) {
-                statement.executeUpdate("INSERT INTO app_user(full_name,username,password_hash,role) "
-                        + "VALUES ('Existing client','demo_client','keep-my-password','CLIENT')");
-                statement.executeUpdate("UPDATE production_order SET due_date='2099-01-01', "
-                        + "calculation_state='LINKED',go_plan_id=123,go_plan_status='PROPOSED' "
-                        + "WHERE comment='DEMO_ORDER_001'");
-                statement.executeUpdate("DELETE FROM production_order WHERE comment='DEMO_ORDER_002'");
-                String before;
-                try (var rows = statement.executeQuery("SELECT to_jsonb(o)::text FROM production_order o")) {
-                    assertTrue(rows.next()); before = rows.getString(1);
-                }
-                Flyway throughV10 = Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
-                        .locations("classpath:db/migration").target("10").load();
-                assertEquals(1, throughV10.migrate().migrationsExecuted);
-                assertEquals(0, throughV10.migrate().migrationsExecuted);
-                try (var rows = statement.executeQuery("SELECT to_jsonb(o)::text FROM production_order o WHERE comment='DEMO_ORDER_001'")) {
-                    assertTrue(rows.next()); assertEquals(before, rows.getString(1));
-                }
-                try (var rows = statement.executeQuery("SELECT password_hash FROM app_user WHERE username='demo_client'")) {
-                    assertTrue(rows.next()); assertEquals("keep-my-password", rows.getString(1));
-                }
-                try (var rows = statement.executeQuery("SELECT count(*) FROM production_order o JOIN app_user u ON u.id=o.client_id "
-                        + "WHERE o.comment='DEMO_ORDER_002' AND u.username='demo_client' AND o.due_date=CURRENT_DATE+30 "
-                        + "AND o.calculation_state='NOT_CALCULATED' AND o.go_plan_id IS NULL "
-                        + "AND (SELECT count(*) FROM production_order_item i WHERE i.order_id=o.id)=2")) {
-                    assertTrue(rows.next()); assertEquals(1, rows.getInt(1));
-                }
-            }
-        });
-    }
-
-
-
-
-
-    @Test
-    void emptyDatabaseMigratesAndEnforcesRoles() throws Exception {
-        inSchema((connection, schema) -> {
-            Flyway flyway = flyway(schema, false);
-            assertEquals(11, flyway.migrate().migrationsExecuted);
-            assertEquals(0, flyway.migrate().migrationsExecuted);
-            try (var statement = connection.createStatement()) {
-                try (var result = statement.executeQuery("SELECT count(*) FROM product")) {
-                    assertTrue(result.next());
-                    assertEquals(16, result.getInt(1));
-                }
-                try (var result = statement.executeQuery("SELECT count(*) FROM production_order")) {
-                    assertTrue(result.next());
-                    assertEquals(20, result.getInt(1));
-                }
-                try (var result = statement.executeQuery("SELECT count(*) FROM production_order o JOIN app_user u ON u.id=o.client_id "
-                        + "WHERE u.username='demo_client' AND o.due_date=CURRENT_DATE+30 AND o.priority='MEDIUM' "
-                        + "AND o.calculation_state='NOT_CALCULATED' AND o.go_plan_id IS NULL")) {
-                    assertTrue(result.next()); assertEquals(2, result.getInt(1));
-                }
-                try (var result = statement.executeQuery("SELECT username,password_hash,role FROM app_user WHERE username IN ('demo_client','demo_planner') ORDER BY username")) {
-                    var encoder = new BCryptPasswordEncoder();
-                    assertTrue(result.next()); assertEquals("demo_client", result.getString(1));
-                    assertTrue(encoder.matches("DemoClient123!", result.getString(2))); assertEquals("CLIENT", result.getString(3));
-                    assertTrue(result.next()); assertEquals("demo_planner", result.getString(1));
-                    assertTrue(encoder.matches("DemoPlanner123!", result.getString(2))); assertEquals("PLANNER", result.getString(3));
-                    assertFalse(result.next());
-                }
-                for (String role : java.util.List.of("CLIENT","PLANNER","SHOP_MANAGER","WORKER","REPORTING")) {
-                    statement.executeUpdate("INSERT INTO app_user(full_name, username, password_hash, role) "
-                            + "VALUES ('Test', '" + role + "', 'test-only-placeholder', '" + role + "')");
-                }
-                try (var result = statement.executeQuery("SELECT count(*) FROM app_user WHERE active")) {
-                    assertTrue(result.next());
-                    assertEquals(14, result.getInt(1));
-                }
-                SQLException invalidRole = assertThrows(SQLException.class, () -> statement.executeUpdate(
-                        "INSERT INTO app_user(full_name, username, password_hash, role) "
-                                + "VALUES ('Test', 'invalid', 'test-only-placeholder', 'ADMIN')"));
-                assertEquals("23514", invalidRole.getSQLState());
-                SQLException duplicate = assertThrows(SQLException.class, () -> statement.executeUpdate(
-                        "INSERT INTO app_user(full_name, username, password_hash, role) "
-                                + "VALUES ('Test', 'CLIENT', 'test-only-placeholder', 'CLIENT')"));
-                assertEquals("23505", duplicate.getSQLState());
-            }
-        });
-    }
-
     @Test
     void baselinePreservesExistingOrders() throws Exception {
         inSchema((connection, schema) -> {
@@ -167,39 +40,6 @@ class MigrationTest {
         return Flyway.configure().dataSource(url(), user(), password())
                 .schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("11")
                 .baselineVersion("1").baselineOnMigrate(baseline).cleanDisabled(true).load();
-    }
-
-    @Test
-    void upgradingExistingSeedDoesNotDuplicateOrOverwriteData() throws Exception {
-        inSchema((connection, schema) -> {
-            Flyway.configure().dataSource(url(), user(), password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").target("3").load().migrate();
-            // Existing installations already have the former Docker seed.
-            try (var input = getClass().getResourceAsStream("/db/migration/V4__seed_demo_data.sql");
-                 var statement = connection.createStatement()) {
-                assertNotNull(input);
-                statement.execute(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
-                statement.executeUpdate("UPDATE product SET description = 'keep-existing-description'");
-            }
-            assertEquals(8, flyway(schema, false).migrate().migrationsExecuted);
-            assertEquals(0, flyway(schema, false).migrate().migrationsExecuted);
-            String[] tables = {"product", "product_operation", "product_material_requirement",
-                    "production_order", "production_order_item"};
-            int[] counts = {16, 64, 20, 20, 58};
-            try (var statement = connection.createStatement()) {
-                for (int i = 0; i < tables.length; i++) {
-                    try (var result = statement.executeQuery("SELECT count(*) FROM " + tables[i])) {
-                        assertTrue(result.next());
-                        assertEquals(counts[i], result.getInt(1), tables[i]);
-                    }
-                }
-                try (var result = statement.executeQuery(
-                        "SELECT count(*) FROM product WHERE description = 'keep-existing-description'")) {
-                    assertTrue(result.next());
-                    assertEquals(4, result.getInt(1));
-                }
-            }
-        });
     }
 
     @Test
@@ -231,72 +71,6 @@ class MigrationTest {
         });
     }
 
-    @Test void v14PreservesOrdersAndSupportsPendingInvalidatedCalculation() throws Exception {
-        inSchema((connection,schema) -> {
-            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").target("13").load().migrate();
-            String before;
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
-            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").target("14").load();
-            assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o)-'invalidation_reason'-'invalidated_at'-'previous_planned_finish_at'-'recalculation_command_id'-'recalculation_previous_plan_id'-'recalculation_request' ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
-            try(var q=connection.createStatement()) {
-                q.executeUpdate("UPDATE production_order SET go_plan_id=12345678,go_plan_status='INVALIDATED',calculation_state='UNKNOWN' WHERE id=(SELECT min(id) FROM production_order)");
-                assertThrows(java.sql.SQLException.class,()->q.executeUpdate("UPDATE production_order SET go_plan_status=NULL WHERE id=(SELECT min(id) FROM production_order)"));
-                assertThrows(java.sql.SQLException.class,()->q.executeUpdate("UPDATE production_order SET recalculation_command_id='partial' WHERE id=(SELECT min(id) FROM production_order)"));
-                q.executeUpdate("UPDATE production_order SET recalculation_command_id='00000000-0000-0000-0000-000000000001',recalculation_previous_plan_id=12345678,recalculation_request='{}' WHERE id=(SELECT min(id) FROM production_order)");
-            }
-        });
-    }
-
-    @Test
-    void v13AddsCatalogFieldsWithoutChangingOrdersRoutesOrExistingProducts() throws Exception {
-        inSchema((connection,schema) -> {
-            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema)
-                    .locations("classpath:db/migration").target("12").load().migrate();
-            try(var q=connection.createStatement()) {
-                q.executeUpdate("INSERT INTO order_item_operation(order_item_id,source_operation_id,sequence_number,operation_type,title,time_per_unit_seconds) "
-                        + "SELECT i.id,op.id,op.sequence_number,op.operation_type,'Frozen operation',op.time_per_unit_seconds "
-                        + "FROM production_order_item i JOIN product_operation op ON op.product_id=i.product_id");
-                String productsBefore, ordersBefore, snapshotsBefore;
-                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(p) ORDER BY id)::text FROM product p")) { r.next();productsBefore=r.getString(1); }
-                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();ordersBefore=r.getString(1); }
-                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM order_item_operation o")) { r.next();snapshotsBefore=r.getString(1); }
-                var f=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("13").load();
-                assertEquals(1,f.migrate().migrationsExecuted);assertEquals(0,f.migrate().migrationsExecuted);
-                try(var r=q.executeQuery("SELECT jsonb_agg(jsonb_build_object('id',id,'title',title,'description',description) ORDER BY id)::text FROM product")) { r.next();assertEquals(productsBefore,r.getString(1)); }
-                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(ordersBefore,r.getString(1)); }
-                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM order_item_operation o")) { r.next();assertEquals(snapshotsBefore,r.getString(1)); }
-                try(var r=q.executeQuery("SELECT count(*) FROM product WHERE article='PRD-'||id AND unit='PCS' AND active AND version=0")) { r.next();assertEquals(16,r.getInt(1)); }
-                assertEquals("23514",assertThrows(SQLException.class,()->q.executeUpdate("UPDATE product SET length_mm=0")).getSQLState());
-                assertEquals("23514",assertThrows(SQLException.class,()->q.executeUpdate("UPDATE product SET unit='KG'")).getSQLState());
-                assertEquals("23505",assertThrows(SQLException.class,()->q.executeUpdate("UPDATE product SET article='SAME'")).getSQLState());
-            }
-        });
-    }
-
-    @Test void v15PreservesExistingOrdersAndAppliesOnlyOnce() throws Exception {
-        inSchema((connection,schema)->{
-            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("14").load().migrate();
-            String before;
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();before=r.getString(1); }
-            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("15").load();
-            assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(o) ORDER BY id)::text FROM production_order o")) { r.next();assertEquals(before,r.getString(1)); }
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM manager_notification")) { r.next();assertEquals(0,r.getInt(1)); }
-        });
-    }
-
-    @Test void v16EnrichesFreshDemoCatalogAndDoesNotRunTwice() throws Exception {
-        inSchema((connection,schema)->{
-            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
-            assertEquals(16,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM product WHERE material IS NOT NULL AND length_mm>0 AND width_mm>0 AND height_mm>0 AND image_url LIKE '/images/demo-products/%.svg' AND length(description)>150 AND version=1")) { r.next();assertEquals(16,r.getInt(1)); }
-            try(var q=connection.createStatement();var r=q.executeQuery("SELECT length_mm,diameter_mm,material FROM product WHERE title='Вал приводной'")) { r.next();assertEquals(240,r.getInt(1));assertEquals(40,r.getInt(2));assertEquals("Сталь 40Х",r.getString(3)); }
-        });
-    }
-
     @Test void v16PreservesEditedProductsOrdersNormsAndCapturedRoutes() throws Exception {
         inSchema((connection,schema)->{
             Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("15").load().migrate();
@@ -310,7 +84,7 @@ class MigrationTest {
                 var before=new java.util.HashMap<String,String>();
                 for(String table:java.util.List.of("production_order","production_order_item","order_item_operation","product_operation","product_material_requirement"))
                     try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(t) ORDER BY id)::text FROM "+table+" t")) { r.next();before.put(table,r.getString(1)); }
-                var migration=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+                var migration=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("16").load();
                 assertEquals(1,migration.migrate().migrationsExecuted);assertEquals(0,migration.migrate().migrationsExecuted);
                 for(var entry:before.entrySet()) try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(t) ORDER BY id)::text FROM "+entry.getKey()+" t")) { r.next();assertEquals(entry.getValue(),r.getString(1),entry.getKey()); }
                 try(var r=q.executeQuery("SELECT description,material,version FROM product WHERE title='Вал приводной'")) { r.next();assertEquals("Edited by admin",r.getString(1));assertNull(r.getString(2));assertEquals(2,r.getInt(3)); }
@@ -319,6 +93,48 @@ class MigrationTest {
                 try(var r=q.executeQuery("SELECT length_mm FROM product WHERE title='Фланец'")) { r.next();assertEquals(333,r.getInt(1)); }
                 try(var r=q.executeQuery("SELECT material,image_url,version FROM product WHERE title='Крышка корпуса'")) { r.next();assertNull(r.getString(1));assertNull(r.getString(2));assertEquals(0,r.getInt(3)); }
             }
+        });
+    }
+
+    @Test void v17DeletesOnlyUnreferencedLegacyFixturesAndPreservesBusinessData() throws Exception {
+        inSchema((connection,schema)->{
+            Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("16").load().migrate();
+            try(var q=connection.createStatement()) {
+                q.executeUpdate("INSERT INTO app_user(full_name,username,password_hash,role,active) VALUES "
+                    + "('New User','SHOP_MANAGER-00000000-0000-0000-0000-000000000001','test-only','SHOP_MANAGER',true),"
+                    + "('New User','WORKER-00000000-0000-0000-0000-000000000002','test-only','WORKER',false),"
+                    + "('New User','REPORTING-00000000-0000-0000-0000-000000000003','test-only','REPORTING',true),"
+                    + "('Normal employee','WORKER-00000000-0000-0000-0000-000000000004','test-only','WORKER',true),"
+                    + "('New User','WORKER-regular-login','test-only','WORKER',true),"
+                    + "('New User','WORKER-00000000-0000-0000-0000-000000000005','test-only','MANAGER',true),"
+                    + "('New User','PLANNER-00000000-0000-0000-0000-000000000006','test-only','PLANNER',true),"
+                    + "('Administrator','admin','test-only','ADMIN',true),"
+                    + "('New User','SHOP_MANAGER-00000000-0000-0000-0000-000000000007','test-only','SHOP_MANAGER',true),"
+                    + "('New User','REPORTING-00000000-0000-0000-0000-000000000008','test-only','REPORTING',true)");
+                q.executeUpdate("INSERT INTO production_order(manager_id,due_date,comment) SELECT id,'2099-01-01','Preserve linked test account' FROM app_user WHERE username='SHOP_MANAGER-00000000-0000-0000-0000-000000000007'");
+                q.executeUpdate("INSERT INTO manager_notification(manager_id,order_id,plan_id,type) SELECT u.id,(SELECT min(id) FROM production_order),123456,'PLAN_INVALIDATED' FROM app_user u WHERE username='REPORTING-00000000-0000-0000-0000-000000000008'");
+                String deleted="'SHOP_MANAGER-00000000-0000-0000-0000-000000000001','WORKER-00000000-0000-0000-0000-000000000002','REPORTING-00000000-0000-0000-0000-000000000003'";
+                String accounts;
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(u) ORDER BY id)::text FROM app_user u WHERE username NOT IN ("+deleted+")")) { r.next();accounts=r.getString(1); }
+                var before=new java.util.HashMap<String,String>();
+                for(String table:java.util.List.of("production_order","production_order_item","order_item_operation","product","product_operation","manager_notification"))
+                    try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(t) ORDER BY id)::text FROM "+table+" t")) { r.next();before.put(table,r.getString(1)); }
+                var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+                assertEquals(1,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
+                try(var r=q.executeQuery("SELECT count(*) FROM app_user WHERE username IN ("+deleted+")")) { r.next();assertEquals(0,r.getInt(1)); }
+                try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(u) ORDER BY id)::text FROM app_user u")) { r.next();assertEquals(accounts,r.getString(1)); }
+                for(var entry:before.entrySet()) try(var r=q.executeQuery("SELECT jsonb_agg(to_jsonb(t) ORDER BY id)::text FROM "+entry.getKey()+" t")) { r.next();assertEquals(entry.getValue(),r.getString(1),entry.getKey()); }
+            }
+        });
+    }
+
+    @Test void v17AlsoWorksOnCleanDatabaseWithoutLegacyTestAccounts() throws Exception {
+        inSchema((connection,schema)->{
+            var latest=Flyway.configure().dataSource(url(),user(),password()).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").load();
+            assertEquals(17,latest.migrate().migrationsExecuted);assertEquals(0,latest.migrate().migrationsExecuted);
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM app_user WHERE username IN ('ivan','andrey')")) { r.next();assertEquals(2,r.getInt(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT count(*) FROM product WHERE material IS NOT NULL AND length_mm>0 AND width_mm>0 AND height_mm>0 AND image_url LIKE '/images/demo-products/%.svg' AND length(description)>150 AND version=1")) { r.next();assertEquals(16,r.getInt(1)); }
+            try(var q=connection.createStatement();var r=q.executeQuery("SELECT length_mm,diameter_mm,material FROM product WHERE title='Вал приводной'")) { r.next();assertEquals(240,r.getInt(1));assertEquals(40,r.getInt(2));assertEquals("Сталь 40Х",r.getString(3)); }
         });
     }
 

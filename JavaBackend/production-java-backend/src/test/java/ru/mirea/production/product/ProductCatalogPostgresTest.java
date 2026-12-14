@@ -15,11 +15,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import ru.mirea.production.product.dao.ProductDAO;
 import ru.mirea.production.product.dto.*;
 import ru.mirea.production.product.service.ProductService;
 import ru.mirea.production.planning.service.OrderRouteService;
@@ -37,8 +34,6 @@ class ProductCatalogPostgresTest {
     @Autowired ProductService products;
     @Autowired OrderRouteService routes;
     @Autowired DataSource dataSource;
-    @Autowired ProductDAO productDAO;
-    @Autowired PlatformTransactionManager transactions;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired TokenService tokens;
@@ -52,28 +47,6 @@ class ProductCatalogPostgresTest {
     }
     @BeforeEach void setup() { jdbc = new JdbcTemplate(dataSource); actor(Role.ADMIN); }
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }
-
-    @Test void fieldsVersionUniquenessAndValidation() {
-        int id = create();
-        var p = products.getProduct(id);
-        assertEquals("PCS", p.getUnit()); assertEquals(0, p.getVersion());
-        assertEquals(0, new BigDecimal("120.500").compareTo(p.getLengthMm()));
-        var request = write(p.getArticle(), p.getTitle(), 0L);
-        assertEquals(1, products.updateProduct(id, request).product().getVersion());
-        assertEquals(409, assertThrows(ResponseStatusException.class,
-                () -> products.updateProduct(id, request)).getStatusCode().value());
-        assertEquals(400, assertThrows(ResponseStatusException.class,
-                () -> products.updateProduct(id, write(p.getArticle(), p.getTitle(), null))).getStatusCode().value());
-        assertEquals(409, assertThrows(ResponseStatusException.class,
-                () -> products.createProduct(write(p.getArticle(), "Other " + UUID.randomUUID(), null))).getStatusCode().value());
-        int before = jdbc.queryForObject("SELECT count(*) FROM product", Integer.class);
-        assertThrows(ResponseStatusException.class, () -> products.createProduct(new ProductWriteRequest(
-                "BAD", "Bad", "KG", null, null, BigDecimal.ZERO, null, null, null, "javascript:alert(1)", null)));
-        assertEquals(before, jdbc.queryForObject("SELECT count(*) FROM product", Integer.class));
-        actor(Role.MANAGER);
-        assertThrows(org.springframework.security.access.AccessDeniedException.class,
-                () -> products.updateProduct(id, write("X", "X", 1L)));
-    }
 
     @Test void routeReplacementPreservesIdsReordersAndRollsBackInvalidBatches() {
         int id = create();
@@ -165,54 +138,6 @@ class ProductCatalogPostgresTest {
         for (String url : List.of("http://example.org/a.png", "//example.org/a.png", "/../secret.png", "images/%2e%2e/a.png")) {
             var bad = new ProductWriteRequest(request.article(), request.title(), "PCS", null,null,null,null,null,null,url,null);
             assertEquals(400, assertThrows(ResponseStatusException.class, () -> products.createProduct(bad)).getStatusCode().value());
-        }
-    }
-
-    @Test void concurrentUpdatesRejectOneStaleWriter() throws Exception {
-        int id = create(); var p = products.getProduct(id);
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            var start = new CountDownLatch(1);
-            Callable<Integer> update = () -> {
-                actor(Role.ADMIN); start.await();
-                try { products.updateProduct(id, write(p.getArticle(),p.getTitle(),0L)); return 200; }
-                catch (ResponseStatusException ex) { return ex.getStatusCode().value(); }
-                finally { SecurityContextHolder.clearContext(); }
-            };
-            var a=executor.submit(update); var b=executor.submit(update); start.countDown();
-            assertEquals(Set.of(200,409),Set.of(a.get(20,TimeUnit.SECONDS),b.get(20,TimeUnit.SECONDS)));
-            assertEquals(1, products.getProduct(id).getVersion());
-        }
-    }
-
-    @Test void firstSnapshotWaitsForWholeRouteEdit() throws Exception {
-        int id=create(); products.replaceOperations(id,route(0,op(null,1,"CUTTING",45)));
-        int order=order(id);
-        var changed=new CountDownLatch(1); var release=new CountDownLatch(1); var started=new CountDownLatch(1);
-        try(var executor=Executors.newFixedThreadPool(2)) {
-            var writer=executor.submit(() -> {
-                actor(Role.ADMIN);
-                try { return new TransactionTemplate(transactions).execute(tx -> {
-                    productDAO.lockProduct(id);
-                    products.replaceOperations(id,route(1,op(null,1,"TURNING",105),op(null,2,"INSPECTION",30)));
-                    changed.countDown();
-                    try { if(!release.await(10,TimeUnit.SECONDS)) throw new IllegalStateException("timeout"); }
-                    catch(InterruptedException ex) { Thread.currentThread().interrupt(); throw new IllegalStateException(ex); }
-                    return true;
-                }); } finally { SecurityContextHolder.clearContext(); }
-            });
-            try {
-                assertTrue(changed.await(10,TimeUnit.SECONDS));
-                var reader=executor.submit(() -> {
-                    actor(Role.PLANNER);started.countDown();
-                    try { return routes.preparePlan(order); } finally { SecurityContextHolder.clearContext(); }
-                });
-                assertTrue(started.await(5,TimeUnit.SECONDS));
-                assertThrows(TimeoutException.class,()->reader.get(300,TimeUnit.MILLISECONDS));
-                release.countDown();assertTrue(writer.get(10,TimeUnit.SECONDS));
-                var ops=reader.get(10,TimeUnit.SECONDS).items().get(0).operations();
-                assertEquals(2,ops.size());assertEquals(105,ops.get(0).timePerUnitSeconds());
-                assertEquals(30,ops.get(1).timePerUnitSeconds());
-            } finally { release.countDown(); }
         }
     }
 

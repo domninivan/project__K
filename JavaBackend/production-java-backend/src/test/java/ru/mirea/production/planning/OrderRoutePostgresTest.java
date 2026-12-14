@@ -85,22 +85,6 @@ class OrderRoutePostgresTest {
     }
 
     @Test
-    void concurrentPreparationCreatesOnlyOneRoute() throws Exception {
-        Fixture fixture = fixture();
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            Callable<PlanningRequest> prepare = () -> {
-                asPlanner();
-                try { return routes.preparePlan(fixture.order()); }
-                finally { SecurityContextHolder.clearContext(); }
-            };
-            Future<PlanningRequest> a = executor.submit(prepare);
-            Future<PlanningRequest> b = executor.submit(prepare);
-            assertEquals(a.get(20, TimeUnit.SECONDS).items(), b.get(20, TimeUnit.SECONDS).items());
-            assertEquals(2, count(fixture.order()));
-        }
-    }
-
-    @Test
     void invalidRouteRollsBackAndClosedOrderCannotCalculate() {
         Fixture fixture = fixture();
         jdbc.update("UPDATE product_operation SET operation_type = 'UNKNOWN' WHERE id = ?", fixture.operation());

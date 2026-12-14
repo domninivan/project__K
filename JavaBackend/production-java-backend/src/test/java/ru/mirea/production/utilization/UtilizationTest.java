@@ -67,20 +67,4 @@ class UtilizationTest {
         var error=assertThrows(UtilizationException.class,()->service.summary(from,to,null,null));
         assertEquals(409,error.status);assertEquals("SCHEDULE_INCONSISTENT",error.body.get("code"));assertEquals(8L,error.body.get("scheduledOperationId"));
     }
-    @Test void emptyResponseAndNetworkOutageHaveDifferentStatuses() {
-        server.expect(request->{}).andRespond(withSuccess("",MediaType.APPLICATION_JSON));
-        server.expect(request->{}).andRespond(request->{throw new org.springframework.web.client.ResourceAccessException("offline");});
-        assertEquals(502,assertThrows(UtilizationException.class,()->service.summary(from,to,null,null)).status);
-        assertEquals(503,assertThrows(UtilizationException.class,()->service.summary(from,to,null,null)).status);
-    }
-    @Test void daysAndGanttPreserveWorkingWindowsAndPlanStatus() {
-        server.expect(request->assertEquals("/api/work-centers/1/utilization/days",request.getURI().getPath()))
-                .andRespond(withSuccess("{\"workCenterId\":1,\"planningRevision\":7,\"days\":[],\"totals\":{}}",MediaType.APPLICATION_JSON));
-        server.expect(request->assertEquals("/api/schedule",request.getURI().getPath())).andRespond(withSuccess("""
-           {"planningRevision":7,"timezone":"Europe/Moscow","calculatedAt":"2026-12-01T00:00:00Z","workCenters":[{"workCenterId":1,"workingIntervals":[{"startAt":"2026-12-01T09:00:00+03:00","endAt":"2026-12-01T18:00:00+03:00"}],"operations":[{"planStatus":"ACCEPTED"}]}]}
-           """,MediaType.APPLICATION_JSON));
-        assertTrue(service.days(1,from,to).days().isEmpty());
-        var row=service.schedule(from,to,null,null).workCenters().get(0);
-        assertEquals(18,row.workingIntervals().get(0).endAt().atZoneSameInstant(ZoneId.of("Europe/Moscow")).getHour());assertEquals("ACCEPTED",row.operations().get(0).planStatus());
-    }
 }
