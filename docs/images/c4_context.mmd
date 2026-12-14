@@ -1,0 +1,4 @@
+flowchart LR
+ client["Клиент [Person]"] -->|Заказ и ответ на срок| system["Мастер-план [Software System]"]
+ planner["Планировщик [Person]"] -->|Расчёт и утверждение| system
+ onec["1С Предприятие [External System] с нашей EPF"] -->|Получает план Java по HTTP с JWT| system
