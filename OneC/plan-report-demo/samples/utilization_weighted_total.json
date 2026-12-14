@@ -7,25 +7,23 @@
   "workCenters": [
     {
       "workCenterId": 1,
-      "code": "A-001",
-      "title": "Станок A",
-      "active": true,
       "availableSeconds": 28800,
       "acceptedSeconds": 28800,
       "proposedSeconds": 0,
       "freeSeconds": 0,
-      "utilizationPercent": 100.0
+      "utilizationPercent": 100.0,
+      "workCenterCode": "A-001",
+      "workCenterTitle": "Станок A"
     },
     {
       "workCenterId": 2,
-      "code": "B-001",
-      "title": "Станок B",
-      "active": true,
       "availableSeconds": 14400,
       "acceptedSeconds": 0,
       "proposedSeconds": 0,
       "freeSeconds": 14400,
-      "utilizationPercent": 0.0
+      "utilizationPercent": 0.0,
+      "workCenterCode": "B-001",
+      "workCenterTitle": "Станок B"
     }
   ],
   "totals": {
