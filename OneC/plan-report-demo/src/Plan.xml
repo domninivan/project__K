@@ -6,21 +6,21 @@
 				<xr:ClassId>c3831ec8-d8d5-4f93-8a22-f9bfae07327f</xr:ClassId>
 				<xr:ObjectId>24339e6e-894d-4ba7-8950-6f5291bf3b4b</xr:ObjectId>
 			</xr:ContainedObject>
-			<xr:GeneratedType name="ExternalDataProcessorObject.ПланОпераций" category="Object">
+			<xr:GeneratedType name="ExternalDataProcessorObject.ПроизводственныеОтчеты" category="Object">
 				<xr:TypeId>832c31f9-9263-49e1-ae29-733fd7b83d34</xr:TypeId>
 				<xr:ValueId>5ee4f445-6543-4ad7-8c2a-7ec16407df7a</xr:ValueId>
 			</xr:GeneratedType>
 		</InternalInfo>
 		<Properties>
-			<Name>ПланОпераций</Name>
+			<Name>ПроизводственныеОтчеты</Name>
 			<Synonym>
 				<v8:item>
 					<v8:lang>ru</v8:lang>
-					<v8:content>План операций</v8:content>
+					<v8:content>Производственные отчёты</v8:content>
 				</v8:item>
 			</Synonym>
 			<Comment/>
-			<DefaultForm>ExternalDataProcessor.ПланОпераций.Form.Форма</DefaultForm>
+			<DefaultForm>ExternalDataProcessor.ПроизводственныеОтчеты.Form.Форма</DefaultForm>
 			<AuxiliaryForm/>
 		</Properties>
 		<ChildObjects>

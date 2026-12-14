@@ -9,7 +9,7 @@ flowchart LR
     J --> JD[(PostgreSQL: postgres)]
     J -- HTTP JSON --> G[Go :8081]
     G --> GD[(PostgreSQL: go_db)]
-    C[1С: ПланОпераций] -- GET плана + JWT --> J
+    C[1С: Производственные отчёты] -- GET плана + JWT --> J
     F[JSON-файл плана] --> C
 ```
 
