@@ -1,5 +1,6 @@
 %% Описание связей; точная компоновка PNG сохранена в c4_context.svg (15.12.2026).
 flowchart LR
- client["Клиент [Person]"] -->|Заказ и ответ на срок| system["Мастер-план [Software System]"]
- planner["Планировщик [Person]"] -->|Расчёт и утверждение| system
- onec["1С Предприятие [External System] с нашей EPF"] -->|Получает план Java по HTTP с JWT| system
+ manager["Менеджер [Person: MANAGER]"] -->|Заказ и согласование срока| system["Мастер-план [Software System]"]
+ planner["Планировщик [Person: PLANNER]"] -->|Расчёт, утверждение и загрузка| system
+ admin["Администратор [Person: ADMIN]"] -->|Изделия, станки, сотрудники| system
+ onec["1С Предприятие [External System] ПроизводственныеОтчеты.epf"] -->|Получает план заказа и загрузку по HTTP с JWT| system

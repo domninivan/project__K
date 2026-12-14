@@ -3,9 +3,9 @@ flowchart LR
  java["Java API [Container A02] внутри системы, вне Go API"]
  subgraph go["Контейнер A03 Go API"]
   router["Router и middleware [Component]"] --> handlers["HTTP handlers [Component]"]
-  handlers --> plan["Plan service [Component]"]
-  handlers --> wc["Work center service [Component]"]
-  handlers --> schedule["Schedule service [Component]"]
+  handlers --> plan["Plan service [Component] расчёт, пересчёт, переходы"]
+  handlers --> wc["Work center service [Component] ресурсы и календарь"]
+  handlers --> schedule["Schedule service [Component] расписание и загрузка"]
   plan --> repo["Repository и Tx [Component]"]
   wc --> repo
   schedule --> repo

@@ -1,7 +1,8 @@
 %% Описание связей; точная компоновка PNG сохранена в c4_container.svg (15.12.2026).
 flowchart LR
- client["Клиент [Person]"]
- planner["Планировщик [Person]"]
+ manager["Менеджер [Person: MANAGER]"]
+ planner["Планировщик [Person: PLANNER]"]
+ admin["Администратор [Person: ADMIN]"]
  subgraph system["Граница системы Мастер-план"]
   react["A01 React [Container: React/Vite]"]
   java["A02 Java API [Container: Spring]"]
@@ -13,11 +14,12 @@ flowchart LR
   java -->|SQL JDBC| jdb
   go -->|SQL pgx| gdb
  end
- onec["E01 1С Предприятие [External System] наша обработка EPF, реализовано"]
- client -->|Работает через браузер| react
+ onec["E01 1С Предприятие [External System] ПроизводственныеОтчеты.epf: план заказа и загрузка"]
+ manager -->|Работает через браузер| react
  planner -->|Работает через браузер| react
- onec -->|HTTP GET плана по ID заказа + JWT| java
+ admin -->|Работает через браузер| react
+ onec -->|HTTP GET плана и загрузки + JWT| java
  classDef internal fill:#E4EEFC,stroke:#2E5A94,color:#172238;
  classDef external fill:#EDF0F4,stroke:#687386,color:#172238;
  class react,java,go,jdb,gdb internal;
- class onec,client,planner external;
+ class onec,manager,planner,admin external;
