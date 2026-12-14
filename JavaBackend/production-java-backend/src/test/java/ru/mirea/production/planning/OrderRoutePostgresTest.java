@@ -117,7 +117,7 @@ class OrderRoutePostgresTest {
                 + "ON i.id = o.order_item_id WHERE i.order_id = ?", Integer.class, order);
     }
     private Fixture fixture() {
-        int product = jdbc.queryForObject("INSERT INTO product(title) VALUES (?) RETURNING id",
+        int product = jdbc.queryForObject("INSERT INTO product(title,article) VALUES (?, gen_random_uuid()::text) RETURNING id",
                 Integer.class, "route-" + UUID.randomUUID());
         int op = jdbc.queryForObject("INSERT INTO product_operation(product_id, sequence_number, operation_type, "
                 + "time_per_unit_seconds) VALUES (?, 1, 'TURNING', 600) RETURNING id", Integer.class, product);

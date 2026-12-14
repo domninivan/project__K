@@ -1,5 +1,5 @@
 import styles from "../equipment/Equipment.module.css";
-import { formatMoscowDateTime } from "../equipment/equipmentDisplay";
+import { formatMoscowDateTime, formatMoscowDate } from "../equipment/equipmentDisplay";
 
 const TYPE_LABELS = {
   PLAN_INVALIDATED: "План недействителен",
@@ -59,10 +59,10 @@ export default function NotificationList({
                 <td>{notification.orderId}</td>
                 <td>{TYPE_LABELS[notification.type] ?? notification.type}</td>
                 <td>{notification.reason || "—"}</td>
-                <td>{formatMoscowDateTime(notification.oldFinishAt)}</td>
+                <td>{formatMoscowDate(notification.oldDate)}</td>
                 <td>
-                  {notification.newFinishAt
-                    ? formatMoscowDateTime(notification.newFinishAt)
+                  {notification.newDate
+                    ? formatMoscowDate(notification.newDate)
                     : "Новый срок ещё не рассчитан"}
                 </td>
                 <td>{formatMoscowDateTime(notification.createdAt)}</td>

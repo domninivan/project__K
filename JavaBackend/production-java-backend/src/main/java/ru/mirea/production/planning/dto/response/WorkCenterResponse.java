@@ -7,5 +7,7 @@ public record WorkCenterResponse(
         String code,
         String title,
         Boolean active,
-        List<String> operationTypes
+        List<String> operationTypes,
+        Long version,
+        java.time.OffsetDateTime archivedAt
 ) {}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOrders } from "../context/OrdersContext";
 import { isApi } from "../config/dataMode";
 import { formatAgreedDate, getOrderStatus } from "../utils/orderDisplay";
@@ -7,6 +7,7 @@ import { formatAgreedDate, getOrderStatus } from "../utils/orderDisplay";
 export default function PlannerOrdersPage() {
   const { orders, loading, error, loadOrders, calculatePlan } = useOrders();
   const navigate = useNavigate();
+  const location = useLocation();
   const [filter, setFilter] = useState("all");
   const [pendingId, setPendingId] = useState(null);
   const [errors, setErrors] = useState({});
@@ -30,6 +31,12 @@ export default function PlannerOrdersPage() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [loadOrders]);
+
+  // Возврат с карточки заказа: перечитываем список при SPA-переходе.
+  useEffect(() => {
+    if (!isApi) return;
+    loadOrders();
+  }, [isApi, loadOrders, location.key]);
 
   async function calculate(id) {
     setPendingId(id);

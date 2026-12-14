@@ -50,6 +50,7 @@ class OrderDateAgreementPostgresTest {
     JdbcTemplate jdbc;
     Account client, other, planner;
     int order, plan;
+    PlanObservationFixture observations;
 
     @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
         r.add("db.url", () -> System.getenv("JAVA_MIGRATION_TEST_URL"));
@@ -60,6 +61,7 @@ class OrderDateAgreementPostgresTest {
 
     @BeforeEach void setup() throws Exception {
         jdbc = new JdbcTemplate(dataSource);
+        observations=new PlanObservationFixture(planning,jdbc);
         client = account(Role.MANAGER); other = account(Role.MANAGER); planner = account(Role.PLANNER);
         int product = jdbc.queryForObject("SELECT min(id) FROM product", Integer.class);
         order = read(mvc.perform(post("/api/orders").header("Authorization", client.token())
@@ -71,7 +73,7 @@ class OrderDateAgreementPostgresTest {
         jdbc.update("UPDATE production_order SET calculation_state='LINKED', go_plan_id=?, go_plan_status='PROPOSED', "
                 + "planned_finish_at='2099-01-01T22:30:00Z' WHERE id=?", plan, order);
     }
-    @AfterEach void cleanup() { SecurityContextHolder.clearContext(); }
+    @AfterEach void cleanup() { observations.close(); SecurityContextHolder.clearContext(); }
 
 
 

@@ -1,5 +1,7 @@
 package ru.mirea.production.planning.service;
 
+import ru.mirea.production.planning.dto.request.RecalculateOrderRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
@@ -42,6 +44,54 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Autowired
     private ProductionOrderService orders;
+
+    @Override
+    public ProductionOrder synchronizeOrder(int orderId) {
+        var order=orders.getOrderById(orderId); // authorize ownership before contacting Go
+        if(order.getPlanId()==null || order.getStatus()==StatusEnum.CANCELLED) return order;
+        return executeGoRequest(() -> {
+            PlanObservation remote=goPlanningClient.getPlanObservation(orderId);
+            if(remote==null || !Integer.valueOf(orderId).equals(remote.orderId()) || remote.planId()==null || remote.planId()<=0 || remote.status()==null)
+                throw new GoServiceException("Go вернул некорректную связь плана");
+            var changes=remote.status()==PlanStatus.INVALIDATED?goPlanningClient.getPlanChanges(remote.planId()):List.<PlanChangeResponse>of();
+            if(changes==null) throw new GoServiceException("Go не вернул журнал изменений плана");
+            links.observePlan(orderId,order.getPlanId(),remote,changes);
+            return orders.getOrderById(orderId);
+        });
+    }
+
+    @Override
+    public List<ProductionOrder> synchronizedOrders() {
+        var visible=orders.getAllOrders();
+        return visible.stream().map(order -> order.getPlanId()==null || order.getStatus()==StatusEnum.CANCELLED
+                ?order:synchronizeOrder(order.getId())).toList();
+    }
+
+    @Override
+    public ProductionPlanResponse recalculateOrder(int orderId,RecalculateOrderRequest request) {
+        CurrentActor.require(Role.PLANNER);
+        synchronizeOrder(orderId);
+        var order=orders.getOrderById(orderId);
+        if(!request.commandId().equals(order.getRecalculationCommandId()) && order.getPlanStatus()!=PlanStatus.INVALIDATED)
+            throw new GoConflictException("Пересчитать можно только недействительный план");
+        var route=request.commandId().equals(order.getRecalculationCommandId()) ? null : routes.preparePlan(orderId);
+        var command=links.beginRecalculation(orderId,request,route);
+        return executeGoRequest(() -> {
+            RecalculatedPlanResponse result;
+            try {
+                result=goPlanningClient.recalculatePlan(orderId,command);
+            } catch(HttpClientErrorException ex) {
+                int status=ex.getStatusCode().value();
+                links.failRecalculation(orderId,command.commandId(),status==400 || status==404 || status==409);
+                throw ex;
+            } catch(RuntimeException ex) {
+                links.failRecalculation(orderId,command.commandId(),false);throw ex;
+            }
+            try { links.completeRecalculation(orderId,command,result); }
+            catch(RuntimeException ex) { links.failRecalculation(orderId,command.commandId(),false);throw ex; }
+            return result.plan();
+        });
+    }
 
     @Override
     public ProductionOrder cancelOrder(int orderId) {
@@ -89,7 +139,7 @@ public class PlanningServiceImpl implements PlanningService {
     }
 
     private boolean inactive(PlanStatus status) {
-        return status == PlanStatus.CANCELLED || status == PlanStatus.REJECTED;
+        return status == PlanStatus.CANCELLED || status == PlanStatus.REJECTED || status==PlanStatus.INVALIDATED;
     }
 
     private void validateCancellationPlan(ProductionOrder order, ProductionPlanResponse plan) {
@@ -101,6 +151,8 @@ public class PlanningServiceImpl implements PlanningService {
 
     @Override
     public ProductionOrder respondToDate(int orderId, DateResponseRequest request) {
+        CurrentActor.require(Role.MANAGER);
+        synchronizeOrder(orderId);
         var order = orders.respondToDate(orderId, request);
         if (!request.accepted() && !(order.getPlanStatus() == PlanStatus.REJECTED
                 && order.getCalculationState() != CalculationState.LINKED)) {
@@ -153,6 +205,8 @@ public class PlanningServiceImpl implements PlanningService {
     @Override
     public ProductionOrder proposeDate(int orderId,
             DateProposalRequest request) {
+        CurrentActor.require(Role.PLANNER);
+        synchronizeOrder(orderId);
         return links.proposeDate(orderId, request);
     }
 
@@ -187,11 +241,19 @@ public class PlanningServiceImpl implements PlanningService {
             throw new GoServiceException(
                     "Сервис планирования вернул неожиданную ошибку"
             );
+        } catch (org.springframework.web.client.RestClientException ex) {
+            throw new GoServiceException("Сервис планирования вернул нечитаемый ответ");
         }
     }
 
     @Override
     public ProductionPlanResponse planOrder(int orderId) {
+        CurrentActor.require(Role.PLANNER);
+        var previous=orders.getOrderById(orderId);
+        var order=synchronizeOrder(orderId);
+        if(previous.getCalculationState()==CalculationState.UNKNOWN && order.getCalculationState()==CalculationState.LINKED)
+            return getOrderPlan(orderId);
+        if(order.getPlanStatus()==PlanStatus.INVALIDATED) throw new GoConflictException("Недействительный план требует команды пересчёта");
         return executeGoRequest(() -> calculatePlan(orderId));
     }
 
@@ -240,7 +302,10 @@ public class PlanningServiceImpl implements PlanningService {
     }
 
     private ProductionPlanResponse readAndLinkPlan(int orderId) {
+        var order=synchronizeOrder(orderId);
         var plan = goPlanningClient.getOrderPlan(orderId);
+        if(plan.status()==PlanStatus.INVALIDATED && order.getPlanStatus()!=PlanStatus.INVALIDATED && order.getPlanId()!=null)
+            links.observePlan(orderId,order.getPlanId(),new PlanObservation(plan.planId(),plan.orderId(),plan.status(),plan.plannedFinishAt(),null),goPlanningClient.getPlanChanges(plan.planId()));
         links.link(orderId, plan);
         return plan;
     }
@@ -296,6 +361,8 @@ public class PlanningServiceImpl implements PlanningService {
             throw new GoServiceException(
                     "Сервис планирования вернул неожиданную ошибку"
             );
+        } catch (org.springframework.web.client.RestClientException ex) {
+            throw new GoServiceException("Сервис планирования вернул нечитаемый ответ");
         }
     }
 
@@ -340,6 +407,8 @@ public class PlanningServiceImpl implements PlanningService {
     }
 
     private PlanStatusResponse approvePlan(int planId) {
+        var initial = links.prepareAcceptance(planId);
+        synchronizeOrder(initial.orderId());
         var context = links.prepareAcceptance(planId);
         var remote = goPlanningClient.getOrderPlan(context.orderId());
         validateApprovalPlan(context, remote);

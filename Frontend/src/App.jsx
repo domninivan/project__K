@@ -20,12 +20,17 @@ import AdminProductsPage from "./pages/AdminProductsPage";
 import AdminProductEditPage from "./pages/AdminProductEditPage";
 import AdminProductRoutePage from "./pages/AdminProductRoutePage";
 import AdminEmployeesPage from "./pages/AdminEmployeesPage";
-import SectionPlaceholder from "./pages/SectionPlaceholder";
+import AdminWorkCentersPage from "./pages/AdminWorkCentersPage";
+import AdminWorkCenterEditPage from "./pages/AdminWorkCenterEditPage";
+import AdminCalendarPage from "./pages/AdminCalendarPage";
+import NotificationsPage from "./pages/NotificationsPage";
+import PlannerEquipmentLoadPage from "./pages/PlannerEquipmentLoadPage";
 import "./App.css";
 import { OrdersProvider } from "./context/OrdersContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import { isMock } from "./config/dataMode";
+import { isApi, isMock } from "./config/dataMode";
 import { isKnownRole, rolePaths } from "./config/roleRoutes";
+import { useUnreadNotificationCount } from "./hooks/useUnreadNotificationCount";
 
 const roleMenus = {
   manager: [
@@ -53,6 +58,9 @@ const mockRoleNames = {
 function Header() {
   const { status, role, user, logout, setMockRole } = useAuth();
   const navigate = useNavigate();
+  const { count: unreadCount } = useUnreadNotificationCount({
+    enabled: isApi && status === "authenticated" && role === "manager",
+  });
 
   function handleLogout() {
     logout();
@@ -68,6 +76,15 @@ function Header() {
         {menu.map((item) => (
           <NavLink key={item.to} to={item.to}>
             {item.label}
+            {item.to === "/notifications" && unreadCount > 0 && (
+              <span
+                className="badge status-new"
+                aria-label={`Непрочитанных уведомлений: ${unreadCount}`}
+              >
+                {" "}
+                {unreadCount}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -269,14 +286,14 @@ function App() {
               />
               <Route
                 path="/notifications"
-                element={<RequireRole roles={["manager"]}><SectionPlaceholder title="Уведомления" description="Уведомления подключаются отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["manager"]}><NotificationsPage /></RequireRole>}
               />
 
               <Route path="/planner/orders" element={<RequireRole roles={["planner"]}><PlannerOrdersPage /></RequireRole>} />
               <Route path="/planner/orders/:orderId" element={<RequireRole roles={["planner"]}><PlannerOrderPage /></RequireRole>} />
               <Route
                 path="/planner/equipment-load"
-                element={<RequireRole roles={["planner"]}><SectionPlaceholder title="Загрузка оборудования" description="Общий экран загрузки подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["planner"]}><PlannerEquipmentLoadPage /></RequireRole>}
               />
 
               <Route
@@ -297,19 +314,19 @@ function App() {
               />
               <Route
                 path="/admin/work-centers"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Станки" description="Управление станками подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminWorkCentersPage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers/new"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Новый станок" description="Создание станка подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminWorkCenterEditPage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers/:id"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Станок" description="Редактирование станка подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminWorkCenterEditPage /></RequireRole>}
               />
               <Route
                 path="/admin/work-centers/:id/calendar"
-                element={<RequireRole roles={["admin"]}><SectionPlaceholder title="Календарь станка" description="Календарь станка подключается отдельной задачей." /></RequireRole>}
+                element={<RequireRole roles={["admin"]}><AdminCalendarPage /></RequireRole>}
               />
               <Route
                 path="/admin/employees"
