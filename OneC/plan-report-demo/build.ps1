@@ -1,7 +1,7 @@
 ﻿param(
     [string]$Platform = 'C:\Program Files (x86)\1cv8t\8.5.1.1150\bin\1cv8t.exe',
     [Parameter(Mandatory = $true)][string]$Infobase,
-    [string]$Output = (Join-Path $PSScriptRoot 'ПланОпераций.epf'),
+    [string]$Output = (Join-Path $PSScriptRoot 'ПроизводственныеОтчеты.epf'),
     [int]$TimeoutSeconds = 600,
     [switch]$ShowWindow
 )

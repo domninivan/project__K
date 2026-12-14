@@ -427,7 +427,7 @@
 	<Attributes>
 		<Attribute name="Объект" id="1">
 			<Type>
-				<v8:Type>cfg:ExternalDataProcessorObject.ПланОпераций</v8:Type>
+				<v8:Type>cfg:ExternalDataProcessorObject.ПроизводственныеОтчеты</v8:Type>
 			</Type>
 			<MainAttribute>true</MainAttribute>
 		</Attribute>
