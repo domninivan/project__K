@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-labelledby="title desc">
+<title id="title">Ступица</title><desc id="desc">Учебная схема детали. Не рабочий чертёж.</desc>
+<defs><linearGradient id="metal" x2="0.25" y2="1"><stop stop-color="#f6f9fc"/><stop offset=".45" stop-color="#bbcbdc"/><stop offset=".65" stop-color="#e4edf5"/><stop offset="1" stop-color="#7e95ae"/></linearGradient><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#dce6f2" stroke-width=".6"/></pattern></defs>
+<rect width="640" height="440" rx="20" fill="#f2f6fc"/><rect width="640" height="440" rx="20" fill="url(#grid)"/>
+<text x="32" y="43" font-family="Arial,sans-serif" font-size="19" fill="#314963">Ступица</text>
+<ellipse cx="320" cy="328" rx="180" ry="18" fill="#d7e2ee" opacity=".7"/>
+<g stroke="#526a84" stroke-width="2.5" stroke-linejoin="round"><ellipse cx="320" cy="210" rx="133" ry="110" fill="url(#metal)"/><ellipse cx="320" cy="210" rx="48" ry="38" fill="#e9eff7"/><ellipse cx="320" cy="190" rx="75" ry="60" fill="url(#metal)"/><ellipse cx="320" cy="170" rx="75" ry="60" fill="url(#metal)"/><ellipse cx="320" cy="170" rx="30" ry="25" fill="#d7e3ef"/></g>
+<path d="M145 357H495M145 350v14M495 350v14" stroke="#8195af" fill="none"/>
+<text x="320" y="389" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#455e7a">65 × 110 × 110 мм</text>
+<text x="320" y="417" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#6b7f96">Демонстрационная иллюстрация · не рабочий чертёж</text>
+</svg>
