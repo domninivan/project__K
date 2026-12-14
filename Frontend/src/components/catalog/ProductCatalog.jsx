@@ -1,5 +1,6 @@
 import CatalogState from "./CatalogState";
 import styles from "./Catalog.module.css";
+import { shortProductDescription } from "../../utils/productData";
 
 export default function ProductCatalog({
   products = [], loading, error, onRetry, onOpenProduct, onAddProduct,
@@ -30,7 +31,7 @@ export default function ProductCatalog({
                 <span>
                   <strong>{product.title || "Без названия"}</strong>
                   <span className={styles.muted}>{product.material || "Материал не указан"} · шт.</span>
-                  {product.description && <span className={styles.summary}>{product.description}</span>}
+                  {product.description && <span className={styles.summary}>{shortProductDescription(product.description)}</span>}
                   {!product.active && <span className={styles.archived}>Архив</span>}
                 </span>
               </button>
