@@ -1,127 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2460" height="1510" viewBox="0 0 2460 1510" role="img" aria-labelledby="title desc">
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1740" height="1510" viewBox="0 0 1740 1510" role="img" aria-labelledby="title desc">
 <title id="title">Логическая модель Java: сущности и связи</title>
-<desc id="desc">Ровная сетка сущностей, прямоугольные соединения. Номера связей раскрыты словами справа. Типы PostgreSQL показаны в отдельной физической ERD.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667a96"/></marker></defs>
-<rect width="2460" height="1510" fill="#ffffff"/>
+<desc id="desc">Логическая модель с кратностями 1:M и 1:1. Сущности выровнены по сетке, соединения ортогональные.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667a96" /></marker></defs>
+<rect width="1740" height="1510" fill="#ffffff" />
 <text x="80" y="65" font-family="Arial" font-size="18" font-weight="700" fill="#4266a4">МОДЕЛЬ ДАННЫХ  /  JAVA</text>
 <text x="80" y="112" font-family="Arial" font-size="36" font-weight="700" fill="#142d50">Сущности и связи Java</text>
 <text x="80" y="1465" font-family="Arial" font-size="19" font-weight="400" fill="#63748c">Логический уровень · Без типов хранения · Физическая ERD — отдельная схема</text>
-<g data-entity="app_user"><rect x="80" y="204" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="80" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 92 200 H 508 Q 520 200 520 212 V 276 H 80 V 212 Q 80 200 92 200 Z" fill="#173b66"/>
+<g data-entity="app_user"><rect x="80" y="204" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="80" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 92 200 H 508 Q 520 200 520 212 V 276 H 80 V 212 Q 80 200 92 200 Z" fill="#173b66" />
 <text x="104" y="231" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">app_user</text>
 <text x="104" y="261" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Сотрудник</text>
 <text x="104" y="311" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="104" y="341" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; уникальный логин</text>
-<line x1="104" y1="374" x2="496" y2="374" stroke="#e3eaf3"/>
+<line x1="104" y1="374" x2="496" y2="374" stroke="#e3eaf3" />
 <text x="104" y="406" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Имя, роль и активность</text>
 </g>
-<g data-entity="production_order"><rect x="620" y="204" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="620" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 632 200 H 1048 Q 1060 200 1060 212 V 276 H 620 V 212 Q 620 200 632 200 Z" fill="#173b66"/>
+<g data-entity="production_order"><rect x="620" y="204" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="620" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 632 200 H 1048 Q 1060 200 1060 212 V 276 H 620 V 212 Q 620 200 632 200 Z" fill="#173b66" />
 <text x="644" y="231" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">production_order</text>
 <text x="644" y="261" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Заказ</text>
 <text x="644" y="311" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="644" y="341" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID заказа</text>
-<line x1="644" y1="374" x2="1036" y2="374" stroke="#e3eaf3"/>
+<line x1="644" y1="374" x2="1036" y2="374" stroke="#e3eaf3" />
 <text x="644" y="406" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Владелец, контакт, срок, состояние</text>
 </g>
-<g data-entity="manager_notification"><rect x="1160" y="204" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="1160" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 1172 200 H 1588 Q 1600 200 1600 212 V 276 H 1160 V 212 Q 1160 200 1172 200 Z" fill="#173b66"/>
+<g data-entity="manager_notification"><rect x="1160" y="204" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="1160" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 1172 200 H 1588 Q 1600 200 1600 212 V 276 H 1160 V 212 Q 1160 200 1172 200 Z" fill="#173b66" />
 <text x="1184" y="231" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">manager_notification</text>
 <text x="1184" y="261" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Уведомление</text>
 <text x="1184" y="311" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="1184" y="341" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; получатель + заказ + план + тип</text>
-<line x1="1184" y1="374" x2="1576" y2="374" stroke="#e3eaf3"/>
+<line x1="1184" y1="374" x2="1576" y2="374" stroke="#e3eaf3" />
 <text x="1184" y="406" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Изменение срока и прочтение</text>
 </g>
-<g data-entity="product"><rect x="80" y="684" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="80" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 92 680 H 508 Q 520 680 520 692 V 756 H 80 V 692 Q 80 680 92 680 Z" fill="#173b66"/>
+<g data-entity="product"><rect x="80" y="684" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="80" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 92 680 H 508 Q 520 680 520 692 V 756 H 80 V 692 Q 80 680 92 680 Z" fill="#173b66" />
 <text x="104" y="711" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">product</text>
 <text x="104" y="741" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Изделие</text>
 <text x="104" y="791" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="104" y="821" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; уникальный артикул</text>
-<line x1="104" y1="854" x2="496" y2="854" stroke="#e3eaf3"/>
+<line x1="104" y1="854" x2="496" y2="854" stroke="#e3eaf3" />
 <text x="104" y="886" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Название и характеристики</text>
 </g>
-<g data-entity="production_order_item"><rect x="620" y="684" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="620" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 632 680 H 1048 Q 1060 680 1060 692 V 756 H 620 V 692 Q 620 680 632 680 Z" fill="#173b66"/>
+<g data-entity="production_order_item"><rect x="620" y="684" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="620" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 632 680 H 1048 Q 1060 680 1060 692 V 756 H 620 V 692 Q 620 680 632 680 Z" fill="#173b66" />
 <text x="644" y="711" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">production_order_item</text>
 <text x="644" y="741" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Позиция заказа</text>
 <text x="644" y="791" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="644" y="821" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; заказ + изделие</text>
-<line x1="644" y1="854" x2="1036" y2="854" stroke="#e3eaf3"/>
+<line x1="644" y1="854" x2="1036" y2="854" stroke="#e3eaf3" />
 <text x="644" y="886" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Количество изделий</text>
 </g>
-<g data-entity="order_item_operation"><rect x="1160" y="684" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="1160" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 1172 680 H 1588 Q 1600 680 1600 692 V 756 H 1160 V 692 Q 1160 680 1172 680 Z" fill="#173b66"/>
+<g data-entity="order_item_operation"><rect x="1160" y="684" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="1160" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 1172 680 H 1588 Q 1600 680 1600 692 V 756 H 1160 V 692 Q 1160 680 1172 680 Z" fill="#173b66" />
 <text x="1184" y="711" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">order_item_operation</text>
 <text x="1184" y="741" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Снимок операции</text>
 <text x="1184" y="791" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="1184" y="821" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; позиция + исходная операция</text>
-<line x1="1184" y1="854" x2="1576" y2="854" stroke="#e3eaf3"/>
+<line x1="1184" y1="854" x2="1576" y2="854" stroke="#e3eaf3" />
 <text x="1184" y="886" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Порядок, тип и сохранённая норма</text>
 </g>
-<g data-entity="product_operation"><rect x="80" y="1164" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="80" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 92 1160 H 508 Q 520 1160 520 1172 V 1236 H 80 V 1172 Q 80 1160 92 1160 Z" fill="#173b66"/>
+<g data-entity="product_operation"><rect x="80" y="1164" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="80" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 92 1160 H 508 Q 520 1160 520 1172 V 1236 H 80 V 1172 Q 80 1160 92 1160 Z" fill="#173b66" />
 <text x="104" y="1191" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">product_operation</text>
 <text x="104" y="1221" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Операция маршрута</text>
 <text x="104" y="1271" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="104" y="1301" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; изделие + порядковый номер</text>
-<line x1="104" y1="1334" x2="496" y2="1334" stroke="#e3eaf3"/>
+<line x1="104" y1="1334" x2="496" y2="1334" stroke="#e3eaf3" />
 <text x="104" y="1366" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Тип операции и норматив времени</text>
 </g>
-<g data-entity="product_material_requirement"><rect x="620" y="1164" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="620" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 632 1160 H 1048 Q 1060 1160 1060 1172 V 1236 H 620 V 1172 Q 620 1160 632 1160 Z" fill="#173b66"/>
+<g data-entity="product_material_requirement"><rect x="620" y="1164" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="620" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 632 1160 H 1048 Q 1060 1160 1060 1172 V 1236 H 620 V 1172 Q 620 1160 632 1160 Z" fill="#173b66" />
 <text x="644" y="1191" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">product_material_requirement</text>
 <text x="644" y="1221" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Потребность материала</text>
 <text x="644" y="1271" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="644" y="1301" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; изделие + код материала</text>
-<line x1="644" y1="1334" x2="1036" y2="1334" stroke="#e3eaf3"/>
+<line x1="644" y1="1334" x2="1036" y2="1334" stroke="#e3eaf3" />
 <text x="644" y="1366" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Количество на единицу изделия</text>
 </g>
-<polyline data-relation="J1" points="520,315 620,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J2" points="300,200 300,150 1380,150 1380,200" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J3" points="1060,315 1160,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J4" points="840,430 840,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J5" points="520,795 620,795" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J6" points="1060,795 1160,795" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J7" points="300,910 300,1160" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="J8" points="450,910 450,1050 840,1050 840,1160" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<rect data-badge="J1" x="545" y="299" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="553" y="321" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J1</text>
-<rect data-badge="J2" x="815" y="134" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="823" y="156" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J2</text>
-<rect data-badge="J3" x="1085" y="299" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1093" y="321" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J3</text>
-<rect data-badge="J4" x="815" y="539" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="823" y="561" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J4</text>
-<rect data-badge="J5" x="545" y="779" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="553" y="801" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J5</text>
-<rect data-badge="J6" x="1085" y="779" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1093" y="801" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J6</text>
-<rect data-badge="J7" x="275" y="1019" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="283" y="1041" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J7</text>
-<rect data-badge="J8" x="625" y="1034" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="633" y="1056" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">J8</text>
-<rect x="1740" y="160" width="640" height="1245" rx="16" fill="white" stroke="#d7e1ed"/>
-<text x="1770" y="204" font-family="Arial" font-size="20" font-weight="700" fill="#173b66">КАК ЧИТАТЬ СВЯЗИ</text>
-<text x="1770" y="239" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">Стрелка ведёт к связанной сущности. Номер на линии</text>
-<text x="1770" y="266" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">соответствует описанию ниже.</text>
-<text x="1770" y="305" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">«Много» — любое число, в том числе ни одного.</text>
-<text x="1770" y="332" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">«Необязательно» — связь может отсутствовать.</text>
-<text x="1770" y="381" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J1</text>
-<text x="1827" y="381" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У сотрудника много заказов. У заказа один менеджер;</text>
-<text x="1827" y="409" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">для старых заказов связь необязательна.</text>
-<text x="1770" y="460" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J2</text>
-<text x="1827" y="460" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У сотрудника много уведомлений. У уведомления</text>
-<text x="1827" y="488" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ровно один получатель.</text>
-<text x="1770" y="539" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J3</text>
-<text x="1827" y="539" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У заказа много уведомлений. Каждое уведомление</text>
-<text x="1827" y="567" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">относится к одному заказу.</text>
-<text x="1770" y="618" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J4</text>
-<text x="1827" y="618" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У заказа много позиций. Каждая позиция принадлежит</text>
-<text x="1827" y="646" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">одному заказу.</text>
-<text x="1770" y="697" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J5</text>
-<text x="1827" y="697" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Изделие встречается во многих позициях. В позиции</text>
-<text x="1827" y="725" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">указано одно изделие.</text>
-<text x="1770" y="776" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J6</text>
-<text x="1827" y="776" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У позиции много операций снимка. Каждая операция</text>
-<text x="1827" y="804" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">принадлежит одной позиции.</text>
-<text x="1770" y="855" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J7</text>
-<text x="1827" y="855" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У изделия много операций маршрута. Операция</text>
-<text x="1827" y="883" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">относится к одному изделию.</text>
-<text x="1770" y="934" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">J8</text>
-<text x="1827" y="934" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У изделия много норм материалов. Норма относится к</text>
-<text x="1827" y="962" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">одному изделию.</text>
-</svg>
+<polyline points="520,315 620,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="300,200 300,150 1380,150 1380,200" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1060,315 1160,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="840,430 840,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="520,795 620,795" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1060,795 1160,795" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="300,910 300,1160" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="450,910 450,1050 840,1050 840,1160" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<rect x="538.0" y="299" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="808.0" y="134" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1078.0" y="299" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="808.0" y="539" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="538.0" y="779" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1078.0" y="779" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="268.0" y="1019" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="618.0" y="1034" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<text x="570.0" y="321.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="840.0" y="156.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1110.0" y="321.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="840.0" y="561.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="570.0" y="801.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1110.0" y="801.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="300.0" y="1041.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="650.0" y="1056.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text></svg>

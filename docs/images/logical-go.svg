@@ -1,161 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2460" height="1990" viewBox="0 0 2460 1990" role="img" aria-labelledby="title desc">
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1740" height="1990" viewBox="0 0 1740 1990" role="img" aria-labelledby="title desc">
 <title id="title">Логическая модель Go: сущности и связи</title>
-<desc id="desc">Ровная сетка сущностей, прямоугольные соединения. Номера связей раскрыты словами справа. Типы PostgreSQL показаны в отдельной физической ERD.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667a96"/></marker></defs>
-<rect width="2460" height="1990" fill="#ffffff"/>
+<desc id="desc">Логическая модель с кратностями 1:M и 1:1. Сущности выровнены по сетке, соединения ортогональные.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667a96" /></marker></defs>
+<rect width="1740" height="1990" fill="#ffffff" />
 <text x="80" y="65" font-family="Arial" font-size="18" font-weight="700" fill="#4266a4">МОДЕЛЬ ДАННЫХ  /  GO</text>
 <text x="80" y="112" font-family="Arial" font-size="36" font-weight="700" fill="#142d50">Сущности и связи Go</text>
 <text x="80" y="1945" font-family="Arial" font-size="19" font-weight="400" fill="#63748c">Логический уровень · Без типов хранения · Физическая ERD — отдельная схема</text>
-<g data-entity="work_center"><rect x="80" y="204" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="80" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 92 200 H 508 Q 520 200 520 212 V 276 H 80 V 212 Q 80 200 92 200 Z" fill="#173b66"/>
+<g data-entity="work_center"><rect x="80" y="204" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="80" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 92 200 H 508 Q 520 200 520 212 V 276 H 80 V 212 Q 80 200 92 200 Z" fill="#173b66" />
 <text x="104" y="231" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">work_center</text>
 <text x="104" y="261" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Станок</text>
 <text x="104" y="311" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="104" y="341" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; уникальный код</text>
-<line x1="104" y1="374" x2="496" y2="374" stroke="#e3eaf3"/>
+<line x1="104" y1="374" x2="496" y2="374" stroke="#e3eaf3" />
 <text x="104" y="406" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Активность и версия</text>
 </g>
-<g data-entity="work_center_calendar_version"><rect x="620" y="204" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="620" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 632 200 H 1048 Q 1060 200 1060 212 V 276 H 620 V 212 Q 620 200 632 200 Z" fill="#173b66"/>
+<g data-entity="work_center_calendar_version"><rect x="620" y="204" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="620" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 632 200 H 1048 Q 1060 200 1060 212 V 276 H 620 V 212 Q 620 200 632 200 Z" fill="#173b66" />
 <text x="644" y="231" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">work_center_calendar_version</text>
 <text x="644" y="261" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Версия календаря</text>
 <text x="644" y="311" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="644" y="341" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; станок + дата начала</text>
-<line x1="644" y1="374" x2="1036" y2="374" stroke="#e3eaf3"/>
+<line x1="644" y1="374" x2="1036" y2="374" stroke="#e3eaf3" />
 <text x="644" y="406" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Недельный шаблон с даты</text>
 </g>
-<g data-entity="work_center_calendar_day"><rect x="1160" y="204" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="1160" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 1172 200 H 1588 Q 1600 200 1600 212 V 276 H 1160 V 212 Q 1160 200 1172 200 Z" fill="#173b66"/>
+<g data-entity="work_center_calendar_day"><rect x="1160" y="204" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="1160" y="200" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 1172 200 H 1588 Q 1600 200 1600 212 V 276 H 1160 V 212 Q 1160 200 1172 200 Z" fill="#173b66" />
 <text x="1184" y="231" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">work_center_calendar_day</text>
 <text x="1184" y="261" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">День календаря</text>
 <text x="1184" y="311" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="1184" y="341" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Версия + день недели</text>
-<line x1="1184" y1="374" x2="1576" y2="374" stroke="#e3eaf3"/>
+<line x1="1184" y1="374" x2="1576" y2="374" stroke="#e3eaf3" />
 <text x="1184" y="406" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Начало и конец рабочей смены</text>
 </g>
-<g data-entity="work_center_operation_type"><rect x="80" y="684" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="80" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 92 680 H 508 Q 520 680 520 692 V 756 H 80 V 692 Q 80 680 92 680 Z" fill="#173b66"/>
+<g data-entity="work_center_operation_type"><rect x="80" y="684" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="80" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 92 680 H 508 Q 520 680 520 692 V 756 H 80 V 692 Q 80 680 92 680 Z" fill="#173b66" />
 <text x="104" y="711" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">work_center_operation_type</text>
 <text x="104" y="741" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Допуск типа операции</text>
 <text x="104" y="791" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="104" y="821" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Станок + тип операции</text>
-<line x1="104" y1="854" x2="496" y2="854" stroke="#e3eaf3"/>
+<line x1="104" y1="854" x2="496" y2="854" stroke="#e3eaf3" />
 <text x="104" y="886" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Какие операции выполняет станок</text>
 </g>
-<g data-entity="scheduled_operation"><rect x="620" y="684" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="620" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 632 680 H 1048 Q 1060 680 1060 692 V 756 H 620 V 692 Q 620 680 632 680 Z" fill="#173b66"/>
+<g data-entity="scheduled_operation"><rect x="620" y="684" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="620" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 632 680 H 1048 Q 1060 680 1060 692 V 756 H 620 V 692 Q 620 680 632 680 Z" fill="#173b66" />
 <text x="644" y="711" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">scheduled_operation</text>
 <text x="644" y="741" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Интервал операции</text>
 <text x="644" y="791" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="644" y="821" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID интервала</text>
-<line x1="644" y1="854" x2="1036" y2="854" stroke="#e3eaf3"/>
+<line x1="644" y1="854" x2="1036" y2="854" stroke="#e3eaf3" />
 <text x="644" y="886" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Операция, станок, начало и конец</text>
 </g>
-<g data-entity="plan_change"><rect x="1160" y="684" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="1160" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 1172 680 H 1588 Q 1600 680 1600 692 V 756 H 1160 V 692 Q 1160 680 1172 680 Z" fill="#173b66"/>
+<g data-entity="plan_change"><rect x="1160" y="684" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="1160" y="680" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 1172 680 H 1588 Q 1600 680 1600 692 V 756 H 1160 V 692 Q 1160 680 1172 680 Z" fill="#173b66" />
 <text x="1184" y="711" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">plan_change</text>
 <text x="1184" y="741" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Изменение плана</text>
 <text x="1184" y="791" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="1184" y="821" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; команда + план</text>
-<line x1="1184" y1="854" x2="1576" y2="854" stroke="#e3eaf3"/>
+<line x1="1184" y1="854" x2="1576" y2="854" stroke="#e3eaf3" />
 <text x="1184" y="886" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Причина, состояния и даты</text>
 </g>
-<g data-entity="planning_state"><rect x="80" y="1164" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="80" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 92 1160 H 508 Q 520 1160 520 1172 V 1236 H 80 V 1172 Q 80 1160 92 1160 Z" fill="#173b66"/>
+<g data-entity="planning_state"><rect x="80" y="1164" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="80" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 92 1160 H 508 Q 520 1160 520 1172 V 1236 H 80 V 1172 Q 80 1160 92 1160 Z" fill="#173b66" />
 <text x="104" y="1191" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">planning_state</text>
 <text x="104" y="1221" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Ревизия планирования</text>
 <text x="104" y="1271" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="104" y="1301" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Единственная запись: ID = 1</text>
-<line x1="104" y1="1334" x2="496" y2="1334" stroke="#e3eaf3"/>
+<line x1="104" y1="1334" x2="496" y2="1334" stroke="#e3eaf3" />
 <text x="104" y="1366" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Общая версия; без внешних связей</text>
 </g>
-<g data-entity="production_plan_item"><rect x="620" y="1164" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="620" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 632 1160 H 1048 Q 1060 1160 1060 1172 V 1236 H 620 V 1172 Q 620 1160 632 1160 Z" fill="#173b66"/>
+<g data-entity="production_plan_item"><rect x="620" y="1164" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="620" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 632 1160 H 1048 Q 1060 1160 1060 1172 V 1236 H 620 V 1172 Q 620 1160 632 1160 Z" fill="#173b66" />
 <text x="644" y="1191" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">production_plan_item</text>
 <text x="644" y="1221" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Позиция плана</text>
 <text x="644" y="1271" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="644" y="1301" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; план + позиция заказа Java</text>
-<line x1="644" y1="1334" x2="1036" y2="1334" stroke="#e3eaf3"/>
+<line x1="644" y1="1334" x2="1036" y2="1334" stroke="#e3eaf3" />
 <text x="644" y="1366" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Партия и плановые даты</text>
 </g>
-<g data-entity="production_plan"><rect x="1160" y="1164" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="1160" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 1172 1160 H 1588 Q 1600 1160 1600 1172 V 1236 H 1160 V 1172 Q 1160 1160 1172 1160 Z" fill="#173b66"/>
+<g data-entity="production_plan"><rect x="1160" y="1164" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="1160" y="1160" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 1172 1160 H 1588 Q 1600 1160 1600 1172 V 1236 H 1160 V 1172 Q 1160 1160 1172 1160 Z" fill="#173b66" />
 <text x="1184" y="1191" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">production_plan</text>
 <text x="1184" y="1221" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">План</text>
 <text x="1184" y="1271" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="1184" y="1301" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; заказ Java — один активный план</text>
-<line x1="1184" y1="1334" x2="1576" y2="1334" stroke="#e3eaf3"/>
+<line x1="1184" y1="1334" x2="1576" y2="1334" stroke="#e3eaf3" />
 <text x="1184" y="1366" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Срок, состояние, предыдущий план</text>
 </g>
-<g data-entity="planning_command"><rect x="1160" y="1644" width="440" height="230" rx="12" fill="#dfe7f1"/><rect x="1160" y="1640" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5"/><path d="M 1172 1640 H 1588 Q 1600 1640 1600 1652 V 1716 H 1160 V 1652 Q 1160 1640 1172 1640 Z" fill="#173b66"/>
+<g data-entity="planning_command"><rect x="1160" y="1644" width="440" height="230" rx="12" fill="#dfe7f1" /><rect x="1160" y="1640" width="440" height="230" rx="12" fill="white" stroke="#cad6e5" stroke-width="1.5" /><path d="M 1172 1640 H 1588 Q 1600 1640 1600 1652 V 1716 H 1160 V 1652 Q 1160 1640 1172 1640 Z" fill="#173b66" />
 <text x="1184" y="1671" font-family="Arial" font-size="15" font-weight="400" fill="#bfd0e8">planning_command</text>
 <text x="1184" y="1701" font-family="Arial" font-size="25" font-weight="700" fill="#ffffff">Команда планирования</text>
 <text x="1184" y="1751" font-family="Arial" font-size="13" font-weight="700" fill="#6b7b91">ИДЕНТИФИКАЦИЯ</text>
 <text x="1184" y="1781" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">ID; уникальный ID команды</text>
-<line x1="1184" y1="1814" x2="1576" y2="1814" stroke="#e3eaf3"/>
+<line x1="1184" y1="1814" x2="1576" y2="1814" stroke="#e3eaf3" />
 <text x="1184" y="1846" font-family="Arial" font-size="18" font-weight="400" fill="#293b54">Запрос и результат повтора</text>
 </g>
-<polyline data-relation="G1" points="520,315 620,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G2" points="1060,315 1160,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G3" points="300,430 300,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G4" points="450,430 450,550 840,550 840,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G5" points="1000,430 1000,590 1380,590 1380,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G6" points="180,200 180,150 1660,150 1660,795 1600,795" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G7" points="1380,1160 1380,910" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G8" points="1160,1275 1060,1275" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G9" points="840,1160 840,910" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G10" points="1500,1390 1500,1520 1380,1520 1380,1640" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<polyline data-relation="G11" points="1600,1300 1660,1300 1660,1480 1540,1480 1540,1390" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>
-<rect data-badge="G1" x="545" y="299" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="553" y="321" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G1</text>
-<rect data-badge="G2" x="1085" y="299" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1093" y="321" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G2</text>
-<rect data-badge="G3" x="275" y="539" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="283" y="561" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G3</text>
-<rect data-badge="G4" x="625" y="534" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="633" y="556" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G4</text>
-<rect data-badge="G5" x="1225" y="574" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1233" y="596" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G5</text>
-<rect data-badge="G6" x="1635" y="474" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1643" y="496" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G6</text>
-<rect data-badge="G7" x="1355" y="1019" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1363" y="1041" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G7</text>
-<rect data-badge="G8" x="1085" y="1259" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1093" y="1281" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G8</text>
-<rect data-badge="G9" x="815" y="1019" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="823" y="1041" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G9</text>
-<rect data-badge="G10" x="1355" y="1564" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1363" y="1586" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G10</text>
-<rect data-badge="G11" x="1635" y="1414" width="50" height="32" rx="8" fill="white" stroke="#b6c8df"/>
-<text x="1643" y="1436" font-family="Arial" font-size="17" font-weight="700" fill="#31598e">G11</text>
-<rect x="1740" y="160" width="640" height="1725" rx="16" fill="white" stroke="#d7e1ed"/>
-<text x="1770" y="204" font-family="Arial" font-size="20" font-weight="700" fill="#173b66">КАК ЧИТАТЬ СВЯЗИ</text>
-<text x="1770" y="239" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">Стрелка ведёт к связанной сущности. Номер на линии</text>
-<text x="1770" y="266" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">соответствует описанию ниже.</text>
-<text x="1770" y="305" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">«Много» — любое число, в том числе ни одного.</text>
-<text x="1770" y="332" font-family="Arial" font-size="19" font-weight="400" fill="#293b54">«Необязательно» — связь может отсутствовать.</text>
-<text x="1770" y="381" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G1</text>
-<text x="1827" y="381" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У станка много версий календаря. Версия</text>
-<text x="1827" y="409" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">принадлежит одному станку.</text>
-<text x="1770" y="460" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G2</text>
-<text x="1827" y="460" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У версии до семи дней недели. Каждый день</text>
-<text x="1827" y="488" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">принадлежит одной версии.</text>
-<text x="1770" y="539" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G3</text>
-<text x="1827" y="539" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У станка много допусков типов операций. Допуск</text>
-<text x="1827" y="567" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">принадлежит одному станку.</text>
-<text x="1770" y="618" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G4</text>
-<text x="1827" y="618" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У станка много интервалов. У интервала ровно один</text>
-<text x="1827" y="646" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">станок.</text>
-<text x="1770" y="697" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G5</text>
-<text x="1827" y="697" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Версия может быть источником многих изменений.</text>
-<text x="1827" y="725" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Ссылка в изменении необязательна.</text>
-<text x="1770" y="776" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G6</text>
-<text x="1827" y="776" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Станок может быть источником многих изменений.</text>
-<text x="1827" y="804" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">Ссылка в изменении необязательна.</text>
-<text x="1770" y="855" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G7</text>
-<text x="1827" y="855" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У плана много записей об изменении. Каждая запись</text>
-<text x="1827" y="883" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">относится к одному плану.</text>
-<text x="1770" y="934" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G8</text>
-<text x="1827" y="934" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У плана много позиций. Позиция принадлежит одному</text>
-<text x="1827" y="962" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">плану.</text>
-<text x="1770" y="1013" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G9</text>
-<text x="1827" y="1013" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">У позиции много интервалов. Интервал принадлежит</text>
-<text x="1827" y="1041" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">одной позиции.</text>
-<text x="1770" y="1092" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G10</text>
-<text x="1827" y="1092" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">На план могут ссылаться многие команды. У команды</text>
-<text x="1827" y="1120" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">результат — один план или его нет.</text>
-<text x="1770" y="1171" font-family="Arial" font-size="18" font-weight="700" fill="#31598e">G11</text>
-<text x="1827" y="1171" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">План может заменять один предыдущий план. У</text>
-<text x="1827" y="1199" font-family="Arial" font-size="20" font-weight="400" fill="#293b54">предыдущего — не более одной замены.</text>
-</svg>
+<polyline points="520,315 620,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1060,315 1160,315" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="300,430 300,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="450,430 450,550 840,550 840,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1000,430 1000,590 1380,590 1380,680" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="180,200 180,150 1660,150 1660,795 1600,795" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1380,1160 1380,910" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1160,1275 1060,1275" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="840,1160 840,910" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1500,1390 1500,1520 1380,1520 1380,1640" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<polyline points="1600,1300 1660,1300 1660,1480 1540,1480 1540,1390" fill="none" stroke="#667a96" stroke-width="2.5" stroke-linejoin="miter" marker-end="url(#arrow)" />
+<rect x="538.0" y="299" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1078.0" y="299" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="268.0" y="539" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="618.0" y="534" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1218.0" y="574" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1628.0" y="474" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1348.0" y="1019" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1078.0" y="1259" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="808.0" y="1019" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1348.0" y="1564" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:M" />
+<rect x="1628.0" y="1414" width="64" height="32" rx="8" fill="white" stroke="#b6c8df" data-cardinality="1:1" />
+<text x="570.0" y="321.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1110.0" y="321.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="300.0" y="561.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="650.0" y="556.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1250.0" y="596.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1660.0" y="496.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1380.0" y="1041.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1110.0" y="1281.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="840.0" y="1041.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1380.0" y="1586.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:M</text><text x="1660.0" y="1436.0" font-family="Arial" font-size="18" font-weight="700" text-anchor="middle" fill="#31598e">1:1</text></svg>
