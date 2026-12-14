@@ -54,7 +54,6 @@ Go рассчитывает планы по запросу: миграции н�
 | [docs](docs/README.md) | Требования, архитектура, решения, инструкции и план работ |
 | [tests](tests/README.md) | Инструкции проверок и Bash-проверки среды |
 | [data/sample](data/sample/README.md) | Источники демоданных и JSON-примеры 1С |
-| [src](src/README.md), [tools](tools/README.md) | Навигация по исходникам и служебным справочникам |
 
 React обращается к Java, Java — к Go по HTTP. У сервисов отдельные БД `postgres` и `go_db` в одном локальном PostgreSQL 17. 1С получает план через Java API. [Архитектура](docs/03-architecture.md).
 
