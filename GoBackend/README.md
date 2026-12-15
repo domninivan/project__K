@@ -38,13 +38,20 @@ go run ./cmd/api
 | --- | --- |
 | `GET /api/live`, `GET /api/ready` | Процесс жив / БД доступна |
 | `GET /api/work-centers`, `POST /api/work-centers` | Оборудование |
+| `GET /api/work-centers/{id}`, `PUT /api/work-centers/{id}` | Карточка и изменение станка |
+| `POST /api/work-centers/{id}/archive` | Архивация станка |
 | `GET /api/work-centers/{id}/schedule`, `PUT /api/work-centers/{id}/schedule` | Недельный календарь |
+| `POST /api/work-centers/{id}/schedule/preview` | Последствия изменения календаря без записи |
 | `GET /api/work-centers/{id}/availability` | Доступность за диапазон дат |
 | `POST /api/plans` | Расчёт плана по переданному заказу и маршруту |
 | `GET /api/plans/orders/{orderId}` | План по ID заказа Java |
 | `POST /api/plans/{planId}/accept`, `POST /api/plans/{planId}/reject` | Утверждение / отказ |
 | `POST /api/plans/orders/{orderId}/cancel` | Отмена плана заказа |
+| `POST /api/plans/orders/{orderId}/recalculate` | Пересчёт недействительного плана с ключом команды |
+| `GET /api/plans/{planId}/changes` | Изменения плана |
 | `GET /api/schedule` | Общее расписание |
+| `GET /api/utilization` | Сводная загрузка за период |
+| `GET /api/work-centers/{id}/utilization/days` | Дневная загрузка станка |
 
 Фронтенд и 1С работают через Java-фасад, где проверяются JWT и бизнес-права. Go не является публичным API для браузера. Различайте ID заказа и плана. Одна операция может состоять из нескольких интервалов на разные дни; потребители должны отображать все интервалы. Даты передаются как `YYYY-MM-DD`, моменты — RFC3339.
 

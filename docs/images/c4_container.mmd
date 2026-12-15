@@ -1,0 +1,25 @@
+%% Описание связей; точная компоновка PNG сохранена в c4_container.svg (15.12.2026).
+flowchart LR
+ manager["Менеджер [Person: MANAGER]"]
+ planner["Планировщик [Person: PLANNER]"]
+ admin["Администратор [Person: ADMIN]"]
+ subgraph system["Граница системы Мастер-план"]
+  react["A01 React [Container: React/Vite]"]
+  java["A02 Java API [Container: Spring]"]
+  go["A03 Go API [Container: Gin]"]
+  jdb[("A04 Java DB [Container: PostgreSQL] postgres")]
+  gdb[("A05 Go DB [Container: PostgreSQL] go_db")]
+  react -->|HTTP /api + JWT| java
+  java -->|HTTP JSON /api| go
+  java -->|SQL JDBC| jdb
+  go -->|SQL pgx| gdb
+ end
+ onec["E01 1С Предприятие [External System] ПроизводственныеОтчеты.epf: план заказа и загрузка"]
+ manager -->|Работает через браузер| react
+ planner -->|Работает через браузер| react
+ admin -->|Работает через браузер| react
+ onec -->|HTTP GET плана и загрузки + JWT| java
+ classDef internal fill:#E4EEFC,stroke:#2E5A94,color:#172238;
+ classDef external fill:#EDF0F4,stroke:#687386,color:#172238;
+ class react,java,go,jdb,gdb internal;
+ class onec,manager,planner,admin external;

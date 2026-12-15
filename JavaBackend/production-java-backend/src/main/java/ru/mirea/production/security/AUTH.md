@@ -10,7 +10,7 @@ XML подключается через существующий `@ImportResourc
 Для Dev Container храните `JWT_SECRET_BASE64` в `JavaBackend/production-java-backend/.env`: Base64 от
 минимум 32 случайных байт. Compose передаёт переменные из этого файла сервису
 `app` через `env_file`. Файл исключён из Git; шаблон — `JavaBackend/production-java-backend/.env.example`.
-Dev Containers initializeCommand автоматически создаёт .env и ключ до запуска Compose. Существующий непустой ключ сохраняется. Для прямого запуска Compose порядок подготовки описан в docs/15-local-development.md.
+Dev Containers initializeCommand автоматически создаёт .env и ключ до запуска Compose. Существующий непустой ключ сохраняется. Для прямого запуска Compose порядок подготовки описан в docs/local-development.md.
 Используйте один и тот же ключ при перезапусках: смена ключа делает прежние
 токены недействительными. Не публикуйте `.env` и не добавляйте его в Git.
 
@@ -49,7 +49,7 @@ WHERE id = :verified_order_id AND manager_id IS NULL;
 Владелец должен быть существующим MANAGER. После привязки всех исторических заказов
 отдельной будущей миграцией можно сделать manager_id обязательным. Старые даты,
 статусы и позиции в этом блоке не мигрируются. Baseline существующей БД описан
-в `docs/15-local-development.md`.
+в `docs/local-development.md`.
 
 ## Сотрудники и первый администратор
 
@@ -96,17 +96,17 @@ XML-инициализатор работает после Flyway. По умол
 Обязательны customerName и хотя бы один контакт phone/email; пустые необязательные
 строки нормализуются в null. Старые заказы без заказчика имеют customer=null.
 Владелец берётся из JWT; присланный managerId не назначает другого владельца.
-Ответ содержит managerId, managerName и customer. Фронтенд должен перейти с CLIENT
-и clientId/clientName на MANAGER и managerId/managerName. Это изменение API,
-совместно с текущим фронтендом без доработки ролей выпускать его нельзя.
-clientResponse пока остаётся прежним именем ответа на предложение срока.
+Ответ содержит `managerId`, `managerName` и `customer`. Текущий React уже использует
+MANAGER и эти поля. `CLIENT` и `clientId/clientName` — исторические имена до V12,
+не текущий контракт. Поле `clientResponse` сохраняет прежнее техническое имя
+ответа менеджера на предложение срока и не обозначает отдельную роль клиента.
 
 ## Контракт для React
 
 `POST /api/auth/login` с Content-Type application/json:
 
 ```json
-{"username":"client-login","password":"your-password"}
+{"username":"manager-login","password":"your-password"}
 ```
 
 Успех 200:
@@ -116,9 +116,11 @@ clientResponse пока остаётся прежним именем ответ�
 ```
 
 Последующие запросы отправляются с `Authorization: Bearer <JWT>`.
-Токен хранить в памяти приложения. Refresh-токена нет: после истечения срока
-или перезагрузки страницы войти повторно. Выход на фронте удаляет токен;
-это не отзывает копии токена до истечения срока. Блокировка пользователя
+Текущий React хранит токен в `sessionStorage` под ключом `auth.accessToken`,
+восстанавливая пользователя через `/api/me` после перезагрузки вкладки.
+Refresh-токена нет: после истечения срока нужно войти повторно. Выход удаляет
+токен из `sessionStorage`; обработка 1С хранит его только в памяти формы.
+Выход не отзывает копии токена до истечения срока. Блокировка пользователя
 или его удаление запрещает доступ сразу; роль перечитывается из БД на каждом запросе.
 
 `GET /api/me` возвращает только `{id, fullName, role}`.
@@ -137,11 +139,18 @@ JWT содержит issuer, стабильный ID в sub, iat и exp; рол�
 | POST /api/orders | MANAGER, владелец из principal |
 | GET /api/orders и /api/orders/{id} | MANAGER только свои; PLANNER все, включая старые без владельца |
 | DELETE /api/orders/{id} | MANAGER только свой заказ до согласия на срок; после согласия — 409; повтор CANCELLED идемпотентен |
+| POST /api/orders/{id}/date-response | MANAGER, только свой заказ и актуальный planId |
+| /api/admin/** | ADMIN |
+| /api/notifications, /api/notifications/unread-count, /api/notifications/{id}/read | MANAGER, только собственные уведомления |
+| GET /api/reports/work-center-utilization | PLANNER или ADMIN |
 | /api/planner/** | PLANNER |
 | Остальные URL | Запрещены, кроме внутреннего /error |
 
 Списки менеджера фильтруются запросом БД, а не после загрузки чужих заказов.
-REPORTING пока имеет доступ только к /api/me: endpoint отчётности будет отдельным этапом.
+REPORTING имеет доступ только к `/api/me`: существующий отчёт загрузки доступен
+PLANNER и ADMIN, а отдельного рабочего сценария REPORTING нет. SHOP_MANAGER и
+WORKER дополнительно допускаются к чтению каталога API, но не имеют готовых
+ролевых страниц React. Реализованные роли интерфейса — MANAGER, PLANNER и ADMIN.
 Интеграция планирования, согласование, отказ и повторный расчёт сохраняются.
 Отмена согласованного заказа менеджером запрещена; планировщик может отменить
 план до начала производства. Эти действия используют существующие Java–Go методы.

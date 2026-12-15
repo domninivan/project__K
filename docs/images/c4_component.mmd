@@ -1,0 +1,14 @@
+%% Описание связей; точная компоновка PNG сохранена в c4_component.svg (15.12.2026).
+flowchart LR
+ java["Java API [Container A02] внутри системы, вне Go API"]
+ subgraph go["Контейнер A03 Go API"]
+  router["Router и middleware [Component]"] --> handlers["HTTP handlers [Component]"]
+  handlers --> plan["Plan service [Component] расчёт, пересчёт, переходы"]
+  handlers --> wc["Work center service [Component] ресурсы и календарь"]
+  handlers --> schedule["Schedule service [Component] расписание и загрузка"]
+  plan --> repo["Repository и Tx [Component]"]
+  wc --> repo
+  schedule --> repo
+ end
+ java -->|HTTP JSON| router
+ repo -->|SQL pgx| db[("Go DB [Container A05] внутри системы, вне Go API")]

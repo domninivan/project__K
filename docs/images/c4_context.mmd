@@ -1,0 +1,6 @@
+%% Описание связей; точная компоновка PNG сохранена в c4_context.svg (15.12.2026).
+flowchart LR
+ manager["Менеджер [Person: MANAGER]"] -->|Заказы и ответ на срок| system["Мастер-план [Software System] Производственное планирование"]
+ planner["Планировщик [Person: PLANNER]"] -->|Планы, сроки, загрузка| system
+ admin["Администратор [Person: ADMIN]"] -->|Справочники и доступ| system
+ onec["1С Предприятие [External System] ПроизводственныеОтчеты.epf"] -->|План и загрузка: HTTP GET + JWT| system

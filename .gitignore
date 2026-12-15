@@ -189,3 +189,6 @@ id_ecdsa
 id_ed25519
 /data/local/
 /data/private/
+
+# Local presentation exports; final defense files are in docs/defense/
+/output/

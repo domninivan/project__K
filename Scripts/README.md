@@ -27,4 +27,4 @@ JWT-ключ подготавливает `.devcontainer/init-java-env.sh` до 
 
 Команды отката `down`, `down-all`, `force` у помощника миграций изменяют БД; для обычного запуска они не нужны. Не выполняйте SQL и тесты над рабочими данными без понимания последствий.
 
-[Первичная настройка](../docs/initial_setup.md) · [Локальная разработка](../docs/15-local-development.md) · [Проверки](../tests/README.md).
+[Первичная настройка](../docs/local-development.md) · [Локальная разработка](../docs/local-development.md) · [Проверки](../tests/README.md).

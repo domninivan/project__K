@@ -1,0 +1,36 @@
+{
+  "from": "2026-12-14T00:00:00+03:00",
+  "to": "2026-12-21T00:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "planningRevision": 15,
+  "calculatedAt": "2026-12-10T12:00:00Z",
+  "workCenters": [
+    {
+      "workCenterId": 1,
+      "availableSeconds": 28800,
+      "acceptedSeconds": 28800,
+      "proposedSeconds": 0,
+      "freeSeconds": 0,
+      "utilizationPercent": 100.0,
+      "workCenterCode": "A-001",
+      "workCenterTitle": "Станок A"
+    },
+    {
+      "workCenterId": 1,
+      "availableSeconds": 14400,
+      "acceptedSeconds": 0,
+      "proposedSeconds": 0,
+      "freeSeconds": 14400,
+      "utilizationPercent": 0.0,
+      "workCenterCode": "B-001",
+      "workCenterTitle": "Станок B"
+    }
+  ],
+  "totals": {
+    "availableSeconds": 43200,
+    "acceptedSeconds": 28800,
+    "proposedSeconds": 0,
+    "freeSeconds": 14400,
+    "utilizationPercent": 66.67
+  }
+}

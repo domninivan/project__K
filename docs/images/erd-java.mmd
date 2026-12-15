@@ -1,0 +1,107 @@
+%%{init: {"theme":"neutral","er":{"layoutDirection":"LR"}}}%%
+erDiagram
+    app_user {
+        int8 id PK "int8; NOT NULL"
+        varchar full_name "varchar(200); NOT NULL"
+        varchar username UK "varchar(100); NOT NULL"
+        varchar password_hash "varchar(255); NOT NULL"
+        varchar role "varchar(30); NOT NULL"
+        bool active "bool; NOT NULL"
+    }
+    manager_notification {
+        int8 id PK "int8; NOT NULL"
+        int8 manager_id FK "int8; NOT NULL; U1(manager_id,order_id,plan_id,type)"
+        int4 order_id FK "int4; NOT NULL; U1(manager_id,order_id,plan_id,type)"
+        int4 plan_id "int4; NOT NULL; U1(manager_id,order_id,plan_id,type)"
+        varchar type "varchar(32); NOT NULL; U1(manager_id,order_id,plan_id,type)"
+        date old_date "date; NULL"
+        date new_date "date; NULL"
+        timestamptz created_at "timestamptz; NOT NULL"
+        timestamptz read_at "timestamptz; NULL"
+    }
+    order_item_operation {
+        int8 id PK "int8; NOT NULL"
+        int4 order_item_id FK "int4; NOT NULL; U1(order_item_id,source_operation_id); U2(order_item_id,sequence_number)"
+        int8 source_operation_id "int8; NOT NULL; U1(order_item_id,source_operation_id)"
+        int4 sequence_number "int4; NOT NULL; U2(order_item_id,sequence_number)"
+        varchar operation_type "varchar(20); NOT NULL"
+        varchar title "varchar(200); NOT NULL"
+        int8 time_per_unit_seconds "int8; NOT NULL"
+    }
+    product {
+        int4 id PK "int4; NOT NULL"
+        varchar title UK "varchar(100); NOT NULL"
+        varchar description "varchar(4000); NULL"
+        varchar article UK "varchar(64); NOT NULL"
+        varchar unit "varchar(10); NOT NULL"
+        varchar material "varchar(200); NULL"
+        numeric length_mm "numeric(12,3); NULL"
+        numeric width_mm "numeric(12,3); NULL"
+        numeric height_mm "numeric(12,3); NULL"
+        numeric diameter_mm "numeric(12,3); NULL"
+        varchar image_url "varchar(1000); NULL"
+        bool active "bool; NOT NULL"
+        int8 version "int8; NOT NULL"
+    }
+    product_material_requirement {
+        int4 id PK "int4; NOT NULL"
+        int4 product_id FK "int4; NOT NULL; U1(product_id,material_code)"
+        varchar material_code "varchar(50); NOT NULL; U1(product_id,material_code)"
+        numeric quantity_per_unit "numeric(12,3); NOT NULL"
+        varchar unit_code "varchar(10); NOT NULL"
+    }
+    product_operation {
+        int4 id PK "int4; NOT NULL"
+        int4 product_id FK "int4; NOT NULL; U1(product_id,sequence_number)"
+        int4 sequence_number "int4; NOT NULL; U1(product_id,sequence_number)"
+        varchar operation_type "varchar(20); NOT NULL"
+        int4 time_per_unit_seconds "int4; NOT NULL"
+    }
+    production_order {
+        int4 id PK "int4; NOT NULL"
+        date due_date "date; NOT NULL"
+        varchar priority "varchar(15); NOT NULL"
+        varchar status "varchar(30); NOT NULL"
+        timestamp created_at "timestamp; NOT NULL"
+        varchar comment "varchar(200); NULL"
+        int8 manager_id FK "int8; NULL"
+        varchar calculation_state "varchar(20); NOT NULL"
+        int4 go_plan_id UK "int4; NULL"
+        varchar go_plan_status "varchar(20); NULL"
+        timestamptz planned_finish_at "timestamptz; NULL"
+        int4 proposal_plan_id "int4; NULL"
+        date proposed_date "date; NULL"
+        varchar proposal_status "varchar(16); NOT NULL"
+        varchar proposal_comment "varchar(500); NULL"
+        varchar client_response "varchar(500); NULL"
+        timestamptz proposed_at "timestamptz; NULL"
+        timestamptz responded_at "timestamptz; NULL"
+        date agreed_date "date; NULL"
+        varchar cancellation_state "varchar(16); NOT NULL"
+        varchar customer_name "varchar(200); NULL"
+        varchar contact_person "varchar(200); NULL"
+        varchar customer_phone "varchar(50); NULL"
+        varchar customer_email "varchar(254); NULL"
+        varchar invalidation_reason "varchar(100); NULL"
+        timestamptz invalidated_at "timestamptz; NULL"
+        timestamptz previous_planned_finish_at "timestamptz; NULL"
+        varchar recalculation_command_id "varchar(36); NULL"
+        int4 recalculation_previous_plan_id "int4; NULL"
+        text recalculation_request "text; NULL"
+    }
+    production_order_item {
+        int4 id PK "int4; NOT NULL"
+        int4 order_id FK "int4; NOT NULL; U1(order_id,product_id)"
+        int4 product_id FK "int4; NOT NULL; U1(order_id,product_id)"
+        int4 quantity "int4; NOT NULL"
+    }
+    app_user ||--o{ manager_notification : "manager_id"
+    production_order ||--o{ manager_notification : "order_id"
+    production_order_item ||--o{ order_item_operation : "order_item_id"
+    product ||--o{ product_material_requirement : "product_id"
+    product ||--o{ product_operation : "product_id"
+    app_user |o--o{ production_order : "manager_id"
+    production_order ||--o{ production_order_item : "order_id"
+    product ||--o{ production_order_item : "product_id"
+    %% This source defines fields/keys/relations; the PNG/SVG uses a manually arranged orthogonal layout.
+    %% REF links between databases are documented separately and are NOT foreign keys.

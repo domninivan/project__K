@@ -1,0 +1,16 @@
+{
+  "dueDate": "2026-12-22",
+  "comment": "Отрицательный пример",
+  "customer": {
+    "customerName": "",
+    "contactPerson": "",
+    "phone": "",
+    "email": ""
+  },
+  "items": [
+    {
+      "productId": 1,
+      "quantity": 0
+    }
+  ]
+}

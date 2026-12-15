@@ -40,13 +40,18 @@
 
 ## Создание заказа
 
+Примеры ниже иллюстрируют контракт, а не содержимое seed. Дату `dueDate` при
+проверке выбирайте не раньше текущей даты тестового сервера, ID изделий — из
+его активного каталога. Текущие роли интерфейса: MANAGER, PLANNER и ADMIN.
+Заказчик хранится в `customer` и отдельной ролью входа не является.
+
 `POST /api/orders`
 
 Тело запроса:
 
 ```json
 {
-  "dueDate": "2026-11-15",
+  "dueDate": "2099-01-01",
   "comment": "Тестовый заказ",
   "customer": {
     "customerName": "ООО «Редуктор»",
@@ -145,7 +150,7 @@
     "phone": "+7 (495) 123-45-67",
     "email": "petrov@reduktor.example"
   },
-  "dueDate": "2026-11-15",
+  "dueDate": "2099-01-01",
   "priority": "MEDIUM",
   "status": "NEW",
   "createdAt": "2026-11-13T12:00:00",
@@ -183,6 +188,34 @@ Frontend показывает их отдельно и не отправляет
 `CANCELLED` и возвращает обновлённый заказ. Строку в списке нужно заменять
 объектом из ответа, а не удалять. Повторная отмена уже отменённого заказа
 возвращает его без изменений.
+
+Отмена доступна MANAGER для своего заказа до согласия на предложенный срок.
+После согласия или в другом недопустимом состоянии возвращается 409.
+PLANNER использует отдельный `POST /api/planner/orders/{orderId}/cancel-plan`
+для отмены плана до начала производства.
+
+## Расчёт и согласование срока
+
+| Метод | Роль | Тело / результат |
+| --- | --- | --- |
+| `POST /api/planner/orders/{orderId}` | PLANNER | Без тела; возвращает рассчитанный план |
+| `GET /api/planner/orders/{orderId}` | PLANNER | Текущий план заказа; 404, если его нет |
+| `POST /api/planner/orders/{orderId}/date-proposal` | PLANNER | `{planId, comment}`; предложение срока по текущему плану |
+| `POST /api/orders/{orderId}/date-response` | MANAGER, свой заказ | `{planId, accepted, comment}`; принятие или отклонение предложения |
+| `POST /api/planner/plans/{planId}/accept` | PLANNER | Без тела; утверждение требует согласия менеджера на тот же план |
+| `POST /api/planner/plans/{planId}/reject` | PLANNER | Без тела; отказ от плана в разрешённом состоянии |
+| `POST /api/planner/orders/{orderId}/cancel-plan` | PLANNER | Без тела; отмена плана до начала производства |
+
+`planId` — положительный ID Go-плана, `orderId` — ID заказа Java; они не
+взаимозаменяемы. Комментарий предложения/ответа необязателен, до 500 символов.
+Ответ предложения/согласования — обновлённый заказ. Поле `clientResponse`
+сохраняет историческое техническое имя ответа менеджера, не отдельную роль.
+Поля заказа также включают `calculationState`, `planId`, `planStatus`,
+`plannedFinishAt`, `proposalPlanId`, `proposedDate`, `proposalStatus`,
+`proposalComment`, `proposedAt`, `respondedAt`, `agreedDate` и `cancellationState`.
+Frontend использует серверные признаки доступности действий и перечитывает
+заказ при конфликте, не повторяя POST автоматически. Для INVALIDATED применяется
+отдельный пересчёт, описанный ниже.
 
 ## Администрирование изделий
 
@@ -257,9 +290,8 @@ Frontend показывает их отдельно и не отправляет
 
 ## Станки и версионный календарь
 
-Доступно роли `ADMIN`. Ниже — **предлагаемый Java-контракт #68**; Go-часть
-#59/#61 реализована в PR `feature/plan-recalculation`, Java-адаптация
-ожидается. Frontend не обращается к Go напрямую.
+Доступно роли `ADMIN`. Контракт реализован в Java `AdminEquipmentController`
+и передаёт команды Go. Frontend обращается к Java и не вызывает Go напрямую.
 
 ```json
 {
@@ -313,7 +345,7 @@ Preview и apply принимают одинаковое тело:
 ```
 GET /api/planner/utilization?from=...&to=...&workCenterId=&operationType=
 GET /api/planner/schedule?from=...&to=...
-GET /api/planner/work-centers/{id}/utilization/days?from=...&to=...&operationType=
+GET /api/planner/work-centers/{id}/utilization/days?from=...&to=...
 ```
 
 `from`/`to` — RFC3339. `to` — **исключающая** граница. UI показывает обе даты
@@ -430,9 +462,9 @@ Java сама подставляет `PlanningRequest` из своего сни�
 Два разных случая «сервер недоступен»:
 
 - **Остановлен Java backend** (Vite при этом работает): прокси Vite возвращает
-  `502 Bad Gateway`, клиент показывает «Не удалось выполнить запрос.
+  `502 Bad Gateway`, интерфейс показывает «Не удалось выполнить запрос.
   Код ответа: 502».
-- **Недоступен сам Vite / сеть**: `fetch` не может выполниться, клиент
+- **Недоступен сам Vite / сеть**: `fetch` не может выполниться, интерфейс
   показывает «Не удалось связаться с сервером. Проверьте, запущен ли
   Java backend.»
 
