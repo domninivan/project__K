@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {listNotifications,markNotificationRead} from "../src/api/notificationsApi.js";
 import {requestJson} from "../src/api/httpClient.js";
-import {toNotification} from "../src/utils/equipmentData.js";
+import {toNotification,equipmentErrorMessage} from "../src/utils/equipmentData.js";
 import {recalculationCommand} from "../src/utils/recalculationCommand.js";
 globalThis.sessionStorage={getItem:()=>null};
 test("Java notification array uses offset and retains dates",async()=>{
@@ -21,6 +21,18 @@ test("read accepts Java 204 response",async()=>{
 test("root-level conflict details survive HTTP normalization",async()=>{
   globalThis.fetch=async()=>new Response(JSON.stringify({code:"SCHEDULE_INCONSISTENT",message:"overlap",planId:2,scheduledOperationId:8}),{status:409,headers:{"content-type":"application/json"}});
   await assert.rejects(requestJson("/api/planner/utilization"),error=>error.status===409 && error.details.planId===2 && error.details.scheduledOperationId===8);
+});
+
+test("started plan conflict is displayed in Russian without backend diagnostics or retry advice",async()=>{
+  globalThis.fetch=async()=>new Response(JSON.stringify({code:"PLAN_ALREADY_STARTED",message:"plan already started: plan 19 started at 2026-12-15T10:57:47Z"}),{status:409,headers:{"content-type":"application/json"}});
+  await assert.rejects(requestJson("/api/admin/work-centers/1/archive",{method:"POST"}),error=>{
+    const message=equipmentErrorMessage(error,"Состояние изменилось. Повторите действие");
+    assert.match(message,/Время начала.*уже наступило/);
+    assert.match(message,/не изменены/);
+    assert.doesNotMatch(message,/PLAN_ALREADY_STARTED|plan 19|2026-|Повторите|Код:/);
+    assert.equal(error.code,"PLAN_ALREADY_STARTED");
+    return true;
+  });
 });
 test("uncertain recalculation survives reload with persisted Java key",()=>{
   const order={calculationState:"UNKNOWN",recalculationPreviousPlanId:12,recalculationCommandId:"persisted-key"};

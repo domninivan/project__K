@@ -12,6 +12,7 @@ import {
   toWorkCenterForm,
 } from "../utils/equipmentData";
 import WorkCenterEditor from "../components/admin/WorkCenterEditor";
+import ActionError from "../components/admin/ActionError";
 
 const EMPTY_FORM = { code: "", title: "", operationTypes: [] };
 
@@ -188,8 +189,7 @@ export default function AdminWorkCenterEditPage() {
           )}
 
           {submitError && (
-            <div className="card form-card" role="alert">
-              <p className="error">{submitError}</p>
+            <ActionError title="Изменения не сохранены" message={submitError}>
               {needsReload && (
                 <div className="inline-actions">
                   <button
@@ -202,7 +202,7 @@ export default function AdminWorkCenterEditPage() {
                   </button>
                 </div>
               )}
-            </div>
+            </ActionError>
           )}
 
           {affectedPlans.length > 0 && (

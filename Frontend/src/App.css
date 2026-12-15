@@ -415,6 +415,31 @@ td input {
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 input:disabled, select:disabled, textarea:disabled { background-color: #f1f2f6; color: var(--text-gray); }
 .error { color: var(--red); font-size: 13px; margin: 6px 0 0; }
+.action-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 20px 0;
+  padding: 20px 24px;
+  border: 1px solid #f0a3ab;
+  border-left: 5px solid #c6283c;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #7f1d2d;
+}
+.action-error__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #c6283c;
+  color: white;
+  font-weight: 700;
+}
+.action-error__content { min-width: 0; }
+.action-error__content h3 { margin: 0 0 8px; font-size: 18px; color: #7f1d2d; }
+.action-error__content p { margin: 0; max-width: 75ch; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; color: #7f1d2d; }
 [aria-invalid="true"] { border-color: var(--red); }
 .empty-state, .field-hint { color: var(--text-gray); font-size: 13px; }
 
