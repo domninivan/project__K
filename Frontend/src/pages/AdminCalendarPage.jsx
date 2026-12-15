@@ -15,6 +15,7 @@ import {
 } from "../utils/equipmentData";
 import CalendarEditor from "../components/admin/CalendarEditor";
 import ScheduleImpactDialog from "../components/admin/ScheduleImpactDialog";
+import ActionError from "../components/admin/ActionError";
 
 export default function AdminCalendarPage() {
   const { id } = useParams();
@@ -283,9 +284,7 @@ export default function AdminCalendarPage() {
           )}
 
           {previewError && (
-            <p className="error" role="alert">
-              {previewError}
-            </p>
+            <ActionError title="Календарь не изменён" message={previewError} />
           )}
 
           {appliedPlans.length > 0 && (

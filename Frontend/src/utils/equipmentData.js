@@ -85,8 +85,11 @@ export function toAffectedPlans(value) {
   return [];
 }
 
-// Сообщение об ошибке с кодом домена, чтобы 409 не выглядел как сетевой сбой.
+// Известные ограничения объясняем пользователю без внутренних сообщений Go.
 export function equipmentErrorMessage(failure, prefix) {
+  if (failure?.code === "PLAN_ALREADY_STARTED") {
+    return "Время начала одного из производственных планов с этим станком уже наступило. Поэтому изменить оборудование или календарь сейчас нельзя. Обратитесь к планировщику. Данные не изменены.";
+  }
   const message = failure?.message || "Неизвестная ошибка";
   const code = failure?.code ? ` Код: ${failure.code}.` : "";
   return `${prefix ? `${prefix}: ` : ""}${message}${code}`;

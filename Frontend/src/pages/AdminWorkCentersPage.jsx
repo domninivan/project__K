@@ -8,6 +8,7 @@ import {
 } from "../utils/equipmentData";
 import WorkCentersTable from "../components/admin/WorkCentersTable";
 import ConfirmActionDialog from "../components/admin/ConfirmActionDialog";
+import ActionError from "../components/admin/ActionError";
 
 function newCommandId() {
   return crypto.randomUUID();
@@ -121,9 +122,7 @@ export default function AdminWorkCentersPage() {
         </p>
       )}
       {archiveError && (
-        <p className="error" role="alert">
-          {archiveError}
-        </p>
+        <ActionError title="Станок не архивирован" message={archiveError} />
       )}
 
       {affectedPlans.length > 0 && (
